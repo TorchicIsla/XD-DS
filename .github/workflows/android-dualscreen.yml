@@ -128,7 +128,7 @@ jobs:
             -DXD_AURORA_DIR="$PWD/build/aurora" \
             -DXD_UPDATE_FEED_URL= -DXD_UPDATE_PUBLIC_KEY= \
             -DBOREALIS_APP_DESCRIBE="v$(tr -d ' \r\n' < DS_VERSION)-dualscreen.${{ github.run_number }}" \
-            -DBOREALIS_APP_VERSION_CODE="$((808500 + ${{ github.run_number }}))" \
+            -DBOREALIS_APP_VERSION_CODE="$((808600 + ${{ github.run_number }}))" \
             2>&1 | tee logs/configure.log
 
       - name: Build the native libraries

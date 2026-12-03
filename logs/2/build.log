@@ -1,21 +1,21 @@
 [0/2] Re-checking globbed directories...
-[1/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_log_severity.dir/log_severity.cc.o
-[2/1763] Linking CXX static library _deps/abseil-cpp-build/absl/base/libabsl_log_severity.a
-[3/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_raw_logging_internal.dir/internal/raw_logging.cc.o
+[1/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_raw_logging_internal.dir/internal/raw_logging.cc.o
+[2/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_log_severity.dir/log_severity.cc.o
+[3/1763] Linking CXX static library _deps/abseil-cpp-build/absl/base/libabsl_log_severity.a
 [4/1763] Linking CXX static library _deps/abseil-cpp-build/absl/base/libabsl_raw_logging_internal.a
 [5/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_spinlock_wait.dir/internal/spinlock_wait.cc.o
 [6/1763] Linking CXX static library _deps/abseil-cpp-build/absl/base/libabsl_spinlock_wait.a
 [7/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/cycleclock.cc.o
 [8/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/spinlock.cc.o
-[9/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/sysinfo.cc.o
-[10/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/unscaledcycleclock.cc.o
-[11/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/thread_identity.cc.o
+[9/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/thread_identity.cc.o
+[10/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/sysinfo.cc.o
+[11/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_base.dir/internal/unscaledcycleclock.cc.o
 [12/1763] Building CXX object _deps/abseil-cpp-build/absl/debugging/CMakeFiles/absl_utf8_for_code_point.dir/internal/utf8_for_code_point.cc.o
 [13/1763] Linking CXX static library _deps/abseil-cpp-build/absl/base/libabsl_base.a
-[14/1763] Building CXX object _deps/abseil-cpp-build/absl/debugging/CMakeFiles/absl_decode_rust_punycode.dir/internal/decode_rust_punycode.cc.o
-[15/1763] Linking CXX static library _deps/abseil-cpp-build/absl/debugging/libabsl_utf8_for_code_point.a
-[16/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_throw_delegate.dir/internal/throw_delegate.cc.o
-[17/1763] Linking CXX static library _deps/abseil-cpp-build/absl/base/libabsl_throw_delegate.a
+[14/1763] Building CXX object _deps/abseil-cpp-build/absl/base/CMakeFiles/absl_throw_delegate.dir/internal/throw_delegate.cc.o
+[15/1763] Linking CXX static library _deps/abseil-cpp-build/absl/base/libabsl_throw_delegate.a
+[16/1763] Linking CXX static library _deps/abseil-cpp-build/absl/debugging/libabsl_utf8_for_code_point.a
+[17/1763] Building CXX object _deps/abseil-cpp-build/absl/debugging/CMakeFiles/absl_decode_rust_punycode.dir/internal/decode_rust_punycode.cc.o
 [18/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_string_view.dir/string_view.cc.o
 [19/1763] Building CXX object _deps/abseil-cpp-build/absl/numeric/CMakeFiles/absl_int128.dir/int128.cc.o
 [20/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings_internal.dir/internal/utf8.cc.o
@@ -25,18 +25,18 @@
 [24/1763] Building CXX object _deps/abseil-cpp-build/absl/crc/CMakeFiles/absl_crc_cpu_detect.dir/internal/cpu_detect.cc.o
 [25/1763] Linking CXX static library _deps/abseil-cpp-build/absl/numeric/libabsl_int128.a
 [26/1763] Linking CXX static library _deps/abseil-cpp-build/absl/strings/libabsl_string_view.a
-[27/1763] Building CXX object _deps/abseil-cpp-build/absl/debugging/CMakeFiles/absl_demangle_rust.dir/internal/demangle_rust.cc.o
-[28/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/ascii.cc.o
+[27/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/ascii.cc.o
+[28/1763] Building CXX object _deps/abseil-cpp-build/absl/debugging/CMakeFiles/absl_demangle_rust.dir/internal/demangle_rust.cc.o
 [29/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/charconv.cc.o
 [30/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/escaping.cc.o
 [31/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/internal/charconv_parse.cc.o
 [32/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/internal/charconv_bigint.cc.o
-[33/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/internal/memutil.cc.o
-[34/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/internal/damerau_levenshtein_distance.cc.o
+[33/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/internal/damerau_levenshtein_distance.cc.o
+[34/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/internal/memutil.cc.o
 [35/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/internal/stringify_sink.cc.o
 [36/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/match.cc.o
-[37/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/str_cat.cc.o
-[38/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/numbers.cc.o
+[37/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/numbers.cc.o
+[38/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/str_cat.cc.o
 [39/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/str_replace.cc.o
 [40/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_strings.dir/str_split.cc.o
 [41/1763] Linking CXX static library _deps/abseil-cpp-build/absl/strings/libabsl_strings_internal.a
@@ -46,8 +46,8 @@
 [45/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_format.cc.o
 [46/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_if.cc.o
 [47/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_impl.cc.o
-[48/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_info.cc.o
-[49/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_libc.cc.o
+[48/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_libc.cc.o
+[49/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_info.cc.o
 [50/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_posix.cc.o
 [51/1763] Building CXX object _deps/abseil-cpp-build/absl/time/CMakeFiles/absl_time_zone.dir/internal/cctz/src/time_zone_lookup.cc.o
 [52/1763] Building CXX object _deps/sdl-build/CMakeFiles/SDL3-static.dir/cmake_pch.hxx.pch
@@ -88,11 +88,11 @@
 [87/1763] Linking CXX static library _deps/abseil-cpp-build/absl/strings/libabsl_str_format_internal.a
 [88/1763] Building CXX object _deps/abseil-cpp-build/absl/debugging/CMakeFiles/absl_symbolize.dir/symbolize.cc.o
 [89/1763] Building CXX object _deps/abseil-cpp-build/absl/synchronization/CMakeFiles/absl_graphcycles_internal.dir/internal/graphcycles.cc.o
-[90/1763] Building CXX object _deps/abseil-cpp-build/absl/synchronization/CMakeFiles/absl_kernel_timeout_internal.dir/internal/kernel_timeout.cc.o
-[91/1763] Linking CXX static library _deps/abseil-cpp-build/absl/time/libabsl_time.a
+[90/1763] Linking CXX static library _deps/abseil-cpp-build/absl/time/libabsl_time.a
+[91/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/cmake_pch.h.pch
 [92/1763] Generating CXX dyndep file _deps/sdl-build/CMakeFiles/SDL3-static.dir/CXX.dd
 [93/1763] Linking CXX static library _deps/abseil-cpp-build/absl/crc/libabsl_crc32c.a
-[94/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/cmake_pch.h.pch
+[94/1763] Building CXX object _deps/abseil-cpp-build/absl/synchronization/CMakeFiles/absl_kernel_timeout_internal.dir/internal/kernel_timeout.cc.o
 [95/1763] Linking CXX static library _deps/abseil-cpp-build/absl/debugging/libabsl_stacktrace.a
 [96/1763] Linking CXX static library _deps/abseil-cpp-build/absl/debugging/libabsl_symbolize.a
 [97/1763] Building CXX object _deps/abseil-cpp-build/absl/profiling/CMakeFiles/absl_exponential_biased.dir/internal/exponential_biased.cc.o
@@ -130,21 +130,21 @@
 [129/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/audio/SDL_audiocvt.c.o
 [130/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/audio/SDL_mixer.c.o
 [131/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/audio/SDL_audiotypecvt.c.o
-[132/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/camera/SDL_camera.c.o
-[133/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/audio/SDL_wave.c.o
-[134/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/core/SDL_core_unsupported.c.o
+[132/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/audio/SDL_wave.c.o
+[133/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/core/SDL_core_unsupported.c.o
+[134/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/camera/SDL_camera.c.o
 [135/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/cpuinfo/SDL_cpuinfo.c.o
 [136/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_categories.c.o
-[137/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/dynapi/SDL_dynapi.c.o
-[138/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_clipboardevents.c.o
+[137/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_clipboardevents.c.o
+[138/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/dynapi/SDL_dynapi.c.o
 [139/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_displayevents.c.o
 [140/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_dropevents.c.o
 [141/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_eventwatch.c.o
 [142/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_keyboard.c.o
 [143/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_events.c.o
 [144/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_keysym_to_keycode.c.o
-[145/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_keysym_to_scancode.c.o
-[146/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_keymap.c.o
+[145/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_keymap.c.o
+[146/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_keysym_to_scancode.c.o
 [147/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_pen.c.o
 [148/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_quit.c.o
 [149/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/events/SDL_scancode_tables.c.o
@@ -161,8 +161,8 @@
 [160/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/io/SDL_iostream.c.o
 [161/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/SDL_gamepad.c.o
 [162/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/SDL_steam_virtual_gamepad.c.o
-[163/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/SDL_joystick.c.o
-[164/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/controller_type.c.o
+[163/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/controller_type.c.o
+[164/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/SDL_joystick.c.o
 [165/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/locale/SDL_locale.c.o
 [166/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/main/SDL_main_callbacks.c.o
 [167/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/main/SDL_runapp.c.o
@@ -184,10 +184,10 @@
 [183/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/opengl/SDL_render_gl.c.o
 [184/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/opengl/SDL_shaders_gl.c.o
 [185/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/opengles2/SDL_render_gles2.c.o
-[186/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/opengles2/SDL_shaders_gles2.c.o
+[186/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/SDL_render.c.o
 [187/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/ps2/SDL_render_ps2.c.o
-[188/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/psp/SDL_render_psp.c.o
-[189/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/SDL_render.c.o
+[188/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/opengles2/SDL_shaders_gles2.c.o
+[189/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/psp/SDL_render_psp.c.o
 [190/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/software/SDL_blendfillrect.c.o
 [191/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/software/SDL_blendpoint.c.o
 [192/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/render/software/SDL_drawline.c.o
@@ -217,8 +217,8 @@
 [216/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/stdlib/SDL_strtokr.c.o
 [217/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/storage/SDL_storage.c.o
 [218/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/stdlib/SDL_string.c.o
-[219/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/time/SDL_time.c.o
-[220/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/thread/SDL_thread.c.o
+[219/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/thread/SDL_thread.c.o
+[220/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/time/SDL_time.c.o
 [221/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/timer/SDL_timer.c.o
 [222/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_blit.c.o
 [223/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_RLEaccel.c.o
@@ -241,10 +241,10 @@
 [240/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_stb.c.o
 [241/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_video_unsupported.c.o
 [242/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_vulkan_utils.c.o
-[243/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_yuv.c.o
-[244/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_video.c.o
-[245/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/yuv2rgb/yuv_rgb_lsx.c.o
-[246/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/yuv2rgb/yuv_rgb_sse.c.o
+[243/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_video.c.o
+[244/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/yuv2rgb/yuv_rgb_lsx.c.o
+[245/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/yuv2rgb/yuv_rgb_sse.c.o
+[246/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/SDL_yuv.c.o
 [247/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/e_atan2.c.o
 [248/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/e_exp.c.o
 [249/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/e_fmod.c.o
@@ -261,16 +261,16 @@
 [260/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_copysign.c.o
 [261/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_cos.c.o
 [262/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_fabs.c.o
-[263/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_floor.c.o
-[264/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isinf.c.o
-[265/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isinff.c.o
-[266/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isnan.c.o
-[267/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isnanf.c.o
-[268/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_modf.c.o
-[269/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_scalbn.c.o
-[270/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_sin.c.o
-[271/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_tan.c.o
-[272/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/yuv2rgb/yuv_rgb_std.c.o
+[263/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/yuv2rgb/yuv_rgb_std.c.o
+[264/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_floor.c.o
+[265/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isinf.c.o
+[266/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isinff.c.o
+[267/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isnan.c.o
+[268/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_isnanf.c.o
+[269/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_modf.c.o
+[270/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_scalbn.c.o
+[271/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_sin.c.o
+[272/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/libm/s_tan.c.o
 [273/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/audio/dummy/SDL_dummyaudio.c.o
 [274/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/audio/disk/SDL_diskaudio.c.o
 [275/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/camera/dummy/SDL_camera_dummy.c.o
@@ -289,12 +289,12 @@
 [288/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_8bitdo.c.o
 [289/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_combined.c.o
 [290/1763] Building CXX object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/hidapi/android/hid.cpp.o
-[291/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_gamecube.c.o
-[292/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_flydigi.c.o
+[291/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_flydigi.c.o
+[292/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_gamecube.c.o
 [293/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_lg4ff.c.o
 [294/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_luna.c.o
-[295/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_ps3.c.o
-[296/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_gip.c.o
+[295/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_gip.c.o
+[296/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_ps3.c.o
 [297/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_ps4.c.o
 [298/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_ps5.c.o
 [299/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_rumble.c.o
@@ -308,12 +308,12 @@
 [307/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_switch2.c.o
 [308/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_switch.c.o
 [309/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_xbox360.c.o
-[310/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_xbox360w.c.o
-[311/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_wii.c.o
+[310/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_wii.c.o
+[311/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_xbox360w.c.o
 [312/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_zuiki.c.o
 [313/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapi_xboxone.c.o
-[314/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_report_descriptor.c.o
-[315/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapijoystick.c.o
+[314/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_hidapijoystick.c.o
+[315/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/hidapi/SDL_report_descriptor.c.o
 [316/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/haptic/hidapi/SDL_hidapihaptic.c.o
 [317/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/joystick/android/SDL_sysjoystick.c.o
 [318/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/power/android/SDL_syspower.c.o
@@ -333,8 +333,8 @@
 [325/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidevents.c.o
 [326/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/camera/android/SDL_camera_android.c.o
 [327/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidgl.c.o
-[328/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidmessagebox.c.o
-[329/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidkeyboard.c.o
+[328/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidkeyboard.c.o
+[329/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidmessagebox.c.o
 [330/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidpen.c.o
 [331/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidmouse.c.o
 [332/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/android/SDL_androidtouch.c.o
@@ -350,24 +350,24 @@
 [342/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/dialog/SDL_dialog.c.o
 [343/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/dialog/android/SDL_androiddialog.c.o
 [344/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/dialog/SDL_dialog_utils.c.o
-[345/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/dialog/unix/SDL_zenitymessagebox.c.o
-[346/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/process/SDL_process.c.o
+[345/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/process/SDL_process.c.o
+[346/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/dialog/unix/SDL_zenitymessagebox.c.o
 [347/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/offscreen/SDL_offscreenevents.c.o
 [348/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/offscreen/SDL_offscreenframebuffer.c.o
 [349/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/offscreen/SDL_offscreenopengles.c.o
 [350/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/offscreen/SDL_offscreenvideo.c.o
 [351/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/offscreen/SDL_offscreenwindow.c.o
-[352/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/offscreen/SDL_offscreenvulkan.c.o
-[353/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/tray/SDL_tray_utils.c.o
+[352/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/tray/SDL_tray_utils.c.o
+[353/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/video/offscreen/SDL_offscreenvulkan.c.o
 [354/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/storage/generic/SDL_genericstorage.c.o
 [355/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/process/dummy/SDL_dummyprocess.c.o
 [356/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/tray/dummy/SDL_tray.c.o
 [357/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/main/generic/SDL_sysmain_callbacks.c.o
 [358/1763] Linking CXX static library _deps/abseil-cpp-build/absl/crc/libabsl_crc_cord_state.a
 [359/1763] Building CXX object _deps/abseil-cpp-build/absl/hash/CMakeFiles/absl_city.dir/internal/city.cc.o
-[360/1763] Building CXX object _deps/abseil-cpp-build/absl/hash/CMakeFiles/absl_low_level_hash.dir/internal/low_level_hash.cc.o
+[360/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/gpu/vulkan/SDL_gpu_vulkan.c.o
 [361/1763] Linking CXX static library _deps/abseil-cpp-build/absl/profiling/libabsl_exponential_biased.a
-[362/1763] Building C object _deps/sdl-build/CMakeFiles/SDL3-static.dir/src/gpu/vulkan/SDL_gpu_vulkan.c.o
+[362/1763] Building CXX object _deps/abseil-cpp-build/absl/hash/CMakeFiles/absl_low_level_hash.dir/internal/low_level_hash.cc.o
 [363/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_cord_internal.dir/internal/cord_internal.cc.o
 [364/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_cord_internal.dir/internal/cord_rep_btree.cc.o
 [365/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_cord_internal.dir/internal/cord_rep_btree_navigator.cc.o
@@ -381,18 +381,18 @@
 [373/1763] Building CXX object _deps/abseil-cpp-build/absl/strings/CMakeFiles/absl_cordz_handle.dir/internal/cordz_handle.cc.o
 [374/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/autofit/autofit.c.o
 [375/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftbbox.c.o
-[376/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftbase.c.o
-[377/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftbdf.c.o
+[376/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftbdf.c.o
+[377/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftbase.c.o
 [378/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftcid.c.o
 [379/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftfstype.c.o
-[380/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftgasp.c.o
-[381/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftbitmap.c.o
+[380/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftbitmap.c.o
+[381/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftgasp.c.o
 [382/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftgxval.c.o
 [383/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftglyph.c.o
 [384/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftinit.c.o
 [385/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftotval.c.o
-[386/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftpatent.c.o
-[387/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftmm.c.o
+[386/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftmm.c.o
+[387/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftpatent.c.o
 [388/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftpfr.c.o
 [389/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftsynth.c.o
 [390/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/fttype1.c.o
@@ -417,10 +417,10 @@
 [409/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/sfnt/sfnt.c.o
 [410/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/truetype/truetype.c.o
 [411/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/type1/type1.c.o
-[412/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/type42/type42.c.o
-[413/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/winfonts/winfnt.c.o
-[414/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftdebug.c.o
-[415/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/builds/unix/ftsystem.c.o
+[412/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/winfonts/winfnt.c.o
+[413/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/type42/type42.c.o
+[414/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/builds/unix/ftsystem.c.o
+[415/1763] Building C object _deps/freetype-build/CMakeFiles/freetype.dir/src/base/ftdebug.c.o
 [416/1763] Linking CXX static library _deps/sdl-build/libSDL3.a
 [417/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui_backends.dir/__/__/__/_deps/imgui-src/backends/imgui_impl_sdlrenderer3.cpp.o
 [418/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui_backends.dir/__/__/__/_deps/imgui-src/backends/imgui_impl_sdl3.cpp.o
@@ -441,8 +441,8 @@
 [433/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/imgui_draw.cpp.o
 [434/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/imgui_tables.cpp.o
 [435/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/imgui.cpp.o
-[436/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/imgui_widgets.cpp.o
-[437/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/misc/cpp/imgui_stdlib.cpp.o
+[436/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/misc/cpp/imgui_stdlib.cpp.o
+[437/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/imgui_widgets.cpp.o
 [438/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/lib/imgui_config.cpp.o
 [439/1763] Linking CXX static library third_party/aurora/extern/libimgui_backends.a
 [440/1763] Building CXX object third_party/aurora/extern/CMakeFiles/imgui.dir/__/__/__/_deps/imgui-src/misc/freetype/imgui_freetype.cpp.o
@@ -473,12 +473,12 @@
 [465/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_compress_superblock.c.o
 [466/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_double_fast.c.o
 [467/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_fast.c.o
-[468/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_lazy.c.o
-[469/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_ldm.c.o
-[470/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_opt.c.o
+[468/1763] Building C object third_party/aurora/extern/CMakeFiles/sqlite3.dir/__/__/__/_deps/sqlite3-src/sqlite3.c.o
+[469/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_lazy.c.o
+[470/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_ldm.c.o
 [471/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_preSplit.c.o
 [472/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstdmt_compress.c.o
-[473/1763] Building C object third_party/aurora/extern/CMakeFiles/sqlite3.dir/__/__/__/_deps/sqlite3-src/sqlite3.c.o
+[473/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_opt.c.o
 [474/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/decompress/zstd_ddict.c.o
 [475/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/decompress/huf_decompress.c.o
 [476/1763] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/decompress/zstd_decompress.c.o
@@ -509,8 +509,8 @@
 [501/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/system_info.cpp.o
 [502/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/thread.cpp.o
 [503/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/time.cpp.o
-[504/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/window.cpp.o
-[505/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/imgui.cpp.o
+[504/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/imgui.cpp.o
+[505/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/window.cpp.o
 [506/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/imgui_input.cpp.o
 [507/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/webgpu/gpu_cache.cpp.o
 [508/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_core.dir/lib/webgpu/gpu.cpp.o
@@ -528,83 +528,83 @@
 [519/1763] cd /home/runner/work/ORRe/ORRe/build/android/arm64/_deps/aurora_nod-src/nod-ffi && /usr/local/bin/cmake -E env CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang CC_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang CXX_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ AR_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar CORROSION_BUILD_DIR=/home/runner/work/ORRe/ORRe/build/android/arm64/_deps/aurora_nod-build CARGO_BUILD_RUSTC=/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc /home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo rustc --lib --target=aarch64-linux-android --no-default-features --features=compress-bzip2-static,compress-lzma-static,compress-zlib-static,compress-zstd-static,threading --package nod-ffi --crate-type=staticlib --manifest-path /home/runner/work/ORRe/ORRe/build/android/arm64/_deps/aurora_nod-src/nod-ffi/Cargo.toml --target-dir /home/runner/work/ORRe/ORRe/build/android/arm64/cargo/nod-ffi_1a3b8 --release -- -Clink-args=--sysroot=/usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/sysroot -Cdefault-linker-libraries=yes -Clink-args=--target=aarch64-none-linux-android28
     Updating crates.io index
  Downloading crates ...
-  Downloaded adler2 v2.0.1
-  Downloaded base16ct v1.0.0
-  Downloaded autocfg v1.5.1
-  Downloaded inout v0.2.2
-  Downloaded dyn-clone v1.0.20
-  Downloaded crc32fast v1.5.0
-  Downloaded cipher v0.5.2
-  Downloaded shlex v1.3.0
-  Downloaded block-buffer v0.12.0
-  Downloaded block-padding v0.4.2
-  Downloaded cbc v0.2.1
-  Downloaded cc v1.2.62
-  Downloaded tracing-attributes v0.1.31
   Downloaded allocator-api2 v0.2.21
-  Downloaded cfg-if v1.0.4
+  Downloaded aes v0.9.2
   Downloaded bytes v1.11.1
   Downloaded num-traits v0.2.19
-  Downloaded aes v0.9.2
-  Downloaded bzip2-sys v0.1.13+1.0.8
-  Downloaded cpufeatures v0.3.0
-  Downloaded simple_moving_average v1.0.2
-  Downloaded hybrid-array v0.4.12
-  Downloaded macro_rules_attribute v0.2.2
-  Downloaded md-5 v0.11.0
-  Downloaded once_cell v1.21.4
-  Downloaded thiserror-impl v2.0.18
-  Downloaded macro_rules_attribute-proc_macro v0.2.2
-  Downloaded quote v1.0.45
-  Downloaded typenum v1.20.0
-  Downloaded lru v0.18.4
-  Downloaded equivalent v1.0.2
-  Downloaded never-say-never v6.6.666
-  Downloaded sha1 v0.11.0
-  Downloaded cpubits v0.1.1
-  Downloaded crypto-common v0.2.2
-  Downloaded crossbeam-channel v0.5.15
-  Downloaded foldhash v0.2.0
-  Downloaded jobserver v0.1.34
-  Downloaded pkg-config v0.3.33
-  Downloaded find-msvc-tools v0.1.9
-  Downloaded xxhash-rust v0.8.15
-  Downloaded unicode-ident v1.0.24
-  Downloaded higher-kinded-types v0.2.1
-  Downloaded thiserror v2.0.18
-  Downloaded paste v1.0.15
-  Downloaded tracing-core v0.1.36
-  Downloaded either v1.16.0
-  Downloaded crossbeam-utils v0.8.21
-  Downloaded digest v0.11.3
-  Downloaded polonius-the-crab v0.5.0
   Downloaded proc-macro2 v1.0.106
+  Downloaded xxhash-rust v0.8.15
+  Downloaded adler2 v2.0.1
+  Downloaded base16ct v1.0.0
   Downloaded pin-project-lite v0.2.17
-  Downloaded zerocopy-derive v0.8.48
-  Downloaded hashbrown v0.17.1
   Downloaded itertools v0.14.0
-  Downloaded vcpkg v0.2.15
-  Downloaded zerocopy v0.8.48
+  Downloaded either v1.16.0
+  Downloaded lru v0.18.4
+  Downloaded cc v1.2.62
+  Downloaded sha1 v0.11.0
+  Downloaded digest v0.11.3
+  Downloaded macro_rules_attribute v0.2.2
   Downloaded syn v2.0.117
-  Downloaded tracing v0.1.44
-  Downloaded zstd-sys v2.0.16+zstd.1.5.7
+  Downloaded typenum v1.20.0
+  Downloaded thiserror v2.0.18
+  Downloaded tracing-attributes v0.1.31
+  Downloaded block-padding v0.4.2
+  Downloaded quote v1.0.45
+  Downloaded bzip2-sys v0.1.13+1.0.8
+  Downloaded cpubits v0.1.1
+  Downloaded higher-kinded-types v0.2.1
+  Downloaded unicode-ident v1.0.24
+  Downloaded equivalent v1.0.2
+  Downloaded vcpkg v0.2.15
+  Downloaded crossbeam-utils v0.8.21
+  Downloaded paste v1.0.15
+  Downloaded crc32fast v1.5.0
+  Downloaded jobserver v0.1.34
+  Downloaded shlex v1.3.0
+  Downloaded zerocopy-derive v0.8.48
+  Downloaded cfg-if v1.0.4
+  Downloaded thiserror-impl v2.0.18
+  Downloaded hybrid-array v0.4.12
+  Downloaded macro_rules_attribute-proc_macro v0.2.2
+  Downloaded crossbeam-channel v0.5.15
+  Downloaded cbc v0.2.1
+  Downloaded once_cell v1.21.4
+  Downloaded cipher v0.5.2
+  Downloaded inout v0.2.2
+  Downloaded cpufeatures v0.3.0
+  Downloaded polonius-the-crab v0.5.0
+  Downloaded block-buffer v0.12.0
+  Downloaded dyn-clone v1.0.20
+  Downloaded never-say-never v6.6.666
+  Downloaded find-msvc-tools v0.1.9
+  Downloaded pkg-config v0.3.33
+  Downloaded simple_moving_average v1.0.2
+  Downloaded md-5 v0.11.0
+  Downloaded tracing-core v0.1.36
+  Downloaded crypto-common v0.2.2
+  Downloaded autocfg v1.5.1
+  Downloaded foldhash v0.2.0
   Downloaded libz-sys v1.1.28
-  Downloaded libc v0.2.186
-  Downloaded encoding_rs v0.8.35
+  Downloaded hashbrown v0.17.1
   Downloaded liblzma-sys v0.4.6
+  Downloaded tracing v0.1.44
+  Downloaded zerocopy v0.8.48
+  Downloaded encoding_rs v0.8.35
+  Downloaded zstd-sys v2.0.16+zstd.1.5.7
+  Downloaded libc v0.2.186
    Compiling libc v0.2.186
    Compiling find-msvc-tools v0.1.9
    Compiling shlex v1.3.0
    Compiling pkg-config v0.3.33
    Compiling typenum v1.20.0
-   Compiling hybrid-array v0.4.12
    Compiling jobserver v0.1.34
-   Compiling proc-macro2 v1.0.106
    Compiling cc v1.2.62
+   Compiling hybrid-array v0.4.12
+   Compiling proc-macro2 v1.0.106
    Compiling unicode-ident v1.0.24
    Compiling quote v1.0.45
-   Compiling syn v2.0.117
    Compiling crypto-common v0.2.2
+   Compiling syn v2.0.117
    Compiling paste v1.0.15
    Compiling block-padding v0.4.2
    Compiling cfg-if v1.0.4
@@ -615,25 +615,25 @@
    Compiling vcpkg v0.2.15
    Compiling macro_rules_attribute-proc_macro v0.2.2
    Compiling crossbeam-utils v0.8.21
-   Compiling libz-sys v1.1.28
    Compiling macro_rules_attribute v0.2.2
+   Compiling libz-sys v1.1.28
    Compiling digest v0.11.3
    Compiling cipher v0.5.2
    Compiling cpufeatures v0.3.0
-   Compiling bzip2-sys v0.1.13+1.0.8
-   Compiling liblzma-sys v0.4.6
    Compiling zstd-sys v2.0.16+zstd.1.5.7
+   Compiling liblzma-sys v0.4.6
+   Compiling bzip2-sys v0.1.13+1.0.8
+   Compiling once_cell v1.21.4
+   Compiling allocator-api2 v0.2.21
+   Compiling crc32fast v1.5.0
    Compiling equivalent v1.0.2
    Compiling thiserror v2.0.18
    Compiling never-say-never v6.6.666
    Compiling zerocopy v0.8.48
    Compiling foldhash v0.2.0
-   Compiling once_cell v1.21.4
-   Compiling allocator-api2 v0.2.21
-   Compiling crc32fast v1.5.0
-   Compiling tracing-core v0.1.36
    Compiling hashbrown v0.17.1
    Compiling higher-kinded-types v0.2.1
+   Compiling tracing-core v0.1.36
    Compiling tracing-attributes v0.1.31
    Compiling thiserror-impl v2.0.18
    Compiling zerocopy-derive v0.8.48
@@ -645,22 +645,24 @@
    Compiling aes v0.9.2
    Compiling crossbeam-channel v0.5.15
    Compiling simple_moving_average v1.0.2
-   Compiling polonius-the-crab v0.5.0
    Compiling lru v0.18.4
+   Compiling polonius-the-crab v0.5.0
    Compiling cbc v0.2.1
    Compiling sha1 v0.11.0
    Compiling md-5 v0.11.0
    Compiling encoding_rs v0.8.35
-   Compiling dyn-clone v1.0.20
-   Compiling bytes v1.11.1
-   Compiling base16ct v1.0.0
-   Compiling xxhash-rust v0.8.15
    Compiling adler2 v2.0.1
+   Compiling base16ct v1.0.0
+   Compiling dyn-clone v1.0.20
+   Compiling xxhash-rust v0.8.15
+   Compiling bytes v1.11.1
    Compiling nod v2.0.0-alpha.12 (/home/runner/work/ORRe/ORRe/build/android/arm64/_deps/aurora_nod-src/nod)
    Compiling nod-ffi v2.0.0-alpha.12 (/home/runner/work/ORRe/ORRe/build/android/arm64/_deps/aurora_nod-src/nod-ffi)
-    Finished `release` profile [optimized] target(s) in 53.28s
-[564/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/present_target.cpp.o
-[566/1763] Running utility command for _cargo-build_nod
+    Finished `release` profile [optimized] target(s) in 1m 17s
+[562/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/encoding.cpp.o
+[564/1763] Running utility command for _cargo-build_nod
+[565/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/frame.cpp.o
+[566/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/present_target.cpp.o
 [567/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/readback/color_layout.cpp.o
 [568/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/pipeline_cache.cpp.o
 [569/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/readback/copy_pack.cpp.o
@@ -717,19 +719,19 @@
 [610/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/dolphin/gx/GXTexture.cpp.o
 [611/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/dolphin/gx/GXTransform.cpp.o
 [612/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/dolphin/gx/GXVert.cpp.o
-[613/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/dolphin/gx/GXAurora.cpp.o
-[614/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/png_io.cpp.o
+[613/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/gfx/png_io.cpp.o
+[614/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_gx.dir/lib/dolphin/gx/GXAurora.cpp.o
 [615/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_pad.dir/lib/input/port.cpp.o
 [616/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_pad.dir/lib/input/legacy.cpp.o
 [617/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_pad.dir/lib/dolphin/pad/pad.cpp.o
 [618/1763] Linking CXX static library third_party/aurora/libaurora_vi.a
-[619/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/BlockAllocationTable.cpp.o
-[620/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_pad.dir/lib/input/profiles.cpp.o
+[619/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_pad.dir/lib/input/profiles.cpp.o
+[620/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/BlockAllocationTable.cpp.o
 [621/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/CardRawFile.cpp.o
-[622/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/CardGciFolder.cpp.o
-[623/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/Directory.cpp.o
-[624/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/DolphinCardPath.cpp.o
-[625/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/File.cpp.o
+[622/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/Directory.cpp.o
+[623/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/CardGciFolder.cpp.o
+[624/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/File.cpp.o
+[625/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/DolphinCardPath.cpp.o
 [626/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/SRAM.cpp.o
 [627/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/FileIO.cpp.o
 [628/1763] Building CXX object third_party/aurora/CMakeFiles/aurora_card.dir/lib/card/Util.cpp.o
@@ -741,9 +743,9 @@
 [634/1763] Building CXX object third_party/borealis/CMakeFiles/borealis_io.dir/src/io.cpp.o
 [635/1763] Building CXX object engine/CMakeFiles/engine_formats.dir/formats/dsp_adpcm.cpp.o
 [636/1763] Building C object engine/CMakeFiles/engine_formats.dir/formats/lzss_fsys.c.o
-[637/1763] Building C object engine/CMakeFiles/engine_formats.dir/formats/fsys_build.c.o
-[638/1763] Building CXX object third_party/borealis/CMakeFiles/borealis_io.dir/src/io_android.cpp.o
-[639/1763] Building C object engine/CMakeFiles/engine_formats.dir/formats/rel.c.o
+[637/1763] Building CXX object third_party/borealis/CMakeFiles/borealis_io.dir/src/io_android.cpp.o
+[638/1763] Building C object engine/CMakeFiles/engine_formats.dir/formats/rel.c.o
+[639/1763] Building C object engine/CMakeFiles/engine_formats.dir/formats/fsys_build.c.o
 [640/1763] Building C object engine/CMakeFiles/engine_formats.dir/formats/data_table.c.o
 [641/1763] Linking CXX static library engine/libengine_i18n.a
 [642/1763] Building C object engine/CMakeFiles/engine_formats.dir/formats/tiga_check.c.o
@@ -770,13 +772,13 @@
 [663/1763] Building CXX object third_party/borealis/CMakeFiles/borealis_file_select.dir/src/file_select/file_select.cpp.o
 [664/1763] Building CXX object third_party/borealis/CMakeFiles/borealis_file_select.dir/src/file_select/android.cpp.o
 [665/1763] Building C object platform/CMakeFiles/platform_compat.dir/compat/ppc_intrinsics.c.o
-[666/1763] Building C object platform/CMakeFiles/platform_compat.dir/compat/cw_runtime.c.o
-[667/1763] Building CXX object third_party/borealis/CMakeFiles/borealis_data.dir/src/data.cpp.o
+[666/1763] Building CXX object third_party/borealis/CMakeFiles/borealis_data.dir/src/data.cpp.o
+[667/1763] Building C object platform/CMakeFiles/platform_compat.dir/compat/cw_runtime.c.o
 [668/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/gx_wgpipe.cpp.o
-[669/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/gx_dump.cpp.o
+[669/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/gx_fifo.cpp.o
 [670/1763] Building C object platform/CMakeFiles/platform_sdk.dir/sdk/sdk_missing.c.o
 [671/1763] Building C object platform/CMakeFiles/platform_sdk.dir/sdk/sdk_stubs.c.o
-[672/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/gx_fifo.cpp.o
+[672/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/gx_dump.cpp.o
 [673/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/vi_clock.cpp.o
 /home/runner/work/ORRe/ORRe/platform/sdk/vi_clock.cpp:89:16: warning: increment of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Wdeprecated-volatile]
    89 |   sRetraceCount++;
@@ -785,9 +787,9 @@
 [674/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/game_clock.cpp.o
 [675/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/frame_cost.cpp.o
 [676/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/cpu_cost.cpp.o
-[677/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/gc_memory.cpp.o
+[677/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/os_threads.cpp.o
 [678/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/guest_window.cpp.o
-[679/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/os_threads.cpp.o
+[679/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/gc_memory.cpp.o
 [680/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/disc_drive.cpp.o
 [681/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/card_serial.cpp.o
 /home/runner/work/ORRe/ORRe/platform/sdk/card_serial.cpp:57:27: warning: 'u8path<char[1024], 0>' is deprecated [-Wdeprecated-declarations]
@@ -805,9 +807,7 @@
 1 warning generated.
 [682/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/async_callbacks.cpp.o
 [683/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/card_backup.cpp.o
-[684/1763] Building C object platform/CMakeFiles/platform_sdk.dir/sdk/gx_render_modes.c.o
-[685/1763] Building C object platform/CMakeFiles/platform_sdk.dir/sdk/mtx_ps.c.o
-[686/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/card_root.cpp.o
+[684/1763] Building CXX object platform/CMakeFiles/platform_sdk.dir/sdk/card_root.cpp.o
 /home/runner/work/ORRe/ORRe/platform/sdk/card_root.cpp:39:57: warning: 'u8path<const char *, 0>' is deprecated [-Wdeprecated-declarations]
    39 |   const std::filesystem::path folder = std::filesystem::u8path(utf8Folder);
       |                                                         ^
@@ -833,6 +833,8 @@
   955 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
       |                                                 ^
 2 warnings generated.
+[685/1763] Building C object platform/CMakeFiles/platform_sdk.dir/sdk/gx_render_modes.c.o
+[686/1763] Building C object platform/CMakeFiles/platform_sdk.dir/sdk/mtx_ps.c.o
 [687/1763] Building C object platform/CMakeFiles/platform_disc.dir/disc/dol.c.o
 [688/1763] Building CXX object platform/CMakeFiles/platform_disc.dir/disc/disc_image.cpp.o
 [689/1763] Building CXX object platform/CMakeFiles/platform_disc.dir/disc/disc.cpp.o
@@ -842,59 +844,59 @@
 [693/1763] Linking CXX static library engine/libengine_memcard.a
 [694/1763] Building CXX object platform/CMakeFiles/platform_disc.dir/disc/disc_overlay_aurora.cpp.o
 [695/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Allocator.cpp.o
-[696/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Ast.cpp.o
-[697/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Confusables.cpp.o
+[696/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Confusables.cpp.o
+[697/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Ast.cpp.o
 [698/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Cst.cpp.o
 [699/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Location.cpp.o
 [700/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Lexer.cpp.o
 [701/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/PrettyPrinter.cpp.o
-[702/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Bytecode/src/BytecodeBuilder.cpp.o
-[703/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Parser.cpp.o
+[702/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Ast/src/Parser.cpp.o
+[703/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Bytecode/src/BytecodeBuilder.cpp.o
 [704/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Bytecode/src/BytecodeDump.cpp.o
 [705/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Bytecode/src/Sccp.cpp.o
 [706/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Common/src/BytecodeWire.cpp.o
 [707/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Common/src/StringUtils.cpp.o
-[708/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Common/src/TimeTrace.cpp.o
-[709/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Bytecode/src/BytecodeGraph.cpp.o
+[708/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Bytecode/src/BytecodeGraph.cpp.o
+[709/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Common/src/TimeTrace.cpp.o
 [710/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/BuiltinFolding.cpp.o
 [711/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/Builtins.cpp.o
 [712/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/ConstantFolding.cpp.o
 [713/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/CostModel.cpp.o
-[714/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/TableShape.cpp.o
-[715/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/Compiler.cpp.o
-[716/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/Types.cpp.o
-[717/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/ValueTracking.cpp.o
+[714/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/Compiler.cpp.o
+[715/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/TableShape.cpp.o
+[716/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/ValueTracking.cpp.o
+[717/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/Types.cpp.o
 [718/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lapi.cpp.o
 [719/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/laux.cpp.o
 [720/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbaselib.cpp.o
-[721/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/lcode.cpp.o
-[722/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbitlib.cpp.o
-[723/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbuffer.cpp.o
+[721/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbitlib.cpp.o
+[722/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbuffer.cpp.o
+[723/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/Compiler/src/lcode.cpp.o
 [724/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbuflib.cpp.o
 [725/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lclass.cpp.o
 [726/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lclasslib.cpp.o
 [727/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lcorolib.cpp.o
-[728/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ldblib.cpp.o
-[729/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbuiltins.cpp.o
+[728/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lbuiltins.cpp.o
+[729/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ldblib.cpp.o
 [730/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ldebug.cpp.o
 [731/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ldo.cpp.o
 [732/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lfunc.cpp.o
 [733/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lgc.cpp.o
-[734/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lgcdebug.cpp.o
-[735/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/linit.cpp.o
+[734/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/linit.cpp.o
+[735/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lgcdebug.cpp.o
 [736/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lintlib.cpp.o
 [737/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lmathlib.cpp.o
-[738/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lnumprint.cpp.o
-[739/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lmem.cpp.o
+[738/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lmem.cpp.o
+[739/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lnumprint.cpp.o
 [740/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/loslib.cpp.o
 [741/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lperf.cpp.o
 [742/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lobject.cpp.o
-[743/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lstring.cpp.o
-[744/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lstate.cpp.o
+[743/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lstate.cpp.o
+[744/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lstring.cpp.o
 [745/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lstrlib.cpp.o
 [746/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ltable.cpp.o
-[747/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ltablib.cpp.o
-[748/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ltm.cpp.o
+[747/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ltm.cpp.o
+[748/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ltablib.cpp.o
 [749/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/ludata.cpp.o
 [750/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lutf8lib.cpp.o
 [751/1763] Building CXX object engine/CMakeFiles/luau.dir/__/third_party/luau/VM/src/lvector.cpp.o
@@ -929,12 +931,12 @@
 [780/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_list.cpp.o
 [781/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_review.cpp.o
 [782/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_deps.cpp.o
-[783/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mods_disc.cpp.o
-[784/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_load.cpp.o
+[783/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_load.cpp.o
+[784/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mods_disc.cpp.o
 [785/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_packs.cpp.o
 [786/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_layout.cpp.o
-[787/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/labels.cpp.o
-[788/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/data_mods.cpp.o
+[787/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/data_mods.cpp.o
+[788/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/labels.cpp.o
 [789/1763] Building CXX object engine/CMakeFiles/engine_mods.dir/mods/mod_values.cpp.o
 [790/1763] Building CXX object engine/CMakeFiles/engine_rooms.dir/rooms/ccd.cpp.o
 [791/1763] Building CXX object engine/CMakeFiles/engine_rooms.dir/rooms/hsd.cpp.o
@@ -943,8 +945,8 @@
 [794/1763] Building CXX object engine/CMakeFiles/engine_rooms.dir/rooms/preview.cpp.o
 [795/1763] Building CXX object engine/CMakeFiles/engine_rooms.dir/rooms/c_api.cpp.o
 [796/1763] Linking CXX static library engine/libluau.a
-[797/1763] Building CXX object engine/CMakeFiles/engine_script.dir/script/script_host.cpp.o
-[798/1763] Building CXX object engine/CMakeFiles/engine_rooms.dir/rooms/mesh.cpp.o
+[797/1763] Building CXX object engine/CMakeFiles/engine_rooms.dir/rooms/mesh.cpp.o
+[798/1763] Building CXX object engine/CMakeFiles/engine_script.dir/script/script_host.cpp.o
 [799/1763] Linking C static library engine/libengine_stb_vorbis.a
 [800/1763] Building CXX object engine/CMakeFiles/engine_audio.dir/audio/audio_codec.cpp.o
 [801/1763] Building CXX object engine/CMakeFiles/engine_script.dir/script/script_names.cpp.o
@@ -955,20 +957,20 @@
 [806/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_manifest.cpp.o
 [807/1763] Building CXX object engine/CMakeFiles/engine_rulesets.dir/rulesets/rulesets.cpp.o
 [808/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_install.cpp.o
-[809/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_sha256.cpp.o
-[810/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_util.cpp.o
+[809/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_util.cpp.o
+[810/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_sha256.cpp.o
 [811/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_tar.cpp.o
 [812/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_mac.cpp.o
 [813/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_zipwrite.cpp.o
 [814/1763] Linking CXX static library engine/libengine_hdtex.a
-[815/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_fetch_posix.cpp.o
-[816/1763] Building C object games/xd/CMakeFiles/xd_port.dir/src/dol_tables.c.o
+[815/1763] Building C object games/xd/CMakeFiles/xd_port.dir/src/dol_tables.c.o
+[816/1763] Building CXX object engine/CMakeFiles/engine_update.dir/update/update_fetch_posix.cpp.o
 [817/1763] Linking CXX static library games/xd/libxd_objects.a
 [818/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save.cpp.o
-[819/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_crypto.cpp.o
-[820/1763] Building CXX object games/xd/CMakeFiles/xd_port.dir/src/data/common_rel.cpp.o
-[821/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_write.cpp.o
-[822/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_convert.cpp.o
+[819/1763] Building CXX object games/xd/CMakeFiles/xd_port.dir/src/data/common_rel.cpp.o
+[820/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_crypto.cpp.o
+[821/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_convert.cpp.o
+[822/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_write.cpp.o
 [823/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_edition.cpp.o
 [824/1763] Building CXX object platform/CMakeFiles/platform_dsp.dir/audio/dsp/dsp_decode.cpp.o
 [825/1763] Building CXX object games/xd/CMakeFiles/xd_save.dir/save/xd_save_region.cpp.o
@@ -995,15 +997,15 @@
 [846/1763] Building CXX object engine/CMakeFiles/engine_gba_trade.dir/gba_trade/gen3_pokemon.cpp.o
 [847/1763] Building CXX object engine/CMakeFiles/engine_gba_trade.dir/gba_trade/gen3_save.cpp.o
 [848/1763] Linking CXX static library engine/libengine_update.a
-[849/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_types.cpp.o
-[850/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_crypto.cpp.o
-[851/1763] Building CXX object engine/CMakeFiles/engine_playthrough.dir/playthrough/playthrough.cpp.o
+[849/1763] Building CXX object engine/CMakeFiles/engine_playthrough.dir/playthrough/playthrough.cpp.o
+[850/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_types.cpp.o
+[851/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_crypto.cpp.o
 [852/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_udp.cpp.o
-[853/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_proto.cpp.o
-[854/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_session.cpp.o
+[853/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_session.cpp.o
+[854/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_proto.cpp.o
 [855/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_trade.cpp.o
-[856/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_lan.cpp.o
-[857/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_connection.cpp.o
+[856/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_connection.cpp.o
+[857/1763] Building CXX object engine/CMakeFiles/engine_net.dir/net/net_lan.cpp.o
 [858/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/gx_tex.cpp.o
 [859/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/model.cpp.o
 [860/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/sdr_read.cpp.o
@@ -1089,8 +1091,8 @@
       |                                                 ^
 6 warnings generated.
 [869/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_to_xd.cpp.o
-[870/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_gen4.cpp.o
-[871/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_pack_json.cpp.o
+[870/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_pack_json.cpp.o
+[871/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_gen4.cpp.o
 [872/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_pack_pbrdata.cpp.o
 [873/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_pack_rules.cpp.o
 [874/1763] Building CXX object engine/formats/pbr/CMakeFiles/engine_pbr.dir/pbr_pack_moves.cpp.o
@@ -1123,8 +1125,8 @@
 [888/1763] Building CXX object games/xd/CMakeFiles/xd_datamods.dir/src/data/xd_species.cpp.o
 [889/1763] Building CXX object games/xd/CMakeFiles/xd_datamods.dir/src/data/xd_battle_defs.cpp.o
 [890/1763] Linking CXX static library games/xd/libxd_save.a
-[891/1763] Building CXX object games/xd/CMakeFiles/xd_save_names.dir/save/xd_save_names.cpp.o
-[892/1763] Building CXX object games/xd/CMakeFiles/xd_datamods.dir/src/data/xd_sounds.cpp.o
+[891/1763] Building CXX object games/xd/CMakeFiles/xd_datamods.dir/src/data/xd_sounds.cpp.o
+[892/1763] Building CXX object games/xd/CMakeFiles/xd_save_names.dir/save/xd_save_names.cpp.o
 [893/1763] Building CXX object games/xd/CMakeFiles/xd_legality.dir/legality/xd_legality.cpp.o
 [894/1763] Building CXX object games/xd/CMakeFiles/xd_legality.dir/legality/xd_legality_tables.cpp.o
 [895/1763] Linking CXX static library platform/libplatform_dsp.a
@@ -1172,13 +1174,13 @@
 [924/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_text.cpp.o
 [925/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/gf_to_xd.cpp.o
 [926/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_data.cpp.o
-[927/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_forms.cpp.o
-[928/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_pack.cpp.o
+[927/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_pack.cpp.o
+[928/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_forms.cpp.o
 [929/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_image.cpp.o
 [930/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_gen4.cpp.o
 [931/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_mega_fx.cpp.o
-[932/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_faces.cpp.o
-[933/1763] Building CXX object engine/formats/colo/CMakeFiles/engine_colo.dir/colo_pkx.cpp.o
+[932/1763] Building CXX object engine/formats/colo/CMakeFiles/engine_colo.dir/colo_pkx.cpp.o
+[933/1763] Building CXX object engine/formats/n3ds/CMakeFiles/engine_n3ds.dir/usum_faces.cpp.o
 [934/1763] Building CXX object engine/formats/colo/CMakeFiles/engine_colo.dir/colo_batch.cpp.o
 /home/runner/work/ORRe/ORRe/engine/formats/colo/colo_batch.cpp:57:32: warning: 'u8path<std::string, 0>' is deprecated [-Wdeprecated-declarations]
    57 |   if (!fs::is_regular_file(fs::u8path(a.disc), ec)) throw pbr::Fail("Colosseum disc image not found: " + a.disc, 2);
@@ -1206,8 +1208,8 @@
       |                                                 ^
 2 warnings generated.
 [935/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/imgui_draw.cpp.o
-[936/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/imgui_tables.cpp.o
-[937/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/imgui.cpp.o
+[936/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/imgui.cpp.o
+[937/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/imgui_tables.cpp.o
 [938/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/misc/cpp/imgui_stdlib.cpp.o
 [939/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/backends/imgui_impl_sdl3.cpp.o
 [940/1763] Building CXX object launcher/CMakeFiles/launcher_imgui.dir/__/_deps/imgui-src/backends/imgui_impl_sdlrenderer3.cpp.o
@@ -1331,8 +1333,7 @@
       |                                                 ^
 2 warnings generated.
 [988/1763] Building CXX object launcher/CMakeFiles/launcher_ui.dir/launcher_extra.cpp.o
-[989/1763] Building CXX object launcher/CMakeFiles/launcher_ui.dir/launcher_pad.cpp.o
-[990/1763] Building CXX object launcher/CMakeFiles/launcher_ui.dir/launcher_app.cpp.o
+[989/1763] Building CXX object launcher/CMakeFiles/launcher_ui.dir/launcher_app.cpp.o
 /home/runner/work/ORRe/ORRe/launcher/launcher_app.cpp:4097:40: warning: 'u8path<std::string, 0>' is deprecated [-Wdeprecated-declarations]
  4097 |     std::ofstream out(std::filesystem::u8path(arg), std::ios::binary | std::ios::trunc);
       |                                        ^
@@ -1346,6 +1347,7 @@
   955 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
       |                                                 ^
 1 warning generated.
+[990/1763] Building CXX object launcher/CMakeFiles/launcher_ui.dir/launcher_pad.cpp.o
 [991/1763] Building CXX object launcher/CMakeFiles/launcher_ui.dir/launcher_text_check.cpp.o
 [992/1763] Linking CXX static library games/xd/libxd_pbr_tables.a
 [993/1763] Building CXX object launcher/CMakeFiles/launcher_ui.dir/launcher_sys_android.cpp.o
@@ -1356,15 +1358,15 @@
 [998/1763] Building CXX object games/xd/CMakeFiles/xd_colosseum.dir/colosseum/xd_colosseum.cpp.o
 [999/1763] Building CXX object games/xd/CMakeFiles/xd_saveedit.dir/saveedit/xd_saveedit.cpp.o
 [1000/1763] Building CXX object games/xd/CMakeFiles/xd_saveedit.dir/saveedit/xd_saveedit_write.cpp.o
-[1001/1763] Building CXX object games/xd/CMakeFiles/xd_settings_list.dir/src/xd_settings.cpp.o
-[1002/1763] Building CXX object games/xd/CMakeFiles/xd_randomizer.dir/randomizer/xd_randomizer.cpp.o
+[1001/1763] Building CXX object games/xd/CMakeFiles/xd_randomizer.dir/randomizer/xd_randomizer.cpp.o
+[1002/1763] Building CXX object games/xd/CMakeFiles/xd_settings_list.dir/src/xd_settings.cpp.o
 [1003/1763] Building CXX object games/xd/CMakeFiles/xd_extra_sources.dir/launcher/xd_n3ds_dump.cpp.o
 [1004/1763] Building CXX object games/xd/CMakeFiles/xd_extra_sources.dir/launcher/xd_extra_sources.cpp.o
 [1005/1763] Building CXX object games/xd/CMakeFiles/xd_extra_sources.dir/src/pack_match.cpp.o
 [1006/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/__/__/platform/os/android_convert.cpp.o
 [1007/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/launcher/xd_builtin_converters.cpp.o
-[1008/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/__/__/engine/formats/colo/colo_models_main.cpp.o
-[1009/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/__/__/engine/formats/pbr/pbr_models_main.cpp.o
+[1008/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/__/__/engine/formats/pbr/pbr_models_main.cpp.o
+[1009/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/__/__/engine/formats/colo/colo_models_main.cpp.o
 [1010/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/tools/xd_languages.cpp.o
 [1011/1763] Building CXX object games/xd/CMakeFiles/xd_builtin_converters.dir/tools/xd_data_mods.cpp.o
 /home/runner/work/ORRe/ORRe/games/xd/tools/xd_data_mods.cpp:263:87: warning: 'u8path<const char *, 0>' is deprecated [-Wdeprecated-declarations]
@@ -1452,8 +1454,8 @@
 [1044/1763] Building CXX object engine/CMakeFiles/engine_pokedex.dir/pokedex/pokedex.cpp.o
 [1045/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/launcher/xd_gba_page.cpp.o
 [1046/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/launcher/xd_launcher.cpp.o
-[1047/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/launcher/xd_colosseum_page.cpp.o
-[1048/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/launcher/xd_saveedit_page.cpp.o
+[1047/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/launcher/xd_saveedit_page.cpp.o
+[1048/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/launcher/xd_colosseum_page.cpp.o
 [1049/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/launcher/xd_modextract_page.cpp.o
 [1050/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/__/__/platform/os/android_install.cpp.o
 [1051/1763] Building CXX object games/xd/CMakeFiles/xd_android_launcher.dir/src/xd_rulesets.cpp.o
@@ -1477,12 +1479,12 @@
 [1069/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuWazaViewer.cpp.o
 [1070/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuWaza.cpp.o
 [1071/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuFightTrainer.cpp.o
-[1072/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuFightWaza.cpp.o
-[1073/1763] Building CXX object games/xd/CMakeFiles/xd_save_card.dir/src/save_card_filter.cpp.o
-[1074/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuLog.cpp.o
-[1075/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuFieldCamera.cpp.o
-[1076/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuItemCreate.cpp.o
-[1077/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuRelive.cpp.o
+[1072/1763] Building CXX object games/xd/CMakeFiles/xd_save_card.dir/src/save_card_filter.cpp.o
+[1073/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuFightWaza.cpp.o
+[1074/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuFieldCamera.cpp.o
+[1075/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuLog.cpp.o
+[1076/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuRelive.cpp.o
+[1077/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuItemCreate.cpp.o
 [1078/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/dbgMenuToolBattle.cpp.o
 [1079/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/menuTool.cpp.o
 [1080/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/menuColosseumBattleConnection.cpp.o
@@ -1537,14 +1539,14 @@
 [1129/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmath/GSbezier.cpp.o
 [1130/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmath/init.cpp.o
 [1131/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmath/GSlerp.cpp.o
-[1132/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmath/GSutil.cpp.o
-[1133/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmath/GSvec.cpp.o
+[1132/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmath/GSvec.cpp.o
+[1133/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmath/GSutil.cpp.o
 [1134/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/blend.cpp.o
 [1135/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/effects.cpp.o
 [1136/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp.o
 [1137/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/animation.cpp.o
-[1138/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/GSmodelExt.cpp.o
-[1139/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/parse.cpp.o
+[1138/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/parse.cpp.o
+[1139/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/GSmodelExt.cpp.o
 [1140/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/part.cpp.o
 [1141/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/save_state.cpp.o
 [1142/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSmodel/bank.cpp.o
@@ -1596,13 +1598,13 @@
 [1188/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSScript/chank.cpp.o
 [1189/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSScript/defobj.cpp.o
 [1190/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSnetwork/GSnetwork.cpp.o
-[1191/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSprim/GSprim.cpp.o
-[1192/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSScript/tiga.cpp.o
+[1191/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSScript/tiga.cpp.o
+[1192/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSprim/GSprim.cpp.o
 [1193/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSprim/2d.cpp.o
 [1194/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSshape/shapeAnim.cpp.o
 [1195/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSshape/shapeRender.cpp.o
-[1196/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSshape/shapeObject.cpp.o
-[1197/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSshape/GSshape.cpp.o
+[1196/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSshape/GSshape.cpp.o
+[1197/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSshape/shapeObject.cpp.o
 [1198/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSstream/GSstream.cpp.o
 [1199/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/backfb.cpp.o
 [1200/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSlogM/GSlog.cpp.o
@@ -1620,8 +1622,8 @@
 [1212/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/light_gfxm.cpp.o
 [1213/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/layerConfig.cpp.o
 [1214/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/screenshot.cpp.o
-[1215/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/capture.cpp.o
-[1216/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/layerEffect.cpp.o
+[1215/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/layerEffect.cpp.o
+[1216/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/capture.cpp.o
 [1217/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/kaisuu/kaisuu.cpp.o
 [1218/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/GSAPI/GSgfxM/reset.cpp.o
 [1219/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/kaisuu/kaisuuBios.cpp.o
@@ -1636,8 +1638,8 @@
 [1228/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorCharacterBios.cpp.o
 [1229/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorEvent.cpp.o
 [1230/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorDataBios.cpp.o
-[1231/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorFieldCameraEditor.cpp.o
-[1232/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorFieldCamera.cpp.o
+[1231/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorFieldCamera.cpp.o
+[1232/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorFieldCameraEditor.cpp.o
 [1233/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorOffscreen.cpp.o
 [1234/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorManager.cpp.o
 [1235/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/floor/floorModule.cpp.o
@@ -1656,8 +1658,8 @@
 [1248/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/hero/heroPokemonGet.cpp.o
 [1249/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/hero/heroMemberFunctions.cpp.o
 [1250/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/sex/sex.cpp.o
-[1251/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/dbgMenu/dbgMenu.cpp.o
-[1252/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/hero/heroMove.cpp.o
+[1251/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/hero/heroMove.cpp.o
+[1252/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/dbgMenu/dbgMenu.cpp.o
 [1253/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/gamedata/gamedatasaveBios.cpp.o
 [1254/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/gamedata/gamedataBios.cpp.o
 [1255/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pcbox/pcbox.cpp.o
@@ -1670,8 +1672,8 @@
 [1262/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/effects/envMap.cpp.o
 [1263/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/effects/glow.cpp.o
 [1264/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/item/item.cpp.o
-[1265/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/item/itemDB.cpp.o
-[1266/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/item/itemBios.cpp.o
+[1265/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/item/itemBios.cpp.o
+[1266/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/item/itemDB.cpp.o
 [1267/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/item/itemFightItem.cpp.o
 [1268/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/sound/sound.cpp.o
 [1269/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/battleGrid/battleGrid.cpp.o
@@ -1683,8 +1685,8 @@
 [1275/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/script/objCamera.cpp.o
 [1276/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/script/objHero.cpp.o
 [1277/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/script/scriptModel.cpp.o
-[1278/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/script/objMenu.cpp.o
-[1279/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/script/contSave.cpp.o
+[1278/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/script/contSave.cpp.o
+[1279/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/script/objMenu.cpp.o
 [1280/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/memcard/savedata.cpp.o
 [1281/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/memcard/savedataBios.cpp.o
 [1282/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/recovery/recovery.cpp.o
@@ -1697,15 +1699,15 @@
 [1289/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/wazaSequence/leaffx.cpp.o
 [1290/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp.o
 [1291/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/wazaSequence/billboard.cpp.o
-[1292/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/wazaSequence/boneFill.cpp.o
-[1293/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/wazaSequence/wazaeffects.cpp.o
+[1292/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/wazaSequence/wazaeffects.cpp.o
+[1293/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/wazaSequence/boneFill.cpp.o
 [1294/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/etctools/etctools.cpp.o
 [1295/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/sodateya/sodateya.cpp.o
 [1296/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightKind.cpp.o
-[1297/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightType.cpp.o
-[1298/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTarget.cpp.o
-[1299/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightWaza.cpp.o
-[1300/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightWazaBios.cpp.o
+[1297/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTarget.cpp.o
+[1298/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightType.cpp.o
+[1299/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightWazaBios.cpp.o
+[1300/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightWaza.cpp.o
 [1301/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightEncountBios.cpp.o
 [1302/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightEncount.cpp.o
 [1303/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightFloorBios.cpp.o
@@ -1725,8 +1727,8 @@
 [1317/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightAction.cpp.o
 [1318/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightActionDisp.cpp.o
 [1319/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightKouka.cpp.o
-[1320/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightKoukaBios.cpp.o
-[1321/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightPokemon.cpp.o
+[1320/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightPokemon.cpp.o
+[1321/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightKoukaBios.cpp.o
 [1322/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightJouken.cpp.o
 [1323/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightJoukenBios.cpp.o
 [1324/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightAbicnt.cpp.o
@@ -1743,18 +1745,18 @@
 [1335/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/toolentry/toolentry.cpp.o
 [1336/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/tableRes/tableResBios.cpp.o
 [1337/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/pokemonWazaSequenceDisplay.cpp.o
-[1338/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/charName/charNameBios.cpp.o
-[1339/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/memo/memo.cpp.o
-[1340/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightGSfloor.cpp.o
-[1341/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTimer/fightTimer.cpp.o
-[1342/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/d2present/d2present.cpp.o
-[1343/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/effectEditor/effectEditor.cpp.o
+[1338/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/memo/memo.cpp.o
+[1339/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/charName/charNameBios.cpp.o
+[1340/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTimer/fightTimer.cpp.o
+[1341/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightGSfloor.cpp.o
+[1342/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/effectEditor/effectEditor.cpp.o
+[1343/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/d2present/d2present.cpp.o
 [1344/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/flashmenu/flashcalc.cpp.o
 [1345/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/flashmenu/flashsystem.cpp.o
 [1346/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/deck/deckDataVirtualBios.cpp.o
 [1347/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/mball/mballBios.cpp.o
-[1348/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/ribbon/ribbon.cpp.o
-[1349/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/deck/deck.cpp.o
+[1348/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/deck/deck.cpp.o
+[1349/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/ribbon/ribbon.cpp.o
 [1350/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/ribbon/exribbon.cpp.o
 [1351/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/light/light.cpp.o
 [1352/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/light/lightEditor.cpp.o
@@ -1769,8 +1771,8 @@
 [1361/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/people/peopleWalkList.cpp.o
 [1362/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/people/peopleMemberFunc.cpp.o
 [1363/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/people/peopleColision.cpp.o
-[1364/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTrainerAiItem.cpp.o
-[1365/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/people/people.cpp.o
+[1364/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/people/people.cpp.o
+[1365/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTrainerAiItem.cpp.o
 [1366/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTrainerAiIrekae.cpp.o
 [1367/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTrainerAiWaza.cpp.o
 [1368/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/fight/fightTrainerAiWazaDamage.cpp.o
@@ -1784,8 +1786,8 @@
 [1376/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/pokemonStatusFightPokemon.cpp.o
 [1377/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/pokemonDB.cpp.o
 [1378/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/darkPokemon.cpp.o
-[1379/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/pokemonStatusPokemon.cpp.o
-[1380/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/darkPokemonBios.cpp.o
+[1379/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/darkPokemonBios.cpp.o
+[1380/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/pxdvs/app/pokemon/pokemonStatusPokemon.cpp.o
 [1381/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/particle/pslist.cpp.o
 [1382/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/particle/psappsrt.cpp.o
 [1383/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/particle/particle.cpp.o
@@ -1793,12 +1795,12 @@
 [1385/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/particle/psdisp.cpp.o
 [1386/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/particle/psinterpret.cpp.o
 [1387/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/archive.cpp.o
-[1388/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/bytecode.cpp.o
-[1389/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/particle/generator.cpp.o
+[1388/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/particle/generator.cpp.o
+[1389/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/bytecode.cpp.o
 [1390/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/debug.cpp.o
 [1391/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/displayfunc.cpp.o
-[1392/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/fog.cpp.o
-[1393/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/fobj.cpp.o
+[1392/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/fobj.cpp.o
+[1393/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/fog.cpp.o
 [1394/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/hash.cpp.o
 [1395/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/id.cpp.o
 [1396/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/initialize.cpp.o
@@ -1806,12 +1808,12 @@
 [1398/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/memory.cpp.o
 [1399/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/mtx_base.cpp.o
 [1400/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/quatlib.cpp.o
-[1401/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/random.cpp.o
-[1402/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/jobj.cpp.o
+[1401/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/jobj.cpp.o
+[1402/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/random.cpp.o
 [1403/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/shadow_base.cpp.o
 [1404/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/robj.cpp.o
-[1405/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/spline.cpp.o
-[1406/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/util.cpp.o
+[1405/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/util.cpp.o
+[1406/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/spline.cpp.o
 [1407/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/app/bingo/bingoBios.cpp.o
 [1408/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/snapshot/8a1059d195/src/game/maximum/GSAPI/baselib/aobj.cpp.o
 [1409/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/dbgMenuFlag.cpp.o
@@ -1820,8 +1822,8 @@
 [1412/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/dbgMenuMemcard.cpp.o
 [1413/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/dbgMenuMenu.cpp.o
 [1414/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/dbgMenuPokemon.cpp.o
-[1415/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/flashmenuTest.cpp.o
-[1416/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/dbgMenuSub.cpp.o
+[1415/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/dbgMenuSub.cpp.o
+[1416/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/flashmenuTest.cpp.o
 [1417/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/floorLayerConfig.cpp.o
 [1418/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/maximum/GSAPI/baselib/class.cpp.o
 [1419/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/gbaCommand.cpp.o
@@ -1879,12 +1881,12 @@
 [1471/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuShop.cpp.o
 [1472/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuSprite.c.o
 [1473/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuTitleOption.cpp.o
-[1474/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuTop.cpp.o
-[1475/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuReliveHall.cpp.o
+[1474/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuReliveHall.cpp.o
+[1475/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuTop.cpp.o
 [1476/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuUseItem.cpp.o
 [1477/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuWorldMapMoveDemo.cpp.o
-[1478/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuWorldMapMX.cpp.o
-[1479/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pokecolo.cpp.o
+[1478/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pokecolo.cpp.o
+[1479/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/menuWorldMapMX.cpp.o
 [1480/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSdvd/GSdvd.cpp.o
 [1481/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSflag/GSflag.cpp.o
 [1482/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSScript/tvariant.cpp.o
@@ -1893,16 +1895,16 @@
 [1485/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSgfxM/perfbar.cpp.o
 [1486/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSgfxM/project.cpp.o
 [1487/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSgfxM/gamecube.cpp.o
-[1488/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSgfxM/vf.cpp.o
-[1489/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSgfxM/video.cpp.o
+[1488/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSgfxM/video.cpp.o
+[1489/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSgfxM/vf.cpp.o
 [1490/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSmodel/bound.cpp.o
 [1491/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSmaterial/GSmaterial.cpp.o
 [1492/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSmsg/sprite.cpp.o
 [1493/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSprim/text.cpp.o
 [1494/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/ant/ant.cpp.o
 [1495/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/GSAPI/GSmsg/GSmsg.cpp.o
-[1496/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/battleGrid/battleCamera.cpp.o
-[1497/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/battleGrid/wazaSequenceCameraData.cpp.o
+[1496/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/battleGrid/wazaSequenceCameraData.cpp.o
+[1497/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/battleGrid/battleCamera.cpp.o
 [1498/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/deck/deckGroupData.c.o
 [1499/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/effects/blur.cpp.o
 [1500/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/effects/filter.cpp.o
@@ -1917,9 +1919,9 @@
 [1509/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightActionKindData.c.o
 [1510/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightEncountWipeData.c.o
 [1511/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fade/fade_effect.cpp.o
-[1512/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightFloor.cpp.o
-[1513/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightJoukenData.c.o
-[1514/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightJoukenLinkData.c.o
+[1512/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightJoukenData.c.o
+[1513/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightJoukenLinkData.c.o
+[1514/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightFloor.cpp.o
 [1515/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightKoukaData.c.o
 [1516/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightMain.cpp.o
 [1517/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/fight/fightMenu.cpp.o
@@ -1940,8 +1942,8 @@
 [1532/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/item/itemParam.c.o
 [1533/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/item/itemSoubiData.c.o
 [1534/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/floor/floor.cpp.o
-[1535/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/item/itemUse2Pokemon.cpp.o
-[1536/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/item/itemWazaMachineNo.c.o
+[1535/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/item/itemWazaMachineNo.c.o
+[1536/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/item/itemUse2Pokemon.cpp.o
 [1537/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/item/tasteData.c.o
 [1538/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/kaisuu/kaisuuData.c.o
 [1539/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/kouka/koukaData.c.o
@@ -1955,13 +1957,13 @@
 [1547/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/people/peopleViewer.cpp.o
 [1548/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/darkPokemonList.c.o
 [1549/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/msgctrl/msgctrl.cpp.o
-[1550/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonEvolution.cpp.o
-[1551/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonFriendFilterData.c.o
+[1550/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonFriendFilterData.c.o
+[1551/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonEvolution.cpp.o
 [1552/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonGrowData.c.o
 [1553/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonNakigoeData.c.o
 [1554/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonTokuseiData.c.o
-[1555/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonWaveDispData.c.o
-[1556/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonRelive.cpp.o
+[1555/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonRelive.cpp.o
+[1556/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/pokemon/pokemonWaveDispData.c.o
 [1557/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/recovery/recoveryEvent.cpp.o
 [1558/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/reliveHall/reliveHall.cpp.o
 [1559/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/script/objPeople.cpp.o
@@ -1985,8 +1987,8 @@
 [1577/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp.o
 [1578/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/wazaSequence/wazaWZXData.c.o
 [1579/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp.o
-[1580/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/disc_tables_list.c.o
-[1581/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/sysvars.cpp.o
+[1580/1763] Building CXX object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/src/game/sysvars.cpp.o
+[1581/1763] Building C object games/xd/CMakeFiles/xd_game.dir/__/__/disc_tables/disc_tables_list.c.o
 [1582/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/synth.c.o
 [1583/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/src/musyx/runtime/seq.c.o
 [1584/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/seq_api.c.o
@@ -2002,8 +2004,8 @@
 [1594/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/snd_service.c.o
 [1595/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/snd_midictrl.c.o
 [1596/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/hardware.c.o
-[1597/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/hw_dolphin.c.o
-[1598/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/hw_aramdma.c.o
+[1597/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/hw_aramdma.c.o
+[1598/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/hw_dolphin.c.o
 [1599/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/hw_memory.c.o
 [1600/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/extern/musyx/src/musyx/runtime/StdReverb/reverb_fx.c.o
 [1601/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/snapshot/8a1059d195/src/musyx/runtime/synthdata.c.o
@@ -2015,9 +2017,9 @@
 [1607/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/platform/audio/musyx_ghost.c.o
 [1608/1763] Linking CXX static library games/xd/libxd_android_launcher.a
 [1609/1763] Linking CXX static library games/xd/libxd_save_card.a
-[1610/1763] Pipeline list -> initial_pipeline_cache.db
+[1610/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/platform/audio/musyx_categories.c.o
+[1611/1763] Pipeline list -> initial_pipeline_cache.db
 pipeline_list: initial_pipeline_cache.db: 6333 pipelines
-[1611/1763] Building C object games/xd/CMakeFiles/xd_musyx.dir/__/__/platform/audio/musyx_categories.c.o
 [1612/1763] Generating story_flag_names_data.cpp
 [1613/1763] Building C object games/xd/CMakeFiles/xd.dir/src/boot.c.o
 [1614/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/cli_boot.cpp.o
@@ -2042,25 +2044,25 @@ pipeline_list: initial_pipeline_cache.db: 6333 pipelines
 [1633/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/perf_marks.cpp.o
 [1634/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/cpu_counters.cpp.o
 [1635/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/warp.cpp.o
-[1636/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/render_icon.cpp.o
-[1637/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/mods_boot.cpp.o
-[1638/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/pack_motions.cpp.o
+[1636/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/mods_boot.cpp.o
+[1637/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/pack_motions.cpp.o
+[1638/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/render_icon.cpp.o
 [1639/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/pc_load.cpp.o
-[1640/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/dsp_coef.cpp.o
+[1640/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/shader_prep.cpp.o
 [1641/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/layer_fifo.cpp.o
-[1642/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/shader_prep.cpp.o
+[1642/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/dsp_coef.cpp.o
 [1643/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/data/rel_link.cpp.o
 [1644/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/data/main_program_map.cpp.o
 [1645/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/field_mon_test.cpp.o
 [1646/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/unown_field.cpp.o
 [1647/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/dev_menu.cpp.o
 [1648/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/task_stacks.cpp.o
-[1649/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/text_guard.cpp.o
-[1650/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/input_ticks.cpp.o
+[1649/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/input_ticks.cpp.o
 /home/runner/work/ORRe/ORRe/games/xd/src/input_ticks.cpp:293:50: warning: decrement of object of volatile-qualified type 'volatile uint32_t' (aka 'volatile unsigned int') is deprecated [-Wdeprecated-volatile]
   293 |   for (; sBattleMenus > 0 && n < 12; sBattleMenus--) out[n++] = {kBattle, 0x100};
       |                                                  ^
 1 warning generated.
+[1650/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/text_guard.cpp.o
 [1651/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/cheats_hooks.cpp.o
 [1652/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/particle_check.cpp.o
 [1653/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/cheats.cpp.o
@@ -2079,8 +2081,8 @@ pipeline_list: initial_pipeline_cache.db: 6333 pipelines
 [1666/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/script_events.cpp.o
 [1667/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/script_teams.cpp.o
 [1668/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/settings_menu.cpp.o
-[1669/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/script_ext.cpp.o
-[1670/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/common_script.cpp.o
+[1669/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/common_script.cpp.o
+[1670/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/script_ext.cpp.o
 [1671/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/tables_file.cpp.o
 [1672/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_battle.cpp.o
 [1673/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/battle_replay.cpp.o
@@ -2110,16 +2112,16 @@ pipeline_list: initial_pipeline_cache.db: 6333 pipelines
       |                                                 ^
 2 warnings generated.
 [1674/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/trainer_card.cpp.o
-[1675/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/trainer_card_game.cpp.o
-[1676/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/trainer_card_page.cpp.o
+[1675/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/trainer_card_page.cpp.o
+[1676/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/trainer_card_game.cpp.o
 [1677/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_mirror.cpp.o
 [1678/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_lobby.cpp.o
 [1679/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_room.cpp.o
 [1680/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_commit.cpp.o
 [1681/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_team.cpp.o
 [1682/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_draft.cpp.o
-[1683/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_draft_game.cpp.o
-[1684/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_vs_row.cpp.o
+[1683/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_vs_row.cpp.o
+[1684/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/online_draft_game.cpp.o
 [1685/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/species_tables.cpp.o
 [1686/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/added_rows.cpp.o
 [1687/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/gen4_pack.cpp.o
@@ -2168,8 +2170,8 @@ pipeline_list: initial_pipeline_cache.db: 6333 pipelines
 [1717/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/menu_int_hook.cpp.o
 [1718/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/long_names.cpp.o
 [1719/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/save_picker.cpp.o
-[1720/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/playthrough.cpp.o
-[1721/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/challenges.cpp.o
+[1720/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/challenges.cpp.o
+[1721/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/playthrough.cpp.o
 [1722/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/battles_won.cpp.o
 [1723/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/level_caps.cpp.o
 [1724/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/discord_presence.cpp.o
@@ -2180,13 +2182,13 @@ pipeline_list: initial_pipeline_cache.db: 6333 pipelines
 [1729/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/pc_trade.cpp.o
 [1730/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/stream_overlay.cpp.o
 [1731/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/starter.cpp.o
-[1732/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/memo_overflow.cpp.o
-[1733/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/save_ext.cpp.o
+[1732/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/save_ext.cpp.o
+[1733/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/memo_overflow.cpp.o
 [1734/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/gen_rules.cpp.o
 [1735/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/xd_rulesets.cpp.o
 [1736/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/forms.cpp.o
-[1737/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/forms_battle.cpp.o
-[1738/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/forms_moves.cpp.o
+[1737/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/forms_moves.cpp.o
+[1738/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/forms_battle.cpp.o
 [1739/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/forms_shop.cpp.o
 [1740/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/forms_summary.cpp.o
 [1741/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/mega_fx.cpp.o
@@ -2202,10 +2204,10 @@ pipeline_list: initial_pipeline_cache.db: 6333 pipelines
 [1751/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/companion_gba.cpp.o
 [1752/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/companion_battle.cpp.o
 [1753/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/state_dump_linux.cpp.o
-[1754/1763] Building C object games/xd/CMakeFiles/xd.dir/__/__/platform/os/low_arena.c.o
-[1755/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/bug_report_linux.cpp.o
-[1756/1763] Building C object games/xd/CMakeFiles/xd.dir/__/__/platform/os/android_log.c.o
-[1757/1763] Building C object games/xd/CMakeFiles/xd.dir/__/__/platform/os/android_layout.c.o
+[1754/1763] Building CXX object games/xd/CMakeFiles/xd.dir/src/bug_report_linux.cpp.o
+[1755/1763] Building C object games/xd/CMakeFiles/xd.dir/__/__/platform/os/low_arena.c.o
+[1756/1763] Building C object games/xd/CMakeFiles/xd.dir/__/__/platform/os/android_layout.c.o
+[1757/1763] Building C object games/xd/CMakeFiles/xd.dir/__/__/platform/os/android_log.c.o
 [1758/1763] Building CXX object games/xd/CMakeFiles/xd.dir/__/__/platform/os/low_malloc_android.cpp.o
 [1759/1763] Building C object games/xd/CMakeFiles/xd_android_main.dir/__/__/platform/os/android_stub.c.o
 [1760/1763] Building CXX object games/xd/CMakeFiles/xd.dir/__/__/platform/os/low_malloc_selftest.cpp.o

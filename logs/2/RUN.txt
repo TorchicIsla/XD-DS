@@ -1,1 +1,1 @@
-run 2, commit 30f3f1a31d372016b4701223d9b2a3723add45f4, outcome of the job: failure
+run 2, commit 30f3f1a31d372016b4701223d9b2a3723add45f4, outcome of the job: success

@@ -659,13 +659,25 @@ void SpinView(int idx, int count) {
   ApplyView();
 }
 
-/* Bytes written so far this frame into a layer pass's list: the game's own count (layerCalcFifoUsage), read live. */
+/* Bytes written so far this frame into a layer pass's list, read live. The fifo object's own write pointer is only brought
+   up to date when the game saves the fifo (at the end of the layer), so in the middle of a pass it still says "nothing
+   written" (Dec 3 2026: the first version read it and never waited). GXGetFifoPtrs syncs and gives the real one. */
+extern "C" GXFifoObj* PortGX_GetCPUFifo(void);
+extern "C" void PortGX_GetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr);
+uint32_t FifoWrite(const GSgfxLayer::PassFifo& f) {
+  auto* obj = reinterpret_cast<GXFifoObj*>(const_cast<u8*>(f.gxFifo));
+  if (PortGX_GetCPUFifo() == obj) {
+    void* rd = nullptr;
+    void* wr = nullptr;
+    PortGX_GetFifoPtrs(obj, &rd, &wr);
+    return (uint32_t)(uintptr_t)wr;
+  }
+  return (uint32_t)(uintptr_t)reinterpret_cast<const GSgfx_GCFifoObj*>(f.gxFifo)->write;
+}
 uint32_t FifoUsed(const GSgfxLayer::PassFifo& f) {
   if (f.unk88 == 0 || f.size == 0 || f.data == nullptr) return 0;
-  const auto* o = reinterpret_cast<const GSgfx_GCFifoObj*>(f.gxFifo);
-  const uint32_t wr = (uint32_t)(uintptr_t)o->write, rd = f.unk88, base = (uint32_t)(uintptr_t)f.data;
-  if (wr >= rd) return wr - rd + f.unkAC * f.size;
-  return base + f.size - rd + (wr - base) + (f.unkAC > 0 ? (f.unkAC - 1u) * f.size : 0u);
+  const uint32_t wr = FifoWrite(f), rd = f.unk88, base = (uint32_t)(uintptr_t)f.data;
+  return wr >= rd ? wr - rd : base + f.size - rd + (wr - base);
 }
 
 bool (*sMapCaptureHook)(GSgfxLayer* layer, int pass) = nullptr; // the companion's map capture (end of file)
@@ -685,11 +697,15 @@ void OnRender(GSgfxLayer* layer, int pass) {
     const uint32_t total = fifo.unkB0; // the whole list last frame
     const uint32_t mark = sXluFrame + 1 == sFrame ? sXluEnd : before;
     const uint32_t later = total > mark ? total - mark : 0;
-    const uint32_t need = std::max(sXluCost, fifo.size / 16);
+    const uint32_t need = std::max(sXluCost, fifo.size / 4);  // a first picture's cost isn't known yet: a quarter
     if ((uint64_t)before + need + later + fifo.size / 8 > fifo.size) {
       if (sXluWaits++ == 0) {
         std::fprintf(stderr, "[render icon] %s: waiting for room in the layer's list (%u used, %u after, needs %u of %u)\n",
                      job.name.c_str(), before, later, need, fifo.size);
+      }
+      if (sXluWaits >= 600) {  // ten seconds with no room: this one is left out, the rest go on
+        job.failed = true, job.note = "no room in the layer's list", sModelPhase = 0;
+        sStep = Step::Next;
       }
       return;
     }
@@ -705,7 +721,9 @@ void OnRender(GSgfxLayer* layer, int pass) {
   GSmodelSetRenderCamera(job.model, nullptr);
   GScameraLoadActiveCameraMatrix((int)layer->id);
   const uint32_t after = FifoUsed(fifo);
-  if (after >= before) sXluCost = std::max(sXluCost, after - before);
+  const uint32_t cost = after >= before ? after - before : fifo.size - before + after;
+  if (sXluCost == 0) std::fprintf(stderr, "[render icon] %s: a picture used %u bytes of the layer's list (%u before it, %u in all)\n", job.name.c_str(), cost, before, fifo.size);
+  sXluCost = std::max(sXluCost, cost);
   sXluEnd = after, sXluFrame = sFrame;
   sDrawnThisFrame = true;
   if (std::getenv("XD_RENDER_ICON_LOG") != nullptr) {

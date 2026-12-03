@@ -1,7 +1,2 @@
-69104 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/games/xd/libmain.so
-393383152 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/games/xd/libxdgame.so
-670824 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/cargo/nod-ffi_0dda6/release/build/macro_rules_attribute-proc_macro/a23443297d9dbcb4/out/libmacro_rules_attribute_proc_macro-a23443297d9dbcb4.so
-722864 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/cargo/nod-ffi_0dda6/release/build/paste/313e50d4d76ecdd0/out/libpaste-313e50d4d76ecdd0.so
-3850168 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/cargo/nod-ffi_0dda6/release/build/thiserror-impl/f47bd4b6094d89b9/out/libthiserror_impl-f47bd4b6094d89b9.so
-4236360 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/cargo/nod-ffi_0dda6/release/build/tracing-attributes/450673d501b2f8e1/out/libtracing_attributes-450673d501b2f8e1.so
-3985600 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/cargo/nod-ffi_0dda6/release/build/zerocopy-derive/0cbdf4397adba7a1/out/libzerocopy_derive-0cbdf4397adba7a1.so
+417252720 /home/runner/work/ORRe/ORRe/build/android/arm64/games/xd/libxdgame.so
+69024 /home/runner/work/ORRe/ORRe/build/android/arm64/games/xd/libmain.so

@@ -14,13 +14,17 @@ namespace {
 std::vector<std::string> sActive;
 int sDivisor = 8192;
 bool sShadow = false, sGifts = false, sSpots = false;
+/* the dual-screen companion's ENHANCED tab (0.5.9): "No shiny lock" and "Shiny odds 1 in 512", on top of the playthrough's own */
+bool sCompNoLock = false;
+int sCompDivisor = 8192;
 int Divisor() {
   const int cheat = PortXD_CheatShinyDivisor();
-  return cheat > 0 && cheat < sDivisor ? cheat : sDivisor;
+  const int own = std::min(sDivisor, sCompDivisor);
+  return cheat > 0 && cheat < own ? cheat : own;
 }
-bool Shadow() { return sShadow || PortXD_CheatShinyDivisor() > 0; }
-bool Gifts() { return sGifts || PortXD_CheatShinyDivisor() > 0; }
-bool Spots() { return sSpots || PortXD_CheatShinyDivisor() > 0; }
+bool Shadow() { return sShadow || sCompNoLock || PortXD_CheatShinyDivisor() > 0; }
+bool Gifts() { return sGifts || sCompNoLock || PortXD_CheatShinyDivisor() > 0; }
+bool Spots() { return sSpots || sCompNoLock || PortXD_CheatShinyDivisor() > 0; }
 
 uint32_t Mix(uint64_t x) {
   x += 0x9E3779B97F4A7C15ull;
@@ -137,6 +141,13 @@ void SetActive(const std::vector<std::string>& options, const char* why) {
 
 const std::vector<std::string>& Active() { return sActive; }
 
+}
+
+extern "C" void PortXD_ShinyCompanion(int noLock, int divisor) {
+  const int d = divisor >= 2 && divisor <= 8192 ? divisor : 8192;
+  if ((noLock != 0) != sCompNoLock || d != sCompDivisor)
+    std::fprintf(stderr, "[shiny] companion: shiny lock %s, odds 1 in %d\n", noLock ? "off" : "kept", d);
+  sCompNoLock = noLock != 0, sCompDivisor = d;
 }
 
 extern "C" {

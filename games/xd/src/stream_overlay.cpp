@@ -29,6 +29,7 @@
 #include <game/gstexture.h>
 #include <game/pxdvs/app/pokemon/pokemonDB.hpp>
 #include <game/relglobal.h>
+#include <game/pxdvs/app/esaba/esabaData.h>
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -119,6 +120,8 @@ int PortXD_LegendPreviewHere(int row, int* room, float* x, float* y, float* z, f
 void* floorDataBiosGetPtr(uint32_t key);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 bool PortXD_DevKitAction(const char* action);
+void PortXD_ShinyCompanion(int noLock, int divisor); // shiny_odds.cpp (0.5.9)
+bool PortXD_DevGameAction(const char* action); // dev_menu.cpp: the companion's own game actions (fast travel, PURIFY NOW)
 const char* PortXD_DevMenuLastStatus(void);
 bool itemDataCheckValid(u16 id);
 int32_t heroItemAddItemDataId(void* hero, uint32_t item, uint32_t num, int32_t slot);
@@ -145,6 +148,9 @@ const char* PortXD_WideNote(void);
 int PortXD_GameProgress(int* v, int n);
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 void* PortXD_SpotList(int spot, uint32_t* count);
+extern u32* esabadata_number;    // the three Poke Spots' state (esaba.cpp): snacks, steps, visitor
+extern EsaData* esabadata;
+extern EsaAppData* esabaappdata;
 int PortXD_SpotGuestRows(void);
 f32 pokemonGetDp(void* pokemon);
 uint16_t pokemonBiosGetDarkpokemonDataId(void* pokemon);
@@ -179,6 +185,7 @@ u32 wazaDataBiosGetName(void* waza);
 void* pokemonSeikakuDataBiosGetPtr(u32 id);
 uint32_t floorGetPlaceName(uint32_t floorID);
 u32 GSflagGet(u32 id);
+u32 esabaGetDigestRate(u32 place);
 void GSmodelGetPosition(void* model, void* out);
 int PortXD_CompanionMapCapture(const char* dir, const float* places, const int* ids, int n);
 void PortXD_CompanionGba(const char* dir, int tick, int quiet);
@@ -2696,6 +2703,37 @@ void KitTick(int tick, bool quiet) {
         if (id == kHomeIds[k]) sKitRumor = k;
       ok = true, msg = sKitRumor >= 0 ? std::string(kHomeNames[sKitRumor]) + " is unlocked at its home this session (" + kHomePlaces[sKitRumor] + ")." : "Legendary override off.";
       sRewardsNow = sSlotNow = true;
+    } else if (v == "bossteams") {
+      /* 0.5.9: every boss battle's opposing teams, from the disc, into boss_teams.txt and the log (for Challenge mode) */
+      const auto mon = [](unsigned row) { int nat = 0; std::string nm; if (row != 0 && row < 0x2000) SpeciesInfo(static_cast<uint16_t>(row), nat, nm); return nm.empty() ? "row " + std::to_string(row) : nm; };
+      const auto item = [](unsigned id) { void* p = id != 0 ? itemDataBiosGetPtr(static_cast<u16>(id)) : nullptr; return p != nullptr ? Utf8Of(GSmsgGetGSchar(itemDataBiosGetName(p))) : std::string(); };
+      const auto move = [](unsigned id) { void* w = id != 0 ? wazaDataBiosGetPtr(static_cast<u16>(id)) : nullptr; return w != nullptr ? Utf8Of(GSmsgGetGSchar(wazaDataBiosGetName(w))) : std::string(); };
+      std::string out = "# boss teams (story value, battle, trainer, AI id, empty places; then each place)\n";
+      int trainers = 0;
+      for (const xd::challenges::BossTrainer& t : xd::challenges::BossTeams()) {
+        int empty = 0;
+        for (const auto& m : t.team) empty += m.row == 0 ? 1 : 0;
+        out += "\n[" + std::to_string(t.after) + "] battle " + std::to_string(t.battle) + " · " + Utf8Of(GSmsgGetGSchar(t.nameKey)) + " (" + t.file + " #" +
+               std::to_string(t.trainer) + ") AI " + std::to_string(t.ai) + " · " + std::to_string(empty) + " empty\n";
+        for (size_t k = 0; k < t.team.size(); k++) {
+          const auto& m = t.team[k];
+          if (m.row == 0) continue;
+          std::string mv;
+          for (unsigned w : m.moves) if (w != 0) mv += (mv.empty() ? "" : " / ") + move(w);
+          std::string sm;
+          for (unsigned w : m.shadowMoves) if (w != 0) sm += (sm.empty() ? "" : " / ") + move(w);
+          out += "  " + std::to_string(k + 1) + ". " + (m.shadow ? "SHADOW " : "") + mon(m.row) + " Lv " + std::to_string(m.level) +
+                 (m.item ? " @ " + item(m.item) : std::string()) + " · " + mv + (sm.empty() ? "" : " · shadow: " + sm) + "\n";
+        }
+        trainers++;
+      }
+      WriteWhole(sFolder / "boss_teams.txt", out);
+      for (size_t at = 0; at < out.size();) {
+        const size_t nl = out.find('\n', at);
+        std::fprintf(stderr, "[boss teams] %s\n", out.substr(at, nl == std::string::npos ? std::string::npos : nl - at).c_str());
+        at = nl == std::string::npos ? out.size() : nl + 1;
+      }
+      ok = trainers > 0, msg = ok ? std::to_string(trainers) + " boss trainers written to the log: export a report and send it." : "The disc's trainer data could not be read.";
     } else if (v == "reset") {
       sGiftsGot = 0;
       sClaimed.clear();
@@ -2791,6 +2829,159 @@ void DayCareTick(int tick, bool quiet) {
   static std::string last;
   if (t != last && WriteWhole(sFolder / "daycare.js", t)) last = t;
 }
+/* ---- 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js) ----
+   Fast travel is the world map's own jump: floorLink(floor, 0), the place's main entrance, and the world map's visited mark.
+   The world map's table is only in memory while the world map is on screen, so its floors and flags are kept from the
+   last time it was read (travel_places.txt). Allowed only while quiet in the field, not in a pushed room, from a place the
+   world map itself lists as unlocked, and never in the story's Citadark Isle part (story 890 to the end at 960), which
+   the player must not leave. */
+namespace {
+struct TravelPlace {
+  u32 floor = 0, flag = 0, key = 0;
+};
+std::vector<TravelPlace> sTravel;
+void TravelLoad() {
+  static bool loaded = false;
+  if (loaded) return;
+  loaded = true;
+  std::ifstream f(sFolder / "travel_places.txt");
+  TravelPlace t;
+  while (f >> t.floor >> t.flag) {
+    t.key = 0;
+    sTravel.push_back(t);
+  }
+}
+void TravelRemember(const std::vector<TravelPlace>& places) {
+  if (places.empty()) return;
+  sTravel = places;
+  std::string t;
+  for (const TravelPlace& p : places) t += std::to_string(p.floor) + " " + std::to_string(p.flag) + "\n";
+  WriteWhole(sFolder / "travel_places.txt", t);
+}
+bool TravelUnlocked(const TravelPlace& p) { return p.flag == 0 || GSflagGet(p.flag) != 0; }
+u32 TravelKey(TravelPlace& p) {
+  if (p.key == 0 && p.floor != 0 && p.floor < 0x10000) p.key = floorGetPlaceName(p.floor);
+  return p.key;
+}
+/* why fast travel can't go now ("" = it can) */
+std::string TravelWhy(bool quiet) {
+  if (sTravel.empty()) return "Open the world map in the game once: its places are read while it is on screen.";
+  if (floordata == nullptr || GSfloorGetCurrent() == 0) return "Waiting for the game.";
+  if (fightIsFight() != 0) return "Not during a battle.";
+  const u32 story = GSflagGet(0x3C4);
+  if (story >= 890 && story < 960) return "Not now: Citadark Isle has to be finished first.";
+  if (GSfloorIsFloorPushed()) return "Not from here.";
+  if (!quiet || windowGetActiveID() != 0 || PortMenu_Active() || PortMenu_Pending() || PortXD_PcTradeBusy())
+    return "Stand still in the field for a moment, with no menu open.";
+  const u32 here = floorGetPlaceName(static_cast<u32>(GSfloorGetCurrent()));
+  bool known = false;
+  for (TravelPlace& p : sTravel)
+    if (TravelUnlocked(p) && here != 0 && TravelKey(p) == here) known = true;
+  if (!known) return "Only from a place on the world map.";
+  return "";
+}
+/* 0.5.9: the Gen 3 trade opens after the first visit to Gateon Port: its world-map place marked visited (2), the player
+   standing there, or the story past the Agate elder (Gateon comes before Agate) */
+bool GateonVisited() {
+  if (floordata == nullptr || GSfloorGetCurrent() == 0) return false;
+  if (GSflagGet(0x3C4) >= 270) return true;
+  const u32 gateon = floorGetPlaceName(153);  // room 153: Gateon Port (the test kit's room list)
+  if (gateon == 0) return false;
+  if (floorGetPlaceName(static_cast<u32>(GSfloorGetCurrent())) == gateon) return true;
+  for (TravelPlace& p : sTravel)
+    if (TravelKey(p) == gateon && p.flag != 0 && GSflagGet(p.flag) == 2) return true;
+  return false;
+}
+/* 0.5.9: the POKé SPOTS page (spots.js). The game counts steps, not time (esaba.cpp): with snacks out and no visitor,
+   one may come once flag4 reaches limitA and surely by limitB; a visitor eats a snack every "rate" steps (flag8 counts
+   toward it) and leaves when they are gone. When a visitor first shows up is noted here (the game keeps no time). */
+void SpotsTick(int tick) {
+  if (tick % 60 != 17 || esabadata == nullptr || esabadata_number == nullptr || esabaappdata == nullptr || floordata == nullptr ||
+      GSfloorGetCurrent() == 0)
+    return;
+  static uint32_t seenId[3] = {0, 0, 0};
+  static long long seenAt[3] = {0, 0, 0};
+  const long long now = static_cast<long long>(std::time(nullptr));
+  std::string t = "window.XDSpots&&XDSpots({\"a\":" + std::to_string(esabaappdata->limitA) + ",\"b\":" + std::to_string(esabaappdata->limitB) + ",\"spots\":[";
+  const u32 n = std::min<u32>(*esabadata_number, 3);
+  for (u32 i = 0; i < n; i++) {
+    const EsaData& d = esabadata[i];
+    const u32 id = GSflagGet(d.flagID), num = GSflagGet(d.flagNum);
+    if (id != seenId[i]) seenId[i] = id, seenAt[i] = id != 0 ? now : 0;
+    int lo = 0, hi = 0;
+    uint32_t count = 0;
+    if (id != 0)
+      if (auto* rows = static_cast<SpotRowView*>(PortXD_SpotList(static_cast<int>(i), &count)))
+        for (uint32_t k = 0; k < count && k < 64; k++)
+          if (rows[k].id == id) lo = rows[k].minLevel, hi = rows[k].maxLevel;
+    t += (i ? "," : "") + std::string("{\"row\":") + std::to_string(id) + ",\"num\":" + std::to_string(num) + ",\"rate\":" +
+         std::to_string(id != 0 ? esabaGetDigestRate(i) : 0) + ",\"eaten\":" + std::to_string(GSflagGet(d.flag8)) + ",\"steps\":" +
+         std::to_string(GSflagGet(d.flag4)) + ",\"paused\":" + (GSflagGet(d.flag14) != 0 ? "1" : "0") + ",\"lo\":" + std::to_string(lo) +
+         ",\"hi\":" + std::to_string(hi) + ",\"ago\":" + std::to_string(seenAt[i] ? (now - seenAt[i]) / 60 : -1) + "}";
+  }
+  t += "]});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "spots.js", t)) last = t;
+}
+void ActTick(int tick, bool quiet) {
+  TravelLoad();
+  static std::string result;
+  std::error_code ec;
+  const fs::path req = sFolder / "companion_act.txt";
+  if (tick % 15 == 9 && fs::exists(req, ec)) {
+    std::string line;
+    {
+      std::ifstream f(req);
+      std::getline(f, line);
+    }
+    fs::remove(req, ec);
+    const size_t comma = line.find(',');
+    const std::string cmd = line.substr(0, comma);
+    const long nonce = comma != std::string::npos ? std::atol(line.c_str() + comma + 1) : 0;
+    const std::string why = TravelWhy(quiet);
+    bool ok = false;
+    std::string msg;
+    if (cmd.rfind("travel ", 0) == 0) {
+      const u32 floor = static_cast<u32>(std::strtoul(cmd.c_str() + 7, nullptr, 10));
+      const TravelPlace* to = nullptr;
+      for (const TravelPlace& p : sTravel)
+        if (p.floor == floor) to = &p;
+      if (!why.empty()) msg = why;
+      else if (to == nullptr || !TravelUnlocked(*to)) msg = "That place isn't on the world map yet.";
+      else if (static_cast<u32>(GSfloorGetCurrent()) == floor) msg = "You are already there.";
+      else {
+        ok = PortXD_DevGameAction(("travel " + std::to_string(floor) + " " + std::to_string(to->flag)).c_str());
+        msg = ok ? "On the way." : "The game couldn't take it now.";
+      }
+    } else if (cmd == "purify") {
+      const bool safe = floordata != nullptr && GSfloorGetCurrent() != 0 && fightIsFight() == 0 && !GSfloorIsFloorPushed() && quiet &&
+                        windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+      if (!safe) msg = "Stand still in the field for a moment, with no menu open.";
+      else {
+        ok = PortXD_DevGameAction("purify");
+        msg = ok ? "The Relic Stone's purification starts." : "The game couldn't take it now.";
+      }
+    } else {
+      msg = "That request could not be read.";
+    }
+    result = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+    std::fprintf(stderr, "[companion] %s: %s\n", cmd.c_str(), msg.c_str());
+  }
+  if (tick % 30 != 13) return;
+  std::string t = "window.XDTravel&&XDTravel({\"places\":[";
+  for (size_t i = 0; i < sTravel.size(); i++)
+    t += (i ? "," : "") + std::string("{\"floor\":") + std::to_string(sTravel[i].floor) + ",\"ok\":" + (TravelUnlocked(sTravel[i]) ? "1" : "0") + "}";
+  t += "],\"gateon\":" + std::string(GateonVisited() ? "1" : "0") + ",\"why\":" + JsonString(TravelWhy(quiet)) + ",\"here\":" + std::to_string(floordata != nullptr ? GSfloorGetCurrent() : 0) +
+       ",\"res\":" + (result.empty() ? "null" : result) + "});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "travel.js", t)) last = t;
+}
+}  // namespace
+extern "C" int PortXD_TradeOpen(void) {
+  static int open = 0;  // once open, open for this run (a save loaded later is checked again on the next start)
+  if (!open && GateonVisited()) open = 1;
+  return open;
+}
 void CompanionLive(int tick) {
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
@@ -2844,6 +3035,8 @@ void CompanionLive(int tick) {
   IconsTick();              // the box icons from the disc, a few per frame until all are written
   SlotTick(tick);
   DayCareTick(tick, quiet); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
+  ActTick(tick, quiet);     // 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js)
+  SpotsTick(tick);          // 0.5.9: the POKé SPOTS page (spots.js)
   RoomMapTick(tick, quiet); // the room map (rooms/<id>.js, here.js)
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
   static bool premake = false;
@@ -2856,10 +3049,14 @@ void CompanionLive(int tick) {
     std::ifstream f(sFolder / "companion_settings.txt");
     std::string line;
     premake = false, sLite = false;
+    bool noLock = false, odds512 = false;
     while (f && std::getline(f, line)) {
       if (line.rfind("premake=1", 0) == 0) premake = true;
       if (line.rfind("lite=1", 0) == 0) sLite = true;
+      if (line.rfind("shinylock=0", 0) == 0) noLock = true;  // 0.5.9: ENHANCED ▸ No shiny lock
+      if (line.rfind("shiny512=1", 0) == 0) odds512 = true;  // 0.5.9: ENHANCED ▸ Shiny odds 1 in 512
     }
+    PortXD_ShinyCompanion(noLock ? 1 : 0, odds512 ? 512 : 8192);
   }
   if (preRows.empty() && pokemon_data != nullptr && pokemon_data_number != nullptr && floor != 0 && tick % 300 == 150) {
     for (uint16_t r = 1; r < *pokemon_data_number && r < 0x2000; r++) {
@@ -2945,8 +3142,10 @@ void CompanionLive(int tick) {
     const int n = *worldmapXD_data_number;
     const int cams = worldmap_cameradata_number != nullptr ? static_cast<int>(*worldmap_cameradata_number) : 0;
     int named = 0;
+    std::vector<TravelPlace> travel;
     for (int i = 0; i < n && i < 64; i++) {
       const CompanionWorldMapData& d = static_cast<const CompanionWorldMapData*>(worldmapXD_data)[i];
+      if (d.floorID != 0 && d.floorID < 0x10000) travel.push_back(TravelPlace{d.floorID, d.flag, 0});
       const u32 placeKey0 = d.floorID != 0 && d.floorID < 0x10000 ? floorGetPlaceName(d.floorID) : 0;
       const std::string name = placeKey0 != 0 ? Utf8Of(GSmsgGetGSchar(placeKey0)) : std::string();
       named += name.empty() ? 0 : 1;
@@ -2982,6 +3181,7 @@ void CompanionLive(int tick) {
       t += m;
     }
     t += "\"});\n";
+    TravelRemember(travel);
     if (WriteWhole(sFolder / "orre.js", t)) mapDone = true;
     sOrreWrites += mapDone ? 1 : 0;
   }

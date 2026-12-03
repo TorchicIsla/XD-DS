@@ -41,6 +41,18 @@ int BattleMaxLevel(unsigned battle, std::string* who);
 void LogLevelCaps();
 int SpotLevelCap();
 
+/* the companion test kit's boss-team export (0.5.9): every boss battle's opposing trainers, read from the disc's decks */
+struct TeamSlot {
+  bool shadow = false;
+  unsigned shadowId = 0, row = 0, level = 0, item = 0, moves[4] = {0, 0, 0, 0}, shadowMoves[4] = {0, 0, 0, 0};
+};
+struct BossTrainer {
+  unsigned after = 0, battle = 0, place = 0, trainer = 0, ai = 0, nameKey = 0;
+  std::string file;
+  std::vector<TeamSlot> team;  // the six places, empty ones as row 0
+};
+std::vector<BossTrainer> BossTeams();
+
 }
 
 #endif

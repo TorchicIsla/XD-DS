@@ -691,6 +691,42 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 @keyframes mb{50%{transform:translate(-50%,4px)}}
 #stage .box::-webkit-scrollbar,#stage .alist::-webkit-scrollbar,#stage .rwcol::-webkit-scrollbar{width:8px}
 #stage .box::-webkit-scrollbar-thumb,#stage .alist::-webkit-scrollbar-thumb,#stage .rwcol::-webkit-scrollbar-thumb{background:#ff5a50;border-radius:4px}
+/* 0.5.9: fast travel, POKé SPOTS, PURIFY NOW, trading lock */
+.ftw{margin-left:auto;display:flex;gap:12px;align-items:center}
+.ftw .livechip{margin-left:0}
+.ftb{flex:none;height:56px;padding:0 26px;border:0;border-radius:28px;font:italic 900 22px var(--f);color:#222;background:linear-gradient(180deg,#ffe27a,#e8b21c);box-shadow:inset 0 0 0 3px #111,0 0 18px rgba(255,216,74,.35);white-space:nowrap}
+.ftb.lock{background:#2a2a2e;color:#888;box-shadow:inset 0 0 0 3px #555;font-style:normal;font-size:19px}
+.ar button.spots{color:#ffd84a;box-shadow:inset 0 0 0 3px #a8861c}
+.ar button.spots.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 3px #111}
+.spg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;height:640px}
+.spg .memo{height:100%}
+.spg .box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 14px!important;text-align:center}
+.spg .who{font:800 30px var(--f)}
+.spg .lv{font:700 20px var(--f);color:#a9a9b2;margin-top:-8px}
+.snk{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}
+.snk i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe9a8,#d9a03a 70%);box-shadow:inset 0 0 0 2px #6a4a10}
+.snk i.gone{background:#1a1a1f;box-shadow:inset 0 0 0 2px #333}
+.spl{font:700 21px/1.35 var(--f);color:#ddd}
+.spl b{color:#ffd84a}
+.spl small{display:block;font:600 18px/1.35 var(--f);color:#999}
+.lvb{width:100%;height:14px;border-radius:7px;background:#0b0d14;border:1px solid #444;overflow:hidden}
+.lvb i{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#f08a1c)}
+.spg .pf.big{width:120px;height:120px;margin:0}
+.spg .none{flex:1;display:flex;flex-direction:column;justify-content:center;font:700 22px/1.4 var(--f);color:#888;padding:0 6px}
+.spnote{margin-top:14px;font:600 19px/1.4 var(--f);color:#9aa}
+.prdy{display:flex;align-items:center;gap:16px;height:116px;margin-bottom:14px;padding:0 18px;border-radius:14px;background:linear-gradient(90deg,#3a2a08,#1a1408 60%,#16161b);box-shadow:inset 0 0 0 3px #ffd84a,0 0 20px rgba(255,216,74,.25)}
+.prdy .pf{margin:0}
+.prdy .t{flex:1;min-width:0;font:800 24px var(--f);color:#ffd84a}
+.prdy .t small{display:block;font:600 18px/1.35 var(--f);color:#cbb}
+.prdy .faces{display:flex;gap:10px;flex:none}
+.prdy .faces .pf.big{width:76px;height:76px;box-shadow:inset 0 0 0 3px #ffd84a}
+.pnow{flex:none;height:64px;padding:0 28px;border:0;border-radius:32px;font:italic 900 24px var(--f);color:#222;background:linear-gradient(180deg,#ffe27a,#e8b21c);box-shadow:inset 0 0 0 3px #111;white-space:nowrap}
+#p2 .pg9.short{height:calc(100% - 190px)}
+.tlock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;height:100%;text-align:center;padding:0 60px}
+.tlock .ic{font-size:84px;line-height:1}
+.tlock h3{margin:0;font:italic 900 38px var(--f)}
+.tlock p{margin:0;font:600 24px/1.45 var(--f);color:#bbb;max-width:760px}
+.tlock .tst{font:800 22px var(--f);color:#ffd84a}
 </style>
 </head>
 <body>
@@ -744,7 +780,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.5.8',BLD='';
+const VER='0.5.9',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -837,6 +873,35 @@ function partyOne(){
 }
 /* ---- Map: the room you are in (where.js), Shadow Pokemon of that place from the Pokedex data ---- */
 let PLACE='',viewPlace=null,VISITED=[],mapAll=false,viewSub='';
+/* 0.5.9: fast travel (travel.js; companion_act.txt asks the game) and the POKé SPOTS view (spots.js) */
+let TRV=null,SPOTS=null,mapSpots=false,ACTN=0;
+window.XDTravel=o=>{if(!o)return;const res=o.res&&ACTN&&o.res.n===ACTN?o.res:null;if(res){ACTN=0;toast2(res.msg,3500)}
+ const k=JSON.stringify(Object.assign({},o,{res:null}));if(TRV&&k===JSON.stringify(Object.assign({},TRV,{res:null})))return;TRV=o;
+ if(PAGES[cur]==='p1'&&!mapAll)map();if(PAGES[cur]==='p4')gen3()};
+window.XDSpots=o=>{if(!o)return;const k=JSON.stringify(o);if(SPOTS&&k===JSON.stringify(SPOTS))return;SPOTS=o;if(PAGES[cur]==='p1'&&mapSpots)map()};
+function act(cmd){ACTN=Date.now();try{window.XDNative&&XDNative.act&&XDNative.act(cmd+','+ACTN)}catch(_){}toast2('Asking the game…',1500)}
+/* the world-map place shown on MAP: its floor from orre.js, unlocked or not from travel.js */
+function ftBtn(place){if(!ORRE||!TRV)return '';const q=ORRE.find(x=>x.name&&pn(x.name)===pn(place));if(!q)return '';
+ const t=(TRV.places||[]).find(x=>x.floor===q.floor);if(!t)return '';
+ return t.ok?`<button class="ftb" data-ft="${q.floor}">✈ FAST TRAVEL</button>`:'<button class="ftb lock" disabled>🔒 NOT ON THE WORLD MAP YET</button>'}
+function spotsView(){const ar=`<div class="ar"><button data-all="1">ALL PLACES</button><button class="spots on" data-spots="1">POKé SPOTS</button>${places().map(a=>`<button data-place="${esc(a)}" class="${VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
+ const face=r=>`<span class="pf big"><span class="lt">${esc((nameOf(r)||'?')[0])}</span><img src="${FD}${r}_small.png" alt="" onerror="this.remove()"></span>`;
+ const snacks=n=>`<div class="snk">${Array.from({length:10},(_,i)=>`<i class="${i<n?'':'gone'}"></i>`).join('')}</div>`;
+ const num=n=>Number(n).toLocaleString('en-US');
+ const card=(x,label)=>{if(!x)return `<div class="memo"><div class="tab tx">${label}</div><div class="box"><div class="none">Waiting for the game…</div></div></div>`;
+  let body;
+  if(x.row){const left=Math.max(0,(x.num-1)*x.rate+Math.max(0,x.rate-x.eaten)),all=Math.max(1,x.num*x.rate);
+   body=`${face(x.row)}<div class="who tx">${esc((nameOf(x.row)||'Visitor').toUpperCase())}</div><div class="lv tx">${x.lo?`Lv ${x.lo}${x.hi>x.lo?'–'+x.hi:''}`:''}${x.ago>=0?`${x.lo?' · ':''}arrived ${x.ago<1?'just now':x.ago<60?x.ago+' min ago':Math.floor(x.ago/60)+' h ago'}`:''}</div>
+   ${snacks(x.num)}<div class="spl tx"><b>${x.num}</b> Poké Snack${x.num===1?'':'s'} left</div><div class="lvb"><i style="width:${Math.min(100,left/all*100)}%"></i></div>
+   <div class="spl tx">Leaves in about <b>${num(left)}</b> steps<small>${x.num<=2?'Go soon: it\'s nearly done eating':`One snack every ${num(x.rate)} steps it stays`}</small></div>`}
+  else if(!x.num)body=`${snacks(0)}<div class="none"><div>No Poké Snacks here.</div><div class="spl">Put some out to bring a Pokémon.</div></div>`;
+  else{const a=Math.max(0,SPOTS.a-x.steps),b=Math.max(0,SPOTS.b-x.steps);
+   body=`${snacks(x.num)}<div class="spl tx"><b>${x.num}</b> Poké Snack${x.num===1?'':'s'} out</div><div class="none"><div>No visitor yet.</div><div class="spl">${a>0?`One may come after <b>${num(a)}</b> more steps, and one surely comes by <b>${num(b)}</b>.`:`One may come any step now, and surely within <b>${num(b)}</b>.`}</div></div>`}
+  return `<div class="memo"><div class="tab tx">${label}</div><div class="box">${body}</div></div>`};
+ const sp=SPOTS&&SPOTS.spots||[];
+ $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">POKé SPOTS</h2><p class="tx">Who is at each spot, and for how long</p></div></div>
+ <div class="spg">${card(sp[0],'ROCK')}${card(sp[1],'OASIS')}${card(sp[2],'CAVE')}</div>
+ <div class="spnote tx">Duking's P★DA message still tells you when one arrives. The game counts steps, wherever you walk.</div>${ar}`}
 try{VISITED=JSON.parse(localStorage.getItem(K('xdvisited'))||'[]')}catch(e){}
 const norm=t=>String(t||'').trim().toLowerCase();
 const pn=t=>norm(t).replace(/[éè]/g,'e').replace(/[^a-z0-9]+/g,' ').trim();
@@ -852,6 +917,7 @@ function map(){
   <div class="frame" style="height:800px;position:relative;overflow:hidden"><div class="orre2 zoomable">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
   ${ORRE&&!OMAP?`<details style="margin-top:8px;font:600 16px monospace;color:#9f9"><summary style="font:700 18px var(--f);color:#5fe3ff">Raw map data (for checking)</summary><div style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:8px">${esc(ORRERAW)}\n${ORRE.slice(0,40).map(q=>`${q.i} floor ${q.floor} cam ${q.cam} sel ${q.sel} flag ${q.flag} | ${q.name} | ${q.place||''} | ${(q.p||[]).join(', ')}`).map(esc).join('\n')}</div></details>`:''}
   <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Pinch to zoom, drag to move, double-tap to reset.</div>`;requestAnimationFrame(()=>{zoomApply();declutter()});return}
+ if(mapSpots){spotsView();return}
  const place=viewPlace||PLACE||(data.area||'');
  if(!place&&!DEX){$('p1').innerHTML=`<div class="memo" style="height:300px"><div class="tab tx">MAP</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`;return}
  const shAll=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
@@ -863,17 +929,19 @@ function map(){
  const sh=shAll.filter(x=>inSub(x.at)),itSel=itAll.filter(i=>inSub(i[0]));
  const sn=sh.filter(x=>x.s==='snag').length;
  const live=!viewPlace;
- $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div>
+ $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><div class="ftw">${live?'':ftBtn(place)}<button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div></div>
 <div class="tx" style="font:800 22px var(--f);margin:0 0 16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
  ${subs.length?`<div class="subt"><button data-sub="" class="${viewSub?'':'on'}">ALL</button>${subs.map(x=>`<button data-sub="${esc(x)}" class="${viewSub===x?'on':''}">${esc(x.toUpperCase())}</button>`).join('')}</div>`:''}
  <div class="two" style="height:${subs.length?548:600}px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="${FD}${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}${!viewSub&&subOf(x.at)?` · ${esc(subOf(x.at))}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
  <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx">${(()=>{const it=itSel;if(!ITEMS)return '<div style="font:600 26px/1.5 var(--f);color:#888">Reading the item boxes…</div>';if(!it.length)return '<div style="font:600 26px/1.5 var(--f);color:#888">No item boxes here.</div>';
  const left=it.filter(i=>!i[3]).length;return `<div class="isum">${left} of ${it.length} still to find</div>`+it.slice().sort((a,b)=>a[3]-b[3]).map(i=>`<div class="itm ${i[3]?'got':''}"><span class="ib">${i[3]?'✓':'◆'}</span><span>${esc(i[1])}${i[2]>1?` ×${i[2]}`:''}</span>${!viewSub&&subOf(i[0])?`<small>${esc(subOf(i[0]))}</small>`:''}</div>`).join('')})()}</div></div></div>
- <div class="ar"><button data-all="1">ALL PLACES</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
+ <div class="ar"><button data-all="1">ALL PLACES</button><button class="spots" data-spots="1">POKé SPOTS</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
  requestAnimationFrame(roomMapDraw);
 }
-$('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))return; /* a drag or pinch on the map is not a tap */if(e.target.closest('[data-all]')){mapAll=true;map();return}const sb=e.target.closest('[data-sub]');if(sb){viewSub=sb.dataset.sub;map();return}const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;mapAll=false;viewSub='';map();return}
- if(e.target.closest('#golive')){viewPlace=null;mapAll=false;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
+$('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))return; /* a drag or pinch on the map is not a tap */if(e.target.closest('[data-all]')){mapAll=true;mapSpots=false;map();return}
+ if(e.target.closest('[data-spots]')){mapSpots=true;mapAll=false;map();return}
+ const ft=e.target.closest('[data-ft]');if(ft){if(TRV&&TRV.why){toast2(TRV.why,3500);return}act('travel '+ft.dataset.ft);return}const sb=e.target.closest('[data-sub]');if(sb){viewSub=sb.dataset.sub;map();return}const b=e.target.closest('[data-place]');if(b){mapSpots=false;viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;mapAll=false;viewSub='';map();return}
+ if(e.target.closest('#golive')){viewPlace=null;mapAll=false;mapSpots=false;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
 $('p1').addEventListener('dblclick',()=>{});
 const TIPS=['Walk with Shadow Pokémon in your party: every step opens their hearts a little.','Call to a Shadow Pokémon in battle when it slips into Hyper Mode to bring it back.','Shadow Pokémon gain experience while their hearts are closed, and get it all at once when purified.','Snag a Shadow Pokémon before its trainer\u2019s other Pokémon if your Poké Balls are running low.','The Strategy Memo fills in as you meet Pokémon: check the National view for the gaps.'];
 let tipN=0,PUR=null;window.XDPurify=o=>{if(!o)return;const nb=m=>{if(m&&m.shadow!==undefined&&m.heart_max>0){m.heart=m.heart/m.heart_max*5;m.heart_max=0}};for(const x of o.stages||[])nb(x.shadow);for(const m of o.boxes||[])nb(m);const k=JSON.stringify(o);if(PUR&&k===JSON.stringify(PUR))return;PUR=o;if(PAGES[cur]==='p2')purify()};
@@ -891,7 +959,9 @@ function purify(){
  const st=PUR&&PUR.stages||[];
  if(!st.length){$('p2').innerHTML=`<div class="ph9"><span class="lab8">PURIFY CHAMBER</span></div><div class="memo"><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">Reading the Purify Chamber…</div></div>`;return}
  if(PURSEL<0||!st[PURSEL]){
-  $('p2').innerHTML=`<div class="ph9"><span class="lab8">PURIFY CHAMBER</span>${st.length} sets · tap one to see it</div><div class="pg9">${st.map((x,i)=>{const sh=x.shadow;if(!sh)return `<button class="ps empty" data-pset="${i}"><span class="n9">SET ${i+1}</span><span style="color:#6a5a88;font:800 18px var(--f)">empty</span></button>`;
+  const rdy=(data.party||[]).filter(m=>m.shadow&&m.heart<=0.001&&m.name!=='EGG');
+  const banner=rdy.length?`<div class="prdy"><div class="faces">${rdy.slice(0,2).map(m=>pface({name:m.name,row:m.species_id||m.row||0},'big')).join('')}</div><div class="t tx">${rdy.length} IN YOUR PARTY ${rdy.length===1?'IS':'ARE'} READY<small>${esc(rdy.map(m=>m.name).join(' and '))}: ${rdy.length===1?'heart':'hearts'} fully open. The Relic Stone's purification plays right where you stand.</small></div><button class="pnow" data-pnow="1">PURIFY NOW</button></div>`:'';
+  $('p2').innerHTML=`<div class="ph9"><span class="lab8">PURIFY CHAMBER</span>${st.length} sets · tap one to see it</div>${banner}<div class="pg9${rdy.length?' short':''}">${st.map((x,i)=>{const sh=x.shadow;if(!sh)return `<button class="ps empty" data-pset="${i}"><span class="n9">SET ${i+1}</span><span style="color:#6a5a88;font:800 18px var(--f)">empty</span></button>`;
    const open=Math.max(0,Math.min(100,(5-sh.heart)/5*100)),ready=sh.heart<=0;
    return `<button class="ps ${ready?'gold':''}" data-pset="${i}"><span class="n9">SET ${i+1}</span>${ready?'<span class="r9">READY</span>':''}${pface(sh,'big')}<b class="tx">${esc(sh.name)}</b><span class="bar9"><i style="width:${open}%"></i></span></button>`}).join('')}</div>`;
   return}
@@ -901,7 +971,7 @@ function purify(){
  <div class="pa9"><div class="ring"></div>${pos.map((p,k)=>{const m=nm[k];return `<div class="nd" style="left:${p[0]};top:${p[1]}">${m?pface(m,'big')+esc(m.name):'<span style="color:#6a5a88">empty</span>'}</div>`}).join('')}
  <div class="ctr">${sh?pface(sh,'big')+`<div class="tx">${esc(sh.name.toUpperCase())}</div>${hearts(sh.heart)}`:'<span style="color:#6a5a88">no Shadow Pokémon</span>'}</div>
  <div class="ft9"><div>Shadow: ${sh?esc(sh.name)+' · heart '+heartTxt(sh.heart):'—'}</div><div>Around it: ${nm.length} of 4</div></div></div>`}
-$('p2').onclick=e=>{const s9=e.target.closest('[data-pset]');if(s9){PURSEL=+s9.dataset.pset;purify();return}if(e.target.closest('[data-pall]')){PURSEL=-1;purify()}};
+$('p2').onclick=e=>{if(e.target.closest('[data-pnow]')){act('purify');return}const s9=e.target.closest('[data-pset]');if(s9){PURSEL=+s9.dataset.pset;purify();return}if(e.target.closest('[data-pall]')){PURSEL=-1;purify()}};
 let ORRE=null;
 let orreKey='',ORRERAW='';window.XDOrre=o=>{if(!o||!o.places||!o.places.length)return;const k=JSON.stringify(o.places);if(k===orreKey)return;orreKey=k;ORRE=o.places;ORRERAW=o.raw||'';if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
 const ZM={z:1,x:0,y:0};let ZMOVED=false;
@@ -964,9 +1034,9 @@ function home(){
  requestAnimationFrame(()=>{if(!ZMOVED)zoomMe();zoomApply();declutter()});
 }
 $('ph').onclick=e=>{const wz=e.target.closest('[data-wz]');if(wz){const k=wz.dataset.wz;if(k==='me'){ZMOVED=false;zoomMe()}else{ZMOVED=true;const nz=Math.min(4,Math.max(1,ZM.z*(k==='in'?1.4:1/1.4)));ZM.x*=nz/ZM.z;ZM.y*=nz/ZM.z;ZM.z=nz}zoomApply();return}
- if(e.target.closest('.zoomable')){if(dragDist>14||pinch)return;const pl=e.target.closest('[data-place]');if(pl){viewPlace=norm(pl.dataset.place)===norm(PLACE)?null:pl.dataset.place;mapAll=false;viewSub='';show(PAGES.indexOf('p1'))}return}
+ if(e.target.closest('.zoomable')){if(dragDist>14||pinch)return;const pl=e.target.closest('[data-place]');if(pl){mapSpots=false;viewPlace=norm(pl.dataset.place)===norm(PLACE)?null:pl.dataset.place;mapAll=false;viewSub='';show(PAGES.indexOf('p1'))}return}
  if(e.target.closest('[data-next]')){show(9);return}if(e.target.closest('.tipbar')){const tb=e.target.closest('.tipbar');if(tb.querySelector('.giftt')){ACAT=SUB.ac='REWARDS';subSave();show(8)}else if(tb.querySelector('.rumor'))mailSheet();else if(tb.querySelector('.almost'))show(8);else show(9);return}const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;PVIEW='one';show(1);return}
- if(e.target.closest('#yah')){viewPlace=null;mapAll=false;show(2);return}
+ if(e.target.closest('#yah')){mapSpots=false;viewPlace=null;mapAll=false;show(2);return}
  const g=e.target.closest('[data-go]');if(g&&!g.closest('#rail')){if(g.dataset.all)mapAll=true;show(+g.dataset.go)}};
 
 /* ---- 0.5.8: the room map (rooms/<id>.js from the game: a grid of ground / wall / height read from the room's collision data;
@@ -1208,6 +1278,8 @@ function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';
   ${ribbons(m)}
   <div class="g3yn">${can?`<button class="g3go" data-g3="${G3I}">${picked?'UNPICK':'PICK FOR TRADE'}</button>`:''}<button class="g3exp" data-g3c="1">CLOSE</button></div></div></div>`}
 function gen3(){const el=$('p4');if(!el)return;
+ /* 0.5.9: trading opens after the first visit to Gateon Port (travel.js says; the game refuses a trade before it too) */
+ if(TRV&&!TRV.gateon){el.innerHTML=`<div class="memo" style="height:100%"><div class="tab tx">GEN 3 TRADE</div><div class="box"><div class="tlock"><div class="ic">🔒</div><h3 class="tx">TRADING OPENS AT GATEON PORT</h3><p class="tx">Visit Gateon Port once and trading with Ruby, Sapphire, Emerald, FireRed and LeafGreen opens here, long before the story ends.</p><div class="tst">Gateon Port: not visited yet</div></div></div></div>`;return}
  const native=!!window.XDNative&&!!window.XDNative.gba;
  if(!GBA||!GBA.have||GBA.err&&!GBA.gp){el.innerHTML=`<div style="display:block"><div class="g3top"><div class="g3save"><span class="gb"></span><div>${GBA&&GBA.have?'This save can’t be read':'No GBA save picked'}<small class="${GBA&&GBA.err?'err':''}">${GBA&&GBA.err?esc(GBA.err):'Ruby, Sapphire, Emerald, FireRed or LeafGreen (.sav from your GBA emulator)'}</small></div></div><button class="g3btn" data-g3a="pick">CHOOSE SAVE</button></div>
   <div class="memo" style="height:600px"><div class="tab tx">HOW IT WORKS</div><div class="box tx" style="font:600 24px/1.55 var(--f);color:#ccc">1. Choose your GBA save (it is copied; your file isn’t touched).<br>2. Pick one of your Pokémon and one from the GBA party.<br>3. Stand still in the field and tap TRADE THESE TWO.<br>4. Save your XD game to keep it, then SAVE GBA COPY to put the traded GBA save back on your phone.<br><br><span style="color:#888">The GBA save is backed up before every trade. Not saving XD undoes the XD side.</span></div></div></div>`;return}
@@ -1237,9 +1309,9 @@ $('p4').addEventListener('click',e=>{if(e.target.closest('[data-g3c]')){G3I=null
  if(act==='yes'&&G3.px&&G3.pg){G3C=false;const m=G3.px.match(/^b(\d+)s(\d+)$/),xb=m?+m[1]:-1,xs=m?+m[2]:+G3.px.slice(1),gq=G3.pg.match(/^b(\d+)s(\d+)$/),gs=gq?100+(+gq[1])*30+(+gq[2]):+G3.pg.slice(1);G3.n=Date.now()%1e12;G3.msg='';G3.done=false;
   try{XDNative.trade(`${xb},${xs},${gs},${G3.n}`)}catch(_){G3.n=0}gen3()}});
 /* ---- companion settings (kept on the phone; the game side gets them through companion_settings.txt) ---- */
-const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('xdset')||'{}')}catch(e){}return Object.assign({premake:false,autoplay:false,tips:true,hidebm:true,nospoil:true,slot:false,bsign:true,big:false,lite:false,icon:'Feathers',legends:true,daycare:true,pdamail:true},o)})();
+const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('xdset')||'{}')}catch(e){}return Object.assign({premake:false,autoplay:false,tips:true,hidebm:true,nospoil:true,slot:false,bsign:true,big:false,lite:false,icon:'Feathers',legends:true,daycare:true,pdamail:true,shinyoff:false,odds512:false},o)})();
 function applyLook(){$('stage').classList.toggle('big',!!SET.big)}
-function sendSettings(){applyLook();try{localStorage.setItem('xdset',JSON.stringify(SET))}catch(e){}try{window.XDNative&&XDNative.setting&&XDNative.setting(`premake=${SET.premake?1:0}\nhidebm=${SET.hidebm?1:0}\nslot=${SET.slot?1:0}\nbsign=${SET.bsign?1:0}\nlite=${SET.lite?1:0}\nlegends=${SET.legends?1:0}\ndaycare=${SET.daycare?1:0}\npdamail=${SET.pdamail?1:0}`)}catch(e){}}
+function sendSettings(){applyLook();try{localStorage.setItem('xdset',JSON.stringify(SET))}catch(e){}try{window.XDNative&&XDNative.setting&&XDNative.setting(`premake=${SET.premake?1:0}\nhidebm=${SET.hidebm?1:0}\nslot=${SET.slot?1:0}\nbsign=${SET.bsign?1:0}\nlite=${SET.lite?1:0}\nlegends=${SET.legends?1:0}\ndaycare=${SET.daycare?1:0}\npdamail=${SET.pdamail?1:0}\nshinylock=${SET.shinyoff?0:1}\nshiny512=${SET.odds512?1:0}`)}catch(e){}}
 let PRE=null;window.XDPremake=o=>{PRE=o;if(PAGES[cur]==='p5')settings()};
 let stab=SUB.st||'companion';
 function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<small>${sub}</small>${extra}</div><button class="sw ${SET[k]?'on':''}" data-set="${k}" aria-pressed="${SET[k]}"></button></div>`;
@@ -1263,7 +1335,9 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${row('pdamail','Duking’s P★DA mail','Each rumor also arrives as real mail in the game’s P★DA.')}
  ${row('daycare','Day Care','Leave two Pokémon from the companion; eggs come as you walk, and hatch here.')}
  <div class="setr"><div>Unown around Orre<small>26 Unown hidden in rooms across the region. Turned on and off in the game’s own Settings ▸ Enhanced.</small></div></div>
- ${gh('GBA GAME IN THE SLOT')}${row('slot','GBA game in the slot','Like a GBA game in the slot: each Poké Spot gets two Pokémon from the game whose ROM you picked above (Ruby, Sapphire, Emerald, FireRed or LeafGreen), ones Pokémon XD doesn’t give. New every day; rare ones now and then. It also lets rumors reach you.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}`;
+ ${gh('GBA GAME IN THE SLOT')}${row('slot','GBA game in the slot','Like a GBA game in the slot: each Poké Spot gets two Pokémon from the game whose ROM you picked above (Ruby, Sapphire, Emerald, FireRed or LeafGreen), ones Pokémon XD doesn’t give. New every day; rare ones now and then. It also lets rumors reach you.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}
+ ${gh('SHINY POKéMON')}${row('shinyoff','No shiny lock','Shadow Pokémon, gifts and Poké Spot visitors can be shiny too.')}
+ <div class="setr"><div>Shiny odds<small>How often a new Pokémon is shiny. Day Care eggs are always 1 in 512.</small></div><div class="seg3"><button class="${SET.odds512?'':'on'}" data-odds="0">1 IN 8192</button><button class="${SET.odds512?'on':''}" data-odds="1">1 IN 512</button></div></div>`;
  const T3=`${gh('APP ICON')}<div class="setr"><div>Home-screen icon<small>The launcher may take a few seconds to show it. On some phones the home-screen shortcut has to be added again.</small></div></div>
  <div class="icons">${ICONS.map(i=>`<button class="ico ${SET.icon===i[0]?'on':''}" data-icon="${i[0]}"><img src="${i[2]}" alt=""><span>${i[1].toUpperCase()}</span></button>`).join('')}</div>
  ${gh('ABOUT')}<div class="setr"><div>What’s new in v${VER}<small>This version’s changes.</small></div><button class="g3btn" data-sheet="new">OPEN</button></div>
@@ -1273,6 +1347,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
  const bg=e.target.closest('[data-big]');if(bg){SET.big=bg.dataset.big==='1';sendSettings();settings();return}
+ const od=e.target.closest('[data-odds]');if(od){SET.odds512=od.dataset.odds==='1';sendSettings();settings();return}
  const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}const dm=e.target.closest('[data-devmenu]');if(dm){const on=!(KIT&&KIT.next);if(KIT)KIT.next=on?1:0;try{window.XDNative&&XDNative.devMenu&&XDNative.devMenu(on)}catch(_){}settings();return}
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home();if(k==='daycare')daycare()});
 sendSettings();
@@ -1323,6 +1398,7 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kh">CHECKS</div><div class="kd">Box icons: <b>${ic.state===3?'done':ic.state===1?'reading…':ic.state===2?'archive not found':'not started'}</b> · ${ic.made|0} pictures, ${ic.failed|0} missing<br><small>${esc(ic.note||'')}</small><br>
  Reward items found on your disc: <b>${it.filter(x=>x[1]).length} / ${it.length}</b><br>${it.map(x=>`<span class="${x[1]?'y':'n'}">${x[1]?'✓':'✗'} ${esc(x[1]?x[2]:x[0])}</span>`).join(' · ')}<br>
  Last developer action: <b>${esc(KIT.last||'—')}</b></div>
+ <div class="kh">CHALLENGE MODE DATA</div><div class="kb">${B('data-kv="bossteams"','Export boss teams','to the log: then SAVE A REPORT')}</div>
  <div class="kh">RESET</div><div class="kb">${B('data-kv="reset"','Gifts &amp; rewards again','this save, and overrides off')}</div>
  ${res?`<div class="kres">${esc(res.msg)}</div>`:KITN?'<div class="kres">Waiting for you to stand still in the field…</div>':''}`;
  st.insertAdjacentHTML('beforeend',`<div class="sheet fit kit"><h2>TEST KIT</h2><div class="sub">DEVELOPER MENU ON · ${VER}</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button></div></div>`);
@@ -1528,7 +1604,7 @@ function giftSheet(id){GIFTID=id;const g=giftOf(id),G=GIFT[id];const st=$('stage
  const note=res?`<p class="gres ${res.ok?'ok':''}">${esc(res.msg)}</p>`:busy?`<p class="gres">${esc(REW.wait||'Sending it to your game…')}</p>`:g.got?'<p class="gres ok">This save already received it.</p>':'';
  st.insertAdjacentHTML('beforeend',`<div class="sheet mg fit ${G.col}"><h2>MYSTERY GIFT</h2><div class="sub">${id==='wailmer'?'A GIFT FROM DUKING':'ACHIEVEMENT REWARD'}</div><div class="body tx"><div class="gift"><div class="face">${bicon(g.row,false,FD+g.row+'_small.png')}</div><div><div class="no">No. ${g.nat}</div><div class="nm">${G.name}</div><div class="types">${G.types.map(t=>`<span style="background:${t[1]}">${t[0]}</span>`).join('')}</div><div class="lv">Lv ${g.level} · ${G.kind}</div></div></div><div class="unlock"><b>UNLOCKED BY</b>${esc(G.why)}</div><div class="ginfo"><div><b>⇣</b>To your party, or your PC if it’s full</div><div><b>1×</b>One per save file</div><div><b>✎</b>Save your game afterwards to keep it</div></div>${note}</div><div class="yn"><button data-shok="1">${res||g.got?'CLOSE':'LATER'}</button>${g.ready&&!g.got&&!busy?`<button class="y" data-gift="${id}">RECEIVE</button>`:''}</div></div>`)}
 $('stage').addEventListener('click',e=>{const gb=e.target.closest('[data-gift]');if(gb){GIFTN=Date.now();try{window.XDNative&&XDNative.gift&&XDNative.gift(gb.dataset.gift+','+GIFTN)}catch(_){}giftSheet(gb.dataset.gift);return}
- if(e.target.closest('[data-mspot]')){sheet(null);mapAll=true;viewPlace=null;show(2);return}
+ if(e.target.closest('[data-mspot]')){sheet(null);mapAll=true;mapSpots=false;viewPlace=null;show(2);return}
  const go=e.target.closest('[data-gopen]');if(go){GIFTN=0;giftSheet(go.dataset.gopen);return}
  if(e.target.closest('[data-shok]')){GIFTID='';GIFTN=0}});
 function rewardsHtml(){if(!REW)return '<div class="alist rwbox"><p style="color:#888;font:700 20px var(--f)">Waiting for the game…</p></div>';
@@ -1583,7 +1659,7 @@ function tipsPage(){const el=$('p8');if(!el)return;const {st,done,n,nx}=storyNex
   <div class="cols"><div class="memo"><div class="tab tx">${esc(place?'HERE IN '+place.toUpperCase():'HERE')}</div><div class="box tx">${here.join('')}</div></div>
   <div class="memo"><div class="tab tx">GOOD TO KNOW</div><div class="box tx">${good}</div></div></div></div>`}
 $('p8').addEventListener('click',e=>{if(e.target.closest('[data-spoil]')){SET.nospoil=!SET.nospoil;sendSettings();tipsPage();return}
- const m=e.target.closest('[data-tmap]');if(m){const want=m.dataset.tmap,hit=(ORRE||[]).find(q=>placeMatch(want,q.place||q.name));viewPlace=hit?(hit.place||hit.name):null;mapAll=!hit;show(2)}});
+ const m=e.target.closest('[data-tmap]');if(m){const want=m.dataset.tmap,hit=(ORRE||[]).find(q=>placeMatch(want,q.place||q.name));mapSpots=false;viewPlace=hit?(hit.place||hit.name):null;mapAll=!hit;show(2)}});
 /* ---- achievements: worked out from what the companion already reads; kept on this device ---- */
 const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push({id,cat,ic,t,d,need,src,sh,tag,when});
  /* with More Shadow Pokémon on, the totals come from this game (opts.js); off, the plain 83 and no extra wording */
@@ -1725,7 +1801,7 @@ const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElemen
 if(location.protocol!=='https:'){
  load('party.js','feed');let pt=0;setInterval(()=>{if(!SET.lite||++pt%2===0)load('party.js','feed')},1000);
  load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
- const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('daycare.js','dcf');load('rewards.js','rewf');load('kit.js','kitf');if(KIT&&KIT.on){load('survey.js','survf');load('maps.js','mapsf')}load('opts.js','optf')};
+ const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('daycare.js','dcf');load('travel.js','trvf');load('spots.js','spotf');load('rewards.js','rewf');load('kit.js','kitf');if(KIT&&KIT.on){load('survey.js','survf');load('maps.js','mapsf')}load('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }

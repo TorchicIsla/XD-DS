@@ -498,6 +498,7 @@ const xd::savestate::BytesFeature sCompanionGbaState(
 }
 
 /* Called by the stream overlay's companion every frame while the game runs. quiet: the player stands in the field. */
+extern "C" int PortXD_TradeOpen(void); // stream_overlay.cpp (0.5.9): after the first visit to Gateon Port
 extern "C" void PortXD_CompanionGba(const char* dirText, int tick, int quiet) {
   if (dirText == nullptr || dirText[0] == 0) return;
   const fs::path dir(dirText);
@@ -525,6 +526,9 @@ extern "C" void PortXD_CompanionGba(const char* dirText, int tick, int quiet) {
     if (cancel) {
       fs::remove(req, ec);
       sResult = "{\"n\":" + std::to_string(cn) + ",\"ok\":0,\"msg\":" + Esc("Cancelled. Nothing was changed.") + "}";
+    } else if (!PortXD_TradeOpen()) {
+      fs::remove(req, ec);
+      sResult = "{\"n\":" + std::to_string(cn) + ",\"ok\":0,\"msg\":" + Esc("Trading opens after your first visit to Gateon Port.") + "}";
     } else if (!safe) {
       wait = win != 0 ? "Waiting: close the game's menu or message box (window " + std::to_string(win) + ")…"
                       : "Waiting for you to stand still in the field…";

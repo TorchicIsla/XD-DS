@@ -31,6 +31,7 @@ s32 GSfloorGetCurrent(void);
 s32 GSfloorGetCurrentFloorGroupID(void);
 bool GSfloorIsFloorPushed(void);
 void floorLink(u32 floorID, u32 posIndex);
+void preReliveSetParameter(s32 p0, s32 p1, u8 p2); // the Relic Stone's purification (pokemonRelive.cpp)
 u32 GSflagGet(u32 id);
 void GSflagSet(u32 id, u32 value);
 u16* GSmsgGetGSchar(u32 key);
@@ -342,6 +343,24 @@ void Perform(const std::string& action) {
       return;
     }
     floorLink(static_cast<u32>(Num(w, 1)), static_cast<u32>(Num(w, 2)));
+  } else if (k == "travel") {
+    /* the companion's fast travel (0.5.9): the world map's own jump, to the place's main entrance, and the place marked
+       visited the way the world map marks it ("travel <floor> <flag>") */
+    if (GSfloorIsFloorPushed() || fightIsFight() != 0) {
+      sStatus = "travel: not from here";
+      return;
+    }
+    const u32 flag = static_cast<u32>(Num(w, 2));
+    if (flag != 0) GSflagSet(flag, 2);
+    floorLink(static_cast<u32>(Num(w, 1)), 0);
+  } else if (k == "purify") {
+    /* the companion's PURIFY NOW (0.5.9): the Relic Stone's own purification, from where the player stands (the game
+       checks for a party Shadow Pokemon with an open heart, asks which one and plays the ceremony) */
+    if (GSfloorIsFloorPushed() || fightIsFight() != 0) {
+      sStatus = "purify: not from here";
+      return;
+    }
+    preReliveSetParameter(0, 0, 1);
   } else if (k == "story") {
     if (GSfloorIsFloorPushed()) {
       sStatus = "can't change the story point from this place (floor pushed)";
@@ -1456,6 +1475,13 @@ bool PortXD_DevKitAction(const char* action) {
 }
 
 const char* PortXD_DevMenuLastStatus(void) { return sStatus.c_str(); }
+
+/* the companion's own game actions (fast travel, PURIFY NOW): the same game thread, not marked as cheats or dev-menu use */
+bool PortXD_DevGameAction(const char* action) {
+  if (action == nullptr || action[0] == '\0') return false;
+  sQueue.push_back(std::string("@cheat ") + action);
+  return true;
+}
 
 bool PortXD_DevCheatAction(const char* action) {
   if (action == nullptr || action[0] == '\0') return false;

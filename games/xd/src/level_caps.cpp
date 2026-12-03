@@ -40,6 +40,8 @@ struct Deck {
   std::vector<uint8_t> maxLevel;
   std::vector<uint16_t> name;
   std::vector<std::vector<uint8_t>> levels;
+  std::vector<uint16_t> ai;                                      // 0.5.9: for the boss-team export
+  std::vector<std::vector<xd::challenges::TeamSlot>> slots;
 };
 std::vector<Deck> sDecks;
 bool sRead = false;
@@ -139,6 +141,11 @@ extern "C" void PortXD_ReadTrainerLevels(void) {
     const em::DataField* flags = FieldOf(trainers, "darkPokemonFlags");
     const em::DataField* name = FieldOf(trainers, "trainerName");
     const em::DataField* level = pokemon != nullptr ? FieldOf(*pokemon, "level") : nullptr;
+    const em::DataField* species = pokemon != nullptr ? FieldOf(*pokemon, "pokemonID") : nullptr;
+    const em::DataField* hold = pokemon != nullptr ? FieldOf(*pokemon, "holdItem") : nullptr;
+    const em::DataField* moves = pokemon != nullptr ? FieldOf(*pokemon, "wazaID") : nullptr;
+    const em::DataField* ai = FieldOf(trainers, "aiID");
+    const em::DataField* darkMoves = shadows != nullptr ? FieldOf(*shadows, "darkWaza") : nullptr;
     if (team == nullptr || flags == nullptr || name == nullptr || level == nullptr || trainers.places.empty()) continue;
     Deck deck;
     deck.file = trainers.places[0].entry;
@@ -147,11 +154,16 @@ extern "C" void PortXD_ReadTrainerLevels(void) {
       const uint8_t* tr = bytesOf(trainers, t);
       uint8_t best = 0;
       std::vector<uint8_t> all;
+      std::vector<xd::challenges::TeamSlot> slots(team->count);
       for (uint32_t k = 0; tr != nullptr && k < team->count; k++) {
         uint32_t id = em::ReadDataField(tr, *team, k);
         if (id == 0) continue;
+        xd::challenges::TeamSlot& slot = slots[k];
         if ((em::ReadDataField(tr, *flags, 0) >> k & 1u) != 0) {
           const uint8_t* s = shadows != nullptr && shadowDeck != nullptr ? bytesOf(*shadows, id) : nullptr;
+          slot.shadow = true, slot.shadowId = id;
+          for (uint32_t m = 0; s != nullptr && darkMoves != nullptr && m < 4 && m < darkMoves->count; m++)
+            slot.shadowMoves[m] = em::ReadDataField(s, *darkMoves, m);
           id = s != nullptr ? em::ReadDataField(s, *shadowDeck, 0) : 0;
         }
         const uint8_t* p = id != 0 ? bytesOf(*pokemon, id) : nullptr;
@@ -159,8 +171,14 @@ extern "C" void PortXD_ReadTrainerLevels(void) {
           const uint8_t l = static_cast<uint8_t>(em::ReadDataField(p, *level, 0));
           best = std::max(best, l);
           if (l != 0) all.push_back(l);
+          slot.level = l;
+          if (species != nullptr) slot.row = em::ReadDataField(p, *species, 0);
+          if (hold != nullptr) slot.item = em::ReadDataField(p, *hold, 0);
+          for (uint32_t m = 0; moves != nullptr && m < 4 && m < moves->count; m++) slot.moves[m] = em::ReadDataField(p, *moves, m);
         }
       }
+      deck.slots.push_back(std::move(slots));
+      deck.ai.push_back(tr != nullptr && ai != nullptr ? static_cast<uint16_t>(em::ReadDataField(tr, *ai, 0)) : 0);
       std::sort(all.begin(), all.end(), [](uint8_t a, uint8_t b) { return a > b; });
       deck.maxLevel.push_back(best);
       deck.levels.push_back(std::move(all));
@@ -224,6 +242,36 @@ bool BattleTeams(unsigned battle, std::vector<const std::vector<uint8_t>*>* team
     if (opponent && teams != nullptr) teams->push_back(&decks[i]->levels[trainers[i]]);
   }
   return true;
+}
+
+std::vector<BossTrainer> BossTeams() {
+  if (!sRead) PortXD_ReadTrainerLevels();
+  std::vector<BossTrainer> out;
+  for (const Boss& b : kBosses) {
+    for (u16 battle : b.battles) {
+      if (battle == 0 || fight_encount_data_number == nullptr || battle >= *fight_encount_data_number) continue;
+      void* d = fightEncountDataBiosGetPtr(battle);
+      if (d == nullptr) continue;
+      u32 trainers[4] = {};
+      const Deck* decks[4] = {};
+      for (u8 i = 0; i < 4; i++) {
+        const u32 group = fightEncountDataBiosGetFightDeckGrpId(d, i);
+        trainers[i] = fightEncountDataBiosGetFightTrainerDataId(d, i);
+        decks[i] = group != 0 && trainers[i] != 0 ? DeckOfGroup(group) : nullptr;
+        if (decks[i] != nullptr && trainers[i] >= decks[i]->slots.size()) decks[i] = nullptr;
+      }
+      const int perSide = trainers[2] != 0 || trainers[3] != 0 ? 2 : 1;
+      for (int i = perSide; i < 2 * perSide && i < 4; i++) {
+        if (decks[i] == nullptr) continue;
+        BossTrainer t;
+        t.after = b.after, t.battle = battle, t.place = static_cast<unsigned>(i), t.trainer = trainers[i];
+        t.ai = decks[i]->ai[trainers[i]], t.nameKey = decks[i]->name[trainers[i]], t.file = decks[i]->file;
+        t.team = decks[i]->slots[trainers[i]];
+        out.push_back(std::move(t));
+      }
+    }
+  }
+  return out;
 }
 
 int BattleMaxLevel(unsigned battle, std::string* who) {

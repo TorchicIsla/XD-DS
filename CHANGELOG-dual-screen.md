@@ -2,7 +2,15 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
-## v0.5.8
+## v0.5.9
+### New
+- **Fast travel:** look at a place on MAP (or tap it on Home's world map) and press ✈ FAST TRAVEL to go straight to its main entrance, the way the world map takes you. Only places the in-game world map has unlocked, only while you stand in the field, and not during the story's Citadark Isle part. Open the world map in the game once so the companion knows its places.
+- **PURIFY NOW:** when a Shadow Pokémon in your party has a fully open heart, the Purify page shows it with a PURIFY NOW button: the Relic Stone's own purification plays where you stand.
+- **POKé SPOTS on MAP:** who is at the Rock, Oasis and Cave spots, their levels, snacks left, how many steps until they leave, when the next visitor may come, and when the last one arrived. The game counts steps, not time.
+- **Shiny settings (⚙ ENHANCED):** No shiny lock (Shadow Pokémon, gifts and Poké Spot visitors can be shiny) and Shiny odds 1 in 512. They add to the playthrough's own shiny options.
+- **Trading opens at Gateon Port:** the Gen 3 trade opens after your first visit to Gateon Port.
+- **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
+
 ### New
 - **A new look for the companion:** brushed-metal panels on a hex background, and a rail down the left side with every page (Home, Party, Dex, Purify, Day Care, Map, Trade, Rewards, Tips). The settings gear is on every page.
 - **Room map:** Home shows your party and a map of the room you're in, with you on it and the way you're facing; the Map page shows it zoomed in above the area's Shadow Pokémon and items. Each room's map is drawn from the game's own collision data the first time you stand in it (a moment), then kept. + / − zoom, ⤢ shows the whole room.

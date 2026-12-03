@@ -1677,14 +1677,14 @@ void RewardsTick(int tick, bool quiet) {
     for (int i = 0; i < 13; i++) all &= got(i);
     unlock(13, all);
   }
-  const uint32_t chainLive = live;  // unlocked by the chains (the test kit's unlock sends no letter)
+  const uint32_t chainLive = live;  // unlocked by the chains
   if (sKitRumor >= 0 && sKitRumor < homeCount && !w.xg) live |= 1u << sKitRumor;  // the test kit: even if caught already
   PortXD_LegendHomes(homeRow, live & ~(sKitRumor >= 0 ? here & ~(1u << sKitRumor) : here));
   if (sKitRumor >= 0 && got(sKitRumor)) PortXD_LegendHomesSetCaught(here & ~(1u << sKitRumor));  // forced: back for another test
   /* Duking's letter for each unlocked legendary, as real mail in the P★DA (pda_mail.cpp), once */
   if (w.pdamail && !w.xg)
     for (int i = 0; i < homeCount; i++)
-      if (((chainLive >> i) & 1) && !got(i)) PortXD_MailDeliver(i);
+      if ((((chainLive >> i) & 1) && !got(i)) || i == sKitRumor) PortXD_MailDeliver(i);  // the test kit's unlock sends its letter too
   /* rumors (the companion: SPECIAL page, Duking's mail on Home): one per home */
   std::string rumors;
   for (int i = 0; i < homeCount && i < kHomeIdCount; i++) {

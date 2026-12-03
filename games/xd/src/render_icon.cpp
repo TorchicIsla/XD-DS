@@ -22,6 +22,7 @@ void HSD_LObjGetColor(void* lobj, GXColor* color);
 enum GSgfxLayerID {};
 enum GSgfxLayerType {};
 #include <game/gsgfxlayer.h>
+#include <game/gsgfxfifo.h>
 struct GSgfxLayer : public GSgfxLayerData {};
 #include <game/gsmodellayout.h>
 #include <game/effects.h>
@@ -176,6 +177,14 @@ uint32_t sLiveFloor = 0;
 uint32_t sStepFrame = 0;
 uint32_t sFrame = 0;
 bool sDrawnThisFrame = false;
+/* Room in the main layer's translucent list. The companion's model pictures are drawn into it alongside the game's
+   own models, and the list is a fixed ring: run past its end and the start of the frame is overwritten, which ends
+   the game (Dec 2 2026: opening a Pokemon's summary while a picture was being made). So a picture is drawn only
+   when this frame's use so far, its own cost, what the game still adds after it and a spare eighth all fit. */
+uint32_t sXluCost = 0;      // the most one of this job's pictures has used
+uint32_t sXluEnd = 0;       // where the list stood after the last picture
+uint32_t sXluFrame = ~0u;   // the frame of that picture
+uint32_t sXluWaits = 0;     // frames waited for room (told once per job)
 int sScreenPhase = 0;
 int sModelPhase = 0;
 
@@ -570,6 +579,7 @@ void MakeSky(Job& job, std::initializer_list<Figure> figures) {
 }
 void StartJob(uint32_t frame) {
   Job& job = sJobs[sCurrent];
+  sXluCost = 0, sXluWaits = 0;
   if ((job.kind != Kind::Logo && job.kind != Kind::Scene) || frame - sTitleSince >= 240) {
     std::fprintf(stderr, "[render icon] game frame %u: %s\n", frame, job.name.c_str());
   }
@@ -649,6 +659,15 @@ void SpinView(int idx, int count) {
   ApplyView();
 }
 
+/* Bytes written so far this frame into a layer pass's list: the game's own count (layerCalcFifoUsage), read live. */
+uint32_t FifoUsed(const GSgfxLayer::PassFifo& f) {
+  if (f.unk88 == 0 || f.size == 0 || f.data == nullptr) return 0;
+  const auto* o = reinterpret_cast<const GSgfx_GCFifoObj*>(f.gxFifo);
+  const uint32_t wr = (uint32_t)(uintptr_t)o->write, rd = f.unk88, base = (uint32_t)(uintptr_t)f.data;
+  if (wr >= rd) return wr - rd + f.unkAC * f.size;
+  return base + f.size - rd + (wr - base) + (f.unkAC > 0 ? (f.unkAC - 1u) * f.size : 0u);
+}
+
 bool (*sMapCaptureHook)(GSgfxLayer* layer, int pass) = nullptr; // the companion's map capture (end of file)
 void OnRender(GSgfxLayer* layer, int pass) {
   if (sMapCaptureHook != nullptr && sMapCaptureHook(layer, pass)) return;
@@ -660,6 +679,21 @@ void OnRender(GSgfxLayer* layer, int pass) {
     return;
   }
   if (pass != kPassXlu || (int)layer->type != 0) return;
+  GSgfxLayer::PassFifo& fifo = layer->passes[kPassXlu];
+  const uint32_t before = FifoUsed(fifo);
+  if (fifo.size != 0) {
+    const uint32_t total = fifo.unkB0; // the whole list last frame
+    const uint32_t mark = sXluFrame + 1 == sFrame ? sXluEnd : before;
+    const uint32_t later = total > mark ? total - mark : 0;
+    const uint32_t need = std::max(sXluCost, fifo.size / 16);
+    if ((uint64_t)before + need + later + fifo.size / 8 > fifo.size) {
+      if (sXluWaits++ == 0) {
+        std::fprintf(stderr, "[render icon] %s: waiting for room in the layer's list (%u used, %u after, needs %u of %u)\n",
+                     job.name.c_str(), before, later, need, fifo.size);
+      }
+      return;
+    }
+  }
   const bool own = job.kind == Kind::Pokemon || job.kind == Kind::Trainer;
   GSmodelSetRenderCamera(job.model, sCamera);
   if (own) UseOwnLights(true);
@@ -670,6 +704,9 @@ void OnRender(GSgfxLayer* layer, int pass) {
   if (own) UseOwnLights(false);
   GSmodelSetRenderCamera(job.model, nullptr);
   GScameraLoadActiveCameraMatrix((int)layer->id);
+  const uint32_t after = FifoUsed(fifo);
+  if (after >= before) sXluCost = std::max(sXluCost, after - before);
+  sXluEnd = after, sXluFrame = sFrame;
   sDrawnThisFrame = true;
   if (std::getenv("XD_RENDER_ICON_LOG") != nullptr) {
     const auto& pass = layer->passes[kPassXlu];

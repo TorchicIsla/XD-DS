@@ -33,6 +33,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Test kit:** an unlock button for each legendary and a "Go" button to each home.
 
 ### Fixed
+- **Crash opening a Pokémon's summary:** if the companion was making a Pokémon picture at that moment, the game's drawing list ran out of room and the game closed. Pictures now wait until there is room.
 - **Test kit: forcing a rumor** did nothing while another rumor was live in the save; a forced one now wins.
 
 ## v0.5.7.5

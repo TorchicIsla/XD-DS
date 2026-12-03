@@ -98,33 +98,52 @@ Built like the legendary homes / Unown / the test kit's field Pokémon. Respawn 
 Keep them out of the legendary-home and Unown rooms.
 
 - Outskirt Stand (5–9): Zigzagoon, Spinda, Cacnea
-- Pokémon HQ Lab (8–12): Pichu, Minun, Abra, Snubbull
-- Gateon Port (10–14): Wingull, Tentacool, Magikarp, Remoraid, Luvdisc
-- Agate Village (14–18): Pikachu, Oddish, Hoothoot, Lotad, Jigglypuff
+- Pokémon HQ Lab (8–12): Pichu, Minun, Abra
+- Gateon Port (10–14): Wingull, Tentacool
+- Agate Village (14–18): Pikachu, Lotad
 - Relic Forest (16–20): Volbeat, Illumise, Yanma · rare Heracross
-- Pyrite Town (20–26): Murkrow, Koffing, Kecleon, Sneasel
-- Phenac City (26–32): Corsola, Clamperl, Barboach · rare Mantine
+- Pyrite Town (20–26): Murkrow, Kecleon, Sneasel
+- Phenac City (26–32): Corsola, Barboach · rare Mantine
 - Kaminko's house, outside (28–32): Spoink, Ditto · rare Castform
-- S.S. Libra (32–36): Gastly, Misdreavus, Wobbuffet
+- S.S. Libra (32–36): Gastly, Wobbuffet
 - Snagem Hideout (38–42): Machoke, Weezing
 - Mt. Battle (40–50): Graveler, Torkoal, Medicham, Onix
-- Realgam Tower (44–50): Girafarig, Stantler, Miltank, Smeargle · rare Tropius
+- Realgam Tower (44–50): Girafarig, Stantler, Smeargle · rare Tropius
 - **Starters:** Torchic, Treecko, Mudkip, Bulbasaur, Charmander, Squirtle stay rare Poké Spot guests during the main
   story; after the post-game unlocks they leave the spots and appear as rare spawns, first stage, about Lv 30:
   Torchic (Outskirt Stand), Squirtle (Gateon Port), Bulbasaur (Agate Village), Treecko (Relic Forest),
   Mudkip (Phenac City), Charmander (Mt. Battle).
 
-## Problems found while checking the plan
-1. **Poké Spots would run dry.** Each spot needs two guests a day, but moving all of the above out leaves: Emerald Cave
-   none; Emerald Oasis and LeafGreen Oasis only their rare starter (none after the post-game); Ruby Cave, Sapphire Cave
-   and LeafGreen Rock one each. Keep at least two regular guests per spot per game (choose which overworld species
-   stay at their spot too).
-2. **Fast travel can skip story locks** (see the block list in 1).
-3. **Shiny Shadow Pokémon are "illegal"** to the port's legality check (see 4 + 5).
-4. Overworld families appear at two stages in different places (Pichu/Pikachu, Koffing/Weezing, Machop spot/Machoke,
-   Geodude spot/Graveler, Meditite spot/Medicham): fine like routes in other games, but each **species** is in one
-   place only.
-5. The count is 16 new Shadow Pokémon (not 17: Slakoth and Plusle are normal).
+## Problems found while checking the plan, and the fixes
+1. **Poké Spots running dry** (each spot needs two guests a day). Fixed so every spot keeps at least two regular guests:
+   - Back in their spots (out of the overworld): Hoothoot and Misdreavus (Emerald Cave), Luvdisc and Clamperl (Emerald
+     Oasis), Magikarp and Remoraid (LeafGreen Oasis), Miltank (LeafGreen Rock), Oddish (FireRed Oasis), Snubbull
+     (FireRed Rock), Koffing (Sapphire Cave).
+   - Base forms stay in spots, evolved forms in the overworld: Meditite (Ruby Rock) / Medicham, Geodude (Ruby Cave) /
+     Graveler, Machop (LeafGreen Cave) / Machoke.
+   - Shifted: Jigglypuff moves from FireRed Cave to FireRed Rock.
+   - Result: Ruby Rock Aipom, Meditite · Ruby Oasis Wurmple, Plusle, Sunkern, Wailmer · Ruby Cave Geodude, Nincada ·
+     Sapphire Rock Dunsparce, Delibird · Sapphire Oasis Azurill, Qwilfish · Sapphire Cave Wynaut, Koffing · Emerald Rock
+     Sudowoodo, Sentret · Emerald Oasis Luvdisc, Clamperl · Emerald Cave Misdreavus, Hoothoot · FireRed Rock Snubbull,
+     Jigglypuff · FireRed Oasis Oddish, Slowpoke · FireRed Cave Clefairy, Smoochum, Igglybuff · LeafGreen Rock Miltank,
+     Nidoran♀ · LeafGreen Oasis Remoraid, Magikarp · LeafGreen Cave Chimecho, Cleffa, Machop. Plus the rares
+     (the starters during the story; Kabuto and Omanyte at FireRed Rock; Sapphire Cave's Castform moves to the overworld).
+2. **Fast travel skipping story locks.** Only from a room that belongs to a place the world map has unlocked, never from
+   a pushed room, and not inside the story windows of Citadark Isle, Cipher Key Lair, the S.S. Libra and Realgam Tower
+   (story values to be read with the test kit before shipping).
+3. **Shiny Shadow Pokémon "illegal".** A save with No shiny lock on is marked. The companion's GBA trade and casual
+   online rooms accept its shiny Shadow Pokémon; competitive rooms refuse them with that reason, as they do cheats.
+4. **Overlaps removed:**
+   - Unown left LeafGreen Cave's guests: Unown around Orre is the way to get them (its letters list).
+   - Relicanth left Sapphire Oasis's guests: our Relicanth visitor (needs your own Wailord) is part of the Regi chain.
+   - Shadow Porygon (the robot) and the FireRed Cave rare Porygon: the spot one is gone.
+5. **Overlaps kept on purpose (noted):** Shadow Dragonite doubles a family XD already has as a Shadow Pokémon, and
+   Dratini is already the Champion of Orre reward. Wailmer is both Duking's gift and a Ruby Oasis guest. Day Care
+   Nidoran♀ eggs also give Nidoran♂, besides the Shadow Nidorino.
+6. **Placement:** Outskirt Stand, Gateon Port, Agate Village, Pyrite Town, Phenac City, Kaminko's house and Realgam
+   Tower also hold legendary homes, and every overworld area has Unown rooms: overworld spawns must stand away from
+   those exact spots (the homes' and Unown spots' positions are in unown_field.cpp).
+7. The count is 16 new Shadow Pokémon (not 17: Slakoth and Plusle are normal).
 
 ## Still open
 - Point 6 is Challenge mode (above). The "Add" note on the user's third card is still blank.

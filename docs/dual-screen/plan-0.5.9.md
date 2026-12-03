@@ -94,7 +94,8 @@ Check: XD already has a Shadow in the Dratini family (that's why the rare Dratin
 Shadow Dragonite doubles a family — the user asked for it; keep unless they change their mind.
 
 ## Later: overworld Pokémon (visible, walk up to battle)
-Built like the legendary homes / Unown / the test kit's field Pokémon. Respawn later or on a new day. Not in Cipher bases.
+Built like the legendary homes / Unown / the test kit's field Pokémon. Respawn later or on a new day. Towns and open
+places only: none in villain bases or dungeons (Cipher Lab, Snagem Hideout, S.S. Libra, Cipher Key Lair, Citadark Isle).
 Keep them out of the legendary-home and Unown rooms.
 
 - Outskirt Stand (5–9): Zigzagoon, Spinda, Cacnea
@@ -105,8 +106,6 @@ Keep them out of the legendary-home and Unown rooms.
 - Pyrite Town (20–26): Murkrow, Kecleon, Sneasel
 - Phenac City (26–32): Corsola, Barboach · rare Mantine
 - Kaminko's house, outside (28–32): Spoink, Ditto · rare Castform
-- S.S. Libra (32–36): Gastly, Wobbuffet
-- Snagem Hideout (38–42): Machoke, Weezing
 - Mt. Battle (40–50): Graveler, Torkoal, Medicham, Onix
 - Realgam Tower (44–50): Girafarig, Stantler, Smeargle · rare Tropius
 - **Starters:** Torchic, Treecko, Mudkip, Bulbasaur, Charmander, Squirtle stay rare Poké Spot guests during the main
@@ -120,10 +119,11 @@ Keep them out of the legendary-home and Unown rooms.
      Oasis), Magikarp and Remoraid (LeafGreen Oasis), Miltank (LeafGreen Rock), Oddish (FireRed Oasis), Snubbull
      (FireRed Rock), Koffing (Sapphire Cave).
    - Base forms stay in spots, evolved forms in the overworld: Meditite (Ruby Rock) / Medicham, Geodude (Ruby Cave) /
-     Graveler, Machop (LeafGreen Cave) / Machoke.
+     Graveler, Machop (LeafGreen Cave); Machoke and Weezing are dropped with Snagem Hideout.
+   - Gastly back to Sapphire Cave and Wobbuffet back to Ruby Cave (the S.S. Libra has no spawns).
    - Shifted: Jigglypuff moves from FireRed Cave to FireRed Rock.
-   - Result: Ruby Rock Aipom, Meditite · Ruby Oasis Wurmple, Plusle, Sunkern, Wailmer · Ruby Cave Geodude, Nincada ·
-     Sapphire Rock Dunsparce, Delibird · Sapphire Oasis Azurill, Qwilfish · Sapphire Cave Wynaut, Koffing · Emerald Rock
+   - Result: Ruby Rock Aipom, Meditite · Ruby Oasis Wurmple, Plusle, Sunkern, Wailmer · Ruby Cave Geodude, Nincada, Wobbuffet ·
+     Sapphire Rock Dunsparce, Delibird · Sapphire Oasis Azurill, Qwilfish · Sapphire Cave Wynaut, Koffing, Gastly · Emerald Rock
      Sudowoodo, Sentret · Emerald Oasis Luvdisc, Clamperl · Emerald Cave Misdreavus, Hoothoot · FireRed Rock Snubbull,
      Jigglypuff · FireRed Oasis Oddish, Slowpoke · FireRed Cave Clefairy, Smoochum, Igglybuff · LeafGreen Rock Miltank,
      Nidoran♀ · LeafGreen Oasis Remoraid, Magikarp · LeafGreen Cave Chimecho, Cleffa, Machop. Plus the rares
@@ -134,6 +134,7 @@ Keep them out of the legendary-home and Unown rooms.
 3. **Shiny Shadow Pokémon "illegal".** A save with No shiny lock on is marked. The companion's GBA trade and casual
    online rooms accept its shiny Shadow Pokémon; competitive rooms refuse them with that reason, as they do cheats.
 4. **Overlaps removed:**
+   - Overworld families no longer doubled by Snagem: Koffing and Machop live only in the Poké Spots.
    - Unown left LeafGreen Cave's guests: Unown around Orre is the way to get them (its letters list).
    - Relicanth left Sapphire Oasis's guests: our Relicanth visitor (needs your own Wailord) is part of the Regi chain.
    - Shadow Porygon (the robot) and the FireRed Cave rare Porygon: the spot one is gone.

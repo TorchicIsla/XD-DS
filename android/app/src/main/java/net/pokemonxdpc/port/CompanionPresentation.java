@@ -41,7 +41,8 @@ final class CompanionPresentation extends Presentation {
             tmp.renameTo(new java.io.File(folder, "companion_want.txt"));
         }
 
-        /** Gen 3 trade: pick the GBA save, hand the traded copy back, or ask the game for a trade ("xdBox,xdSlot,gbaSlot,nonce"). */
+        /** Gen 3 trade: pick the GBA save, hand the traded copy back, or ask the game for a trade ("xdBox,xdSlot,gbaSlot,nonce").
+           Also the Emerald ROM ("rom") and ORRE DS's data file ("data", "dataexport", "dataoff"). */
         @JavascriptInterface
         public void gba(String action) {
             Context c = outer;
@@ -49,6 +50,9 @@ final class CompanionPresentation extends Presentation {
             if ("pick".equals(action)) ((XdActivity) c).pickGba();
             else if ("export".equals(action)) ((XdActivity) c).exportGba();
             else if ("rom".equals(action)) ((XdActivity) c).pickRom();
+            else if ("data".equals(action)) ((XdActivity) c).pickData();          // ORRE DS's data file: pick
+            else if ("dataexport".equals(action)) ((XdActivity) c).exportData();  // save a copy
+            else if ("dataoff".equals(action)) ((XdActivity) c).removeData();     // back to the built-in values
         }
 
         /** The status screen's SAVE A REPORT: the page's own part; the app adds its log and offers to save the file. */

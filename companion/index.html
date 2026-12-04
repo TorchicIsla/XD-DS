@@ -1157,6 +1157,8 @@ function info(id){ /* sample entries, or the live species from dex.js */
  return {name:d.name,types:[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))],ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,tm:d.tm||[],tu:d.tu||[],cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
 let ENT=null,ENTX=null,ROMST=null,entT=0,MSUB=SUB.ms||'lv';window.XDEntries=o=>{if(o&&o.e){ENT=o.e;ENTX=o;if(PAGES[cur]==='p3')dex();if($('dexs').classList.contains('on'))entry(entryId);if(PAGES[cur]==='p5')settings()}};
+let DUSE=null,DFILE=null;window.XDDataUse=o=>{if(!o)return;DUSE=o;if(PAGES[cur]==='p5')settings()};
+window.XDDataFile=o=>{if(!o||(DFILE&&DFILE.t===o.t))return;DFILE=o;if(PAGES[cur]==='p5')settings()};
 window.XDRom=o=>{if(!o)return;const was=ROMST&&ROMST.t;ROMST=o;if(o.ok&&o.t!==was)load('entries.js','entf');if(PAGES[cur]==='p5')settings()};
 const entOf=id=>{const n=DEX&&DEX[id]?DEX[id].n:id;return ENT&&ENT[n]||null};
 /* ---- MOVES and WHERE tabs: the disc's moves (level-up, TM/HM, tutors) and, with the Emerald ROM, egg moves, Emerald
@@ -1331,6 +1333,16 @@ let stab=SUB.st||'companion';
 function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<small>${sub}</small>${extra}</div><button class="sw ${SET[k]?'on':''}" data-set="${k}" aria-pressed="${SET[k]}"></button></div>`;
  const prog=PRE&&PRE.total?`<div class="prog"><i style="width:${Math.min(100,PRE.done/PRE.total*100)}%"></i></div><small>${PRE.done} of ${PRE.total} made${SET.premake&&PRE.done<PRE.total?(PRE.quiet?' · making now':' · waits until you stand still in the field'):''}</small>`:'';
  const gh=t=>`<div class="sgh">${t}</div>`;
+ /* ORRE DS's data file (orre_ds.json): what the game used this run (datause.js) and the last pick (datafile.js) */
+ const dataText=()=>{const R='<b style="color:#ffd84a">Restart the game to use it.</b>';
+  if(DFILE&&!DFILE.ok)return esc(DFILE.msg||'That file could not be used.');
+  if(DFILE&&DFILE.what==='picked')return 'Picked '+esc(DFILE.msg||'your file')+'. '+R;
+  if(DFILE&&DFILE.what==='off')return 'Your file is put aside. <b style="color:#ffd84a">Restart the game to use the built-in values.</b>';
+  const saved=DFILE&&DFILE.what==='saved'?'Saved a copy of '+esc(DFILE.msg)+'. ':'';
+  if(!DUSE)return saved+'New Shadow Pokémon, catch rates, legendary homes and the Day Care. SAVE A COPY, change it, then CHOOSE FILE.';
+  if(DUSE.source==='broken')return saved+'Your file is not used: '+esc((DUSE.notes||[])[0]||'it is not JSON')+'. The built-in values are in use.';
+  if(DUSE.source==='own'){const n=DUSE.notes||[];return saved+'Your file is in use.'+(n.length?' Left out: '+n.slice(0,3).map(esc).join('; ')+(n.length>3?' (and '+(n.length-3)+' more in the log)':'')+'.':'')}
+  return saved+'The built-in values are in use. SAVE A COPY, change it, then CHOOSE FILE.'};
  const slotWhy=!SET.slot?'':!SLOT?'Waiting for the game…':SLOT.on?'On today: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]} ${natName(p[0])}, ${natName(p[1])}`:'').filter(Boolean).join(' · '):SLOT.why==='xg'?'Off on Pokémon XG (it has its own Poké Spots).':SLOT.why==='rom'?'Needs your GBA ROM (above).':SLOT.why==='story'?'Starts once you have dealt with the trouble at the lab.':'Waiting for the game…';
  const T1=`${KIT&&KIT.on?`${gh('TESTING')}<div class="setr"><div>Test kit<small>The developer menu is on. Story points, unlocks and Pokémon for testing, on a spare save.</small></div><button class="g3btn" data-kit="1">OPEN</button></div>`:''}${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
  <div class="setr"><div>Text size<small>Larger text for descriptions, tips and lists.</small></div><div class="seg3"><button class="${SET.big?'':'on'}" data-big="0">NORMAL</button><button class="${SET.big?'on':''}" data-big="1">LARGE</button></div></div>
@@ -1343,6 +1355,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
  const lnext=KIT?!!KIT.lnext:false,lnRow=`${gh('LAUNCHER')}<div class="setr"><div>Open the launcher next start<small>${lnext?'<b style="color:#ffd84a">The launcher opens the next time you start the app, then this turns off.</b>':'The app goes straight into the game. Turn this on to see the launcher once, for its settings, mods or updates. Holding a button while the app opens does the same.'}</small></div><button class="sw ${lnext?'on':''}" data-lnext="1" aria-pressed="${lnext}"></button></div>`;
  const T2=`${devRow}${lnRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
+${gh('ORRE DS DATA')}<div class="setr"><div>Data file<small>${dataText()}</small></div><div class="two2"><button class="g3btn" data-dfile="data">CHOOSE FILE</button><button class="g3btn" data-dfile="dataexport">SAVE A COPY</button></div></div>${DUSE&&DUSE.source!=='built-in'&&!(DFILE&&DFILE.what==='off'&&DFILE.ok)?`<div class="setr"><div>Back to the built-in values<small>Puts your file aside. The game uses the built-in values from its next start.</small></div><button class="g3btn" data-dfile="dataoff">BUILT-IN</button></div>`:''}
 
  ${gh('YOUR DATA')}<div class="setr"><div>Backup<small>${esc(BKMSG||'Settings, achievements, places visited and trades, in one file you can keep or move to another device.')}</small></div><div class="two2"><button class="g3btn" data-bk="save">BACKUP</button><button class="g3btn" data-bk="load">RESTORE</button></div></div>`;
  const T4=`${gh('LEGENDARIES &amp; MORE')}<div class="setr"><div>Extras beyond the original game<small>Each can be turned off; what you have caught and found is kept either way.</small></div></div>
@@ -1360,7 +1373,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  <div class="setr"><div>Credits &amp; notice<small>Who made what this is built on, and what is and isn’t included.</small></div><button class="g3btn" data-sheet="credits">OPEN</button></div>
  <div class="verl"><span>ORRE DS v${VER}${BLD?' · build '+BLD:''} · companion page 22</span><span>Status screen: tap the ball 3 times</span></div>`;
  $('p5').innerHTML=`<div class="ptw"><div class="mtabs">${[['companion','COMPANION'],['enhanced','ENHANCED'],['data','DATA'],['about','ABOUT']].map(t=>`<button class="${stab===t[0]?'on':''}" data-stab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',stab==='data'?T2:stab==='about'?T3:stab==='enhanced'?T4:T1,'mtabbed')}</div>`}
-$('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}
+$('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}const df=e.target.closest('[data-dfile]');if(df){try{XDNative.gba(df.dataset.dfile)}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
  const bg=e.target.closest('[data-big]');if(bg){SET.big=bg.dataset.big==='1';sendSettings();settings();return}
  const hd=e.target.closest('[data-hard]');if(hd&&!hd.disabled){if(hd.dataset.hard==='1'){act('hard 1');return}
@@ -1840,7 +1853,7 @@ const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElemen
 if(location.protocol!=='https:'){
  load('party.js','feed');let pt=0;setInterval(()=>{if(!SET.lite||++pt%2===0)load('party.js','feed')},1000);
  load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
- const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('daycare.js','dcf');load('travel.js','trvf');load('spots.js','spotf');load('rewards.js','rewf');load('kit.js','kitf');if(KIT&&KIT.on){load('survey.js','survf');load('maps.js','mapsf');if(!KITEMS)load('kit_items.js','kitif')}load('opts.js','optf')};
+ const slow=()=>{load('rom.js','romf');load('datause.js','dusef');load('datafile.js','dfilef');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('daycare.js','dcf');load('travel.js','trvf');load('spots.js','spotf');load('rewards.js','rewf');load('kit.js','kitf');if(KIT&&KIT.on){load('survey.js','survf');load('maps.js','mapsf');if(!KITEMS)load('kit_items.js','kitif')}load('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }

@@ -72,23 +72,31 @@ Standing rules: no builds or pushes until the user says so, mockups first, nativ
 From the GBA-slot Poké Spot guests, one family per boss, a stage that suits the level; each leaves the Poké Spots.
 Uses the spare Shadow rows (`xd_extra_shadows.cpp`, 256 rows) — share them with "More Shadow Pokémon".
 
-| Boss (story value) | Extra | Lv |
-|---|---|---|
-| HQ Lab kidnapper (100) | **normal** Slakoth (no snag this early) | 13 |
-| Agate elder (270) | **normal** Plusle (not Cipher) | 17 |
-| Cipher Lab admin (350) | Shadow Corphish | 22 |
-| Poké Spot dancer (480) | Shadow Nidorino | 24 |
-| Pyrite agent (490) | Shadow Skarmory | 27 |
-| Phenac Stadium admin (580) | Shadow Absol | 30 |
-| The robot (680) | Shadow Porygon | 34 |
-| S.S. Libra boss (730) | Shadow Lanturn | 36 |
-| Outskirt dancer (770) | Shadow Seviper + Shadow Vigoroth (Libra boss gets Vigoroth if no room) | 38 / 37 |
-| Snagem boss (800) | Shadow Aerodactyl | 42 |
-| Key Lair admin (860) | Shadow Armaldo | 46 |
-| Citadark admins (900) | Shadow Milotic, Shadow Cradily | 50 |
-| Citadark trio (940) | Shadow Dragonite, Shadow Kingdra, Shadow Exploud | 55 / 54 / 53 |
-| Greevil (960) | Shadow Metagross | 55 |
+Placed from the real boss teams (test kit export, Dec 3): "free" = empty team places. Levels follow each boss's own team.
 
+| Boss (story) | Free | Extra | Lv |
+|---|---|---|---|
+| Naps, HQ Lab (100) | 5 | **normal** Slakoth | 13 |
+| Eagun, Agate (270) | 5 | **normal** Plusle (his Pikachu is Lv 12) | 12 |
+| Lovrina, Cipher Lab (350) | 2 | Shadow Corphish | 22 |
+| Miror B., Poké Spot (480) | 2 | Shadow Nidorino | 22 |
+| Exol, Pyrite (490) | 2 | Shadow Skarmory | 25 |
+| Snattle, Phenac Stadium (580) | 1 | Shadow Absol | 28 |
+| Chobin, the robot (680, all three fights) | 2+ | Shadow Porygon | 27 |
+| Smarton, S.S. Libra (730) | 2 | Shadow Lanturn | 28 |
+| Zook (751, rematch 810) | 1 | Shadow Seviper (his Zangoose's rival) | 31 |
+| Miror B., Outskirt (770) | 1 | Shadow Vigoroth | 29 |
+| Gonzap, Snagem (800) | 1 | Shadow Aerodactyl | 33 |
+| Gorigan, Key Lair (860) | 0 | Shadow Armaldo **in place of** his Sealeo | 37 |
+| Lovrina, Citadark (900) | 1 | Shadow Milotic | 39 |
+| Snattle, Citadark (900) | 0 | Shadow Cradily **in place of** his Quagsire | 44 |
+| Gorigan, Citadark (940) | 0 | Shadow Exploud **in place of** his Ursaring | 45 |
+| Ardos (940) | 0 | his Kingdra **becomes** Shadow Kingdra | 46 |
+| Eldes (940) | 0 | Shadow Dragonite **in place of** his Ninjask | 50 |
+| Greevil (960) | 0 / Lugia fight 5 | Shadow Metagross: open (see below) | 51 |
+
+Greevil's last team is six of XD's own Shadow Pokémon; his Lugia fight has five free places.
+The full boss data (teams, moves, items, AI ids) is in the Dec 3 report; it is the base for Hard's moves and items.
 Shadow moves grow with the story: Shadow Rush early; Shadow Break / Shadow Wave mid; Shadow End / Shadow Storm late.
 Check: XD already has a Shadow in the Dratini family (that's why the rare Dratini visitor was removed in 0.5.8), so
 Shadow Dragonite doubles a family — the user asked for it; keep unless they change their mind.

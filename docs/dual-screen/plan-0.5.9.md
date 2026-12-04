@@ -126,6 +126,34 @@ Keep them out of the legendary-home and Unown rooms.
   Torchic (Outskirt Stand), Squirtle (Gateon Port), Bulbasaur (Agate Village), Treecko (Relic Forest),
   Mudkip (Phenac City), Charmander (Mt. Battle).
 
+### Research (Dec 4): how overworld Pokémon would work
+- **What already exists:** the Unown and legendary homes show a Pokémon's battle model in a room, keep it solid, battle
+  it with A (the Poké Spot wild setup) and hide it once caught or beaten. The test kit's field Pokémon shows any species.
+  The room maps (MAP UNOWN ROOMS: 33 rooms mapped) say where the ground and walls are.
+- **What is new:**
+  1. More than one per room: today the field code shows one Pokémon per room (one state). Overworld needs 2-3 slots
+     per room, each with its own model, place, level and caught/beaten state.
+  2. Spawn points: random points on the room map's ground, away from walls, doors, the legendary homes and the Unown
+     spots, and out of the player's path at the room's entrance.
+  3. Movement: XD's battle models have no walking animation (they idle, attack, get hit, faint). Options: stand and
+     idle, turn toward the player when close, or drift a few steps between pauses (sliding, as some Pokémon float).
+     Standing and turning is the safe first step; the test kit can try each animation number on a model first.
+  4. Encounters: walk up and press A, as with Unown (no surprise battles); its cry first, like the legendaries.
+  5. Respawning: a caught one is gone for the day; a beaten or fled one comes back on re-entering the room. A new set
+     each in-game day (the Poké Spot day clock).
+  6. Levels and odds: each area's level range, a rare slot about 1 in 10 per room visit; Hard adds its +2 to +5.
+  7. Companion: MAP lists each place's overworld Pokémon (caught ticked); DEX WHERE says "Overworld: <place>".
+- **Limits to watch:**
+  - Memory: each model is loaded into the game's own memory (the GameCube's 24 MB). Two or three per room should fit;
+    the busiest rooms (Pyrite, Phenac) need a check with the test kit before shipping.
+  - Heat: each model is drawn every frame. Two or three small models are a small cost; models only load in the room
+    you are in, and none while the GPU is busy with a battle.
+  - The Items/RUN battle menu fix must land first (today these battles have no Items slot, so nothing can be caught).
+- **Build order:** (a) Items/RUN fix; (b) a test kit tool to show 3 Pokémon at once and step through animations;
+  (c) multi-slot field code with standing Pokémon; (d) spawn tables, day respawn, companion pages; (e) movement.
+- **To decide:** Heracross and Mantine are now on Greevil's team, so Relic Forest and Phenac City need new rare
+  overworld Pokémon (not one XD already has as a Shadow Pokémon).
+
 ## Problems found while checking the plan, and the fixes
 1. **Poké Spots running dry** (each spot needs two guests a day). Fixed so every spot keeps at least two regular guests:
    - Back in their spots (out of the overworld): Hoothoot and Misdreavus (Emerald Cave), Luvdisc and Clamperl (Emerald

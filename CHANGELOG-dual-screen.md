@@ -20,6 +20,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Unown and legendary battles on the companion:** BAG is greyed out (these battles have none) and RUN says GIVE IN, as the game's menu does.
 - **Legendary cries:** walk up to a legendary and press A: it cries first, then the battle starts.
 - **Legendaries fight on their own ground:** each legendary's battle uses the battle field of a story battle in its place (Groudon at Kaminko's, Ho-Oh in Agate, Raikou at Outskirt Stand and so on); Regice and Suicune now use the Cave and Oasis Poké Spot fields instead of the Rock's. Test kit: Export battle fields lists them all.
+- **Tips bar and Tips page:** the Home tip bar lines up with the boxes above it, and badges sit centred on their text.
 - **Battle page:** the FIGHT, POKéMON, BAG, SNAG and RUN bars go the whole width of their buttons, with the titles in the middle (on the Thor they stopped just after the word).
 - **Lists keep their place:** a scrolled list (Dex, Rewards, settings and the rest) no longer jumps back to the top when the game updates the page.
 - **Speed and heat:** the report's [perf] lines now show the game's real work per picture and the busiest threads, to find what heats the phone. Test kit DATA has a speed boost (off by default: it trades heat for fewer late pictures) and Android's steady clocks on or off, to compare.

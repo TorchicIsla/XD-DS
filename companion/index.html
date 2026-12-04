@@ -562,6 +562,9 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .ach .rw2 .it.shy{box-shadow:inset 0 0 0 2px #ffd84a,0 0 12px #ffd84a66}
 .ach .rw2 .j3{display:flex;gap:6px}.ach .rw2 .j3 button{padding:8px 10px;font-size:15px}
 .ach .rw2 .jn{font:700 13px var(--f);color:#bbb;text-shadow:none}
+/* 0.5.9: a reward with a choice (the Johto starter) takes its own row under the text, so the buttons don't cover it */
+.ach:has(.rw2.wide){flex-wrap:wrap}
+.ach .rw2.wide{flex:1 0 100%;margin-left:0;align-items:flex-end}
 .toast2{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:80;max-width:900px;padding:18px 28px;border-radius:14px;background:#0b0a0e;box-shadow:inset 0 0 0 3px #ffd84a,0 20px 40px #000;font:800 26px var(--f);color:#fff;text-align:center}
 /* the test kit (developer menu on only) */
 .sheet.kit{--acc:#3cc8ff}
@@ -881,7 +884,7 @@ window.XDTravel=o=>{if(!o)return;const res=o.res&&ACTN&&o.res.n===ACTN?o.res:nul
 window.XDSpots=o=>{if(!o)return;const k=JSON.stringify(o);if(SPOTS&&k===JSON.stringify(SPOTS))return;SPOTS=o;if(PAGES[cur]==='p1'&&mapSpots)map()};
 function act(cmd){ACTN=Date.now();try{window.XDNative&&XDNative.act&&XDNative.act(cmd+','+ACTN)}catch(_){}toast2('Asking the game…',1500)}
 /* the world-map place shown on MAP: its floor from orre.js, unlocked or not from travel.js */
-function ftBtn(place){if(!ORRE||!TRV)return '';const q=ORRE.find(x=>x.name&&pn(x.name)===pn(place));if(!q)return '';
+function ftBtn(place){if(!TRV)return '';if(!ORRE||!(TRV.places||[]).length)return '<button class="ftb lock" data-fthint="1">✈ OPEN THE WORLD MAP ONCE</button>';const q=ORRE.find(x=>x.name&&pn(x.name)===pn(place));if(!q)return '';
  const t=(TRV.places||[]).find(x=>x.floor===q.floor);if(!t)return '';
  return t.ok?`<button class="ftb" data-ft="${q.floor}">✈ FAST TRAVEL</button>`:'<button class="ftb lock" disabled>🔒 NOT ON THE WORLD MAP YET</button>'}
 function spotsView(){const ar=`<div class="ar"><button data-all="1">ALL PLACES</button><button class="spots on" data-spots="1">POKé SPOTS</button>${places().map(a=>`<button data-place="${esc(a)}" class="${VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
@@ -940,6 +943,7 @@ function map(){
 }
 $('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))return; /* a drag or pinch on the map is not a tap */if(e.target.closest('[data-all]')){mapAll=true;mapSpots=false;map();return}
  if(e.target.closest('[data-spots]')){mapSpots=true;mapAll=false;map();return}
+ if(e.target.closest('[data-fthint]')){toast2('Fast travel learns its places from the game: open the world map once (leave any town), then come back here.',4500);return}
  const ft=e.target.closest('[data-ft]');if(ft){if(TRV&&TRV.why){toast2(TRV.why,3500);return}act('travel '+ft.dataset.ft);return}const sb=e.target.closest('[data-sub]');if(sb){viewSub=sb.dataset.sub;map();return}const b=e.target.closest('[data-place]');if(b){mapSpots=false;viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;mapAll=false;viewSub='';map();return}
  if(e.target.closest('#golive')){viewPlace=null;mapAll=false;mapSpots=false;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
 $('p1').addEventListener('dblclick',()=>{});
@@ -1735,7 +1739,7 @@ const rwOf=id=>REW&&REW.on&&REW.items?REW.items.find(r=>r[0]===id):null;
 /* 0.5.8: Pokémon rewards: items rows go on with [.., nat, level, shiny, row, picked]; nat -1 is Hero of Orre's pick of the Johto starters */
 function rwItem(id,on){const r=rwOf(id);if(!r||!r[3])return '';
  if(r[5]===-1){if(r[4])return `<div class="rw2"><span class="it">🎁 ${r[9]?esc(natName(r[9]))+' Lv'+r[6]:'Master Ball (before 0.5.8)'}</span><span class="ok">✓ CLAIMED</span></div>`;
-  return `<div class="rw2"><span class="it">🎁 A JOHTO STARTER · Lv${r[6]}</span>${on?`<div class="j3">${JOHTO.map(([n,k])=>`<button data-claim="storyend${k}">${esc(natName(n))}</button>`).join('')}</div><span class="jn">The other two head to the Poké Spots.</span>`:''}</div>`}
+  return `<div class="rw2${on?' wide':''}"><span class="it">🎁 A JOHTO STARTER · Lv${r[6]}</span>${on?`<div class="j3">${JOHTO.map(([n,k])=>`<button data-claim="storyend${k}">${esc(natName(n))}</button>`).join('')}</div><span class="jn">The other two head to the Poké Spots.</span>`:''}</div>`}
  const what=r[5]?(r[7]?'★ Shiny ':'')+natName(r[5])+' Lv'+r[6]:itemName(r[1])+(r[2]>1?' ×'+r[2]:'');
  return `<div class="rw2"><span class="it${r[7]?' shy':''}">🎁 ${esc(what)}</span>${r[4]?'<span class="ok">✓ CLAIMED</span>':on?`<button data-claim="${id}">CLAIM</button>`:''}</div>`}
 let CLAIMN=0,CLAIMT=0;

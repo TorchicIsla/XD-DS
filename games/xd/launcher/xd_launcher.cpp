@@ -1513,6 +1513,16 @@ int main(int argc, char** argv) {
   SetUpUpdates(game.updates, own);
 #if defined(__ANDROID__)
   game.playInProcess = true;
+  /* ORRE DS: straight into the game, unless the companion asked for the launcher this once (⚙ COMPANION: "Open the
+     launcher next start", stream_overlay/companion_launcher.txt, used up here) */
+  {
+    std::error_code ec;
+    const fs::path ask = settings / "stream_overlay" / "companion_launcher.txt";
+    const bool open = fs::exists(ask, ec);
+    if (open) fs::remove(ask, ec);
+    game.autoPlay = !open;
+    std::fprintf(stderr, "[launcher] %s\n", open ? "the companion asked for the launcher this time" : "auto start on");
+  }
   game.installApk = [](const fs::path& apk, std::string& error) {
     char why[256] = {};
     const bool handed = PortAndroid_InstallApk(Utf8(apk).c_str(), why, sizeof why);

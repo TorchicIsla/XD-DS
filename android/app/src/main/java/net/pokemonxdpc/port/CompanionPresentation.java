@@ -161,6 +161,13 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_devmenu.txt", on ? "1" : "0");
         }
 
+        /** ORRE DS: the launcher is skipped at start; this asks for it once, at the next start (companion_launcher.txt, read by the launcher). */
+        @JavascriptInterface
+        public void launcherNext(boolean on) {
+            if (on) writeRequest("companion_launcher.txt", "1");
+            else new java.io.File(folder, "companion_launcher.txt").delete();
+        }
+
         private void writeRequest(String name, String line) {
             java.io.File tmp = new java.io.File(folder, name + ".part");
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {

@@ -1144,6 +1144,12 @@ class App {
   void Play(bool confirmed);
   bool StartGame(std::string& error);
   void PollGame();
+#if defined(__ANDROID__)
+  void AutoPlayTick();
+  void DrawAutoPlay();
+  enum class Auto { Waiting, Counting, Done } auto_ = Auto::Waiting;
+  std::chrono::steady_clock::time_point autoFrom_{};
+#endif
 
   void LoadUpdaterState();
   void SaveUpdaterState();
@@ -2253,6 +2259,64 @@ void App::PresenceFrame() {
   a.startSeconds = presenceStart_;
   presence_->Set(a);
 }
+
+#if defined(__ANDROID__)
+/* ORRE DS (GameInfo::autoPlay): the launcher stays out of the way. Once the disc is checked and fine, it waits a moment for
+   a touch or a held button (which keeps the launcher here) and then presses Play itself. Anything that needs the player
+   (the first setup, a disc problem or warning, an update to look at, a window open) keeps the launcher, as before. */
+void App::AutoPlayTick() {
+  if (!game_.autoPlay || auto_ == Auto::Done) return;
+  const auto now = std::chrono::steady_clock::now();
+  if (autoFrom_ == std::chrono::steady_clock::time_point{}) autoFrom_ = now;
+  const auto stay = [&](const char* why) {
+    auto_ = Auto::Done;
+    Log(std::string("auto start: the launcher stays (") + why + ")");
+  };
+  const ImGuiIO& io = ImGui::GetIO();
+  bool held = io.MouseDown[0];
+  for (int k = ImGuiKey_GamepadStart; k <= ImGuiKey_GamepadR3 && !held; k++) held = ImGui::IsKeyDown(static_cast<ImGuiKey>(k));
+  if (held) return stay("a touch or a button");
+  if (askPreset_ || wizard_ || askData_ || askUpdates_ || askStartAnyway_ || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId))
+    return stay("something to answer first");
+  {
+    std::lock_guard<std::mutex> lock(up_.mutex);
+    if (up_.offer) return stay("an update is offered");
+  }
+  std::string why;
+  if (!DiscPlayable(why)) {
+    if (now - autoFrom_ > std::chrono::seconds(20)) return stay(why.c_str());
+    return;
+  }
+  {
+    std::lock_guard<std::mutex> lock(bg_.mutex);
+    if (bg_.verdict.kind != DiscVerdict::Kind::Good) return stay("the disc check has something to say");
+  }
+  if (auto_ == Auto::Waiting) {
+    auto_ = Auto::Counting;
+    autoFrom_ = now;
+    return;
+  }
+  if (now - autoFrom_ < std::chrono::milliseconds(1500)) return;
+  auto_ = Auto::Done;
+  Log("auto start: playing");
+  Play(false);
+}
+
+void App::DrawAutoPlay() {
+  if (auto_ != Auto::Counting) return;
+  const ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImDrawList* dl = ImGui::GetForegroundDrawList();
+  dl->AddRectFilled(vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y), IM_COL32(0, 0, 0, 200));
+  const char* big = Tr("Starting the game...");
+  const char* small = Tr("Touch the screen or hold a button to stay in the launcher");
+  ImFont* f = ImGui::GetFont();
+  const float bs = ImGui::GetFontSize() * 1.6f, ss = ImGui::GetFontSize();
+  const ImVec2 bw = f->CalcTextSizeA(bs, FLT_MAX, 0, big), sw = f->CalcTextSizeA(ss, FLT_MAX, 0, small);
+  const ImVec2 c = vp->GetCenter();
+  dl->AddText(f, bs, ImVec2(c.x - bw.x / 2, c.y - bw.y - 6 * scale_), IM_COL32(255, 255, 255, 255), big);
+  dl->AddText(f, ss, ImVec2(c.x - sw.x / 2, c.y + 6 * scale_), IM_COL32(200, 200, 210, 255), small);
+}
+#endif
 
 void App::PollGame() {
   if (!gameRunning_ || !sys::Ended(gameProcess_, 0)) {
@@ -11312,6 +11376,9 @@ void App::Frame() {
   DrawGround();
   const bool ground = GroundIndex() >= 0 && !groundTex_.empty();
 #if defined(__ANDROID__)
+  DrawAutoPlay();
+#endif
+#if defined(__ANDROID__)
   portrait_ = touch_ && vp->WorkSize.x < vp->WorkSize.y;
   options_.stacked = portrait_;
   if (touch_) {
@@ -11925,6 +11992,9 @@ int App::Run() {
       }
     }
     PollGame();
+#if defined(__ANDROID__)
+    AutoPlayTick();
+#endif
     if (playWhenDrawn_ && !bg_.drawing) {
       playWhenDrawn_ = false;
       Play(true);

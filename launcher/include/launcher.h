@@ -330,6 +330,9 @@ struct GameInfo {
   } updates;
 #if defined(__ANDROID__)
   bool playInProcess = false;
+  /* ORRE DS: start the game straight away when nothing needs the player here (first setup done, the disc checked and
+     fine, no update offered). Touching the screen or holding a button while it opens keeps the launcher. */
+  bool autoPlay = false;
   std::function<bool(const std::filesystem::path& apk, std::string& error)> installApk;
 #endif
 };

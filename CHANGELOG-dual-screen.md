@@ -15,6 +15,9 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Poké Spots:** the GBA guests that are Shadow Pokémon now (Slakoth, Anorith, Skarmory, Whismur, Absol, Feebas, Corphish, Chinchou, Beldum, Nidoran♂, Aerodactyl, Horsea, Porygon, Lileep, Seviper) leave the spots; Relicanth comes only with Wailord and Unown only around Orre; Jigglypuff moves to FireRed's Rock.
 - **Hidden:** the randomizer and More Shadow Pokémon (new game setup), which would change the same teams.
 - **Easier legendary snags:** Shadow Articuno, Zapdos and Moltres now have a catch rate of 45 and Shadow Lugia 30 (the game's own is 3 for all four): still the hardest catches, no longer a long run of failed throws.
+- **Straight into the game:** the launcher no longer shows at start once everything is set up; the game starts by itself. Touch the screen or hold a button while the app opens to stay in the launcher, or turn on ⚙ DATA ▸ Open the launcher next start. First-time setup, a disc problem or an update still open the launcher.
+- **Legendary cries:** walk up to a legendary and press A: it cries first, then the battle starts.
+- **Lists keep their place:** a scrolled list (Dex, Rewards, settings and the rest) no longer jumps back to the top when the game updates the page.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed
 - **The game closed while the companion made a Pokémon picture** (during the intro, opening a summary, or just after loading a save): the game's main drawing list is twice as large (320 KB more memory), pictures wait until a save is playing, and they leave room for the busiest of the game's last frames.

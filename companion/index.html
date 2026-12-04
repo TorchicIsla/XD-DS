@@ -1336,7 +1336,8 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${row('autoplay','Play idle animations right away','Models move without tapping ▶ PLAY. Each takes a moment the first time.')}`;
  const devNext=KIT?!!KIT.next:false,devNow=KIT?!!KIT.on:false;
  const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
- const T2=`${devRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
+ const lnext=KIT?!!KIT.lnext:false,lnRow=`${gh('LAUNCHER')}<div class="setr"><div>Open the launcher next start<small>${lnext?'<b style="color:#ffd84a">The launcher opens the next time you start the app, then this turns off.</b>':'The app goes straight into the game. Turn this on to see the launcher once, for its settings, mods or updates. Holding a button while the app opens does the same.'}</small></div><button class="sw ${lnext?'on':''}" data-lnext="1" aria-pressed="${lnext}"></button></div>`;
+ const T2=`${devRow}${lnRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
 
  ${gh('YOUR DATA')}<div class="setr"><div>Backup<small>${esc(BKMSG||'Settings, achievements, places visited and trades, in one file you can keep or move to another device.')}</small></div><div class="two2"><button class="g3btn" data-bk="save">BACKUP</button><button class="g3btn" data-bk="load">RESTORE</button></div></div>`;
  const T4=`${gh('LEGENDARIES &amp; MORE')}<div class="setr"><div>Extras beyond the original game<small>Each can be turned off; what you have caught and found is kept either way.</small></div></div>
@@ -1360,7 +1361,7 @@ $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if
  const hd=e.target.closest('[data-hard]');if(hd&&!hd.disabled){if(hd.dataset.hard==='1'){act('hard 1');return}
   if(Date.now()-HARDTAP>4000){HARDTAP=Date.now();toast2('Tap ORIGINAL again to turn Hard off for good on this save.',4000);return}HARDTAP=0;act('hard 0');return}
  const od=e.target.closest('[data-odds]');if(od){SET.odds512=od.dataset.odds==='1';sendSettings();settings();return}
- const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}const dm=e.target.closest('[data-devmenu]');if(dm){const on=!(KIT&&KIT.next);if(KIT)KIT.next=on?1:0;try{window.XDNative&&XDNative.devMenu&&XDNative.devMenu(on)}catch(_){}settings();return}
+ const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}const ln=e.target.closest('[data-lnext]');if(ln){const on=!(KIT&&KIT.lnext);if(KIT)KIT.lnext=on?1:0;try{window.XDNative&&XDNative.launcherNext&&XDNative.launcherNext(on)}catch(_){}settings();return}const dm=e.target.closest('[data-devmenu]');if(dm){const on=!(KIT&&KIT.next);if(KIT)KIT.next=on?1:0;try{window.XDNative&&XDNative.devMenu&&XDNative.devMenu(on)}catch(_){}settings();return}
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home();if(k==='daycare')daycare()});
 sendSettings();
 /* ---- 0.5.0 test kit: only with the developer menu on (kit.js on); each button asks the game (companion_kit.txt) ---- */
@@ -1369,7 +1370,7 @@ const KSTORY=[['HQ Lab kidnapper',100],['Agate elder',270],['Cipher Lab',350],['
 const KLEVELS=[['Start',10],['HQ Lab',12],['Agate Village',15],['Cipher Lab',22],['Poké Spots',24],['Pyrite Town',26],['Phenac Stadium',30],['The robot',34],['S.S. Libra',36],['Outskirts',38],['Snagem Hideout',42],['Cipher Key Lair',46],['Citadark Isle',52],['The end',55],['Post-game',60],['Mt. Battle',70],['Max',100]];
 window.XDMaps=(text,on,done,at,n,pct)=>{MAPS={text:String(text||''),on:!!on,done:done|0,at:at|0,n:n|0,pct:pct|0};if(document.querySelector('.sheet.kit'))kitSheet(true)};
 window.XDSurvey=(text,on,at,n,room,secs)=>{SURVEY={text:String(text||''),on:!!on,at:at|0,n:n|0,room:room|0,secs:secs|0};if(document.querySelector('.sheet.kit'))kitSheet(true)};
-window.XDKit=o=>{if(!o)return;const was=KIT?(KIT.on?1:0)+(KIT.next?2:0):-1;KIT=o;if(PAGES[cur]==='p5'&&(o.on?1:0)+(o.next?2:0)!==was)settings();if(document.querySelector('.sheet.kit'))kitSheet(true)};
+window.XDKit=o=>{if(!o)return;const was=KIT?(KIT.on?1:0)+(KIT.next?2:0)+(KIT.lnext?4:0):-1;KIT=o;if(PAGES[cur]==='p5'&&(o.on?1:0)+(o.next?2:0)+(o.lnext?4:0)!==was)settings();if(document.querySelector('.sheet.kit'))kitSheet(true)};
 function kitAsk(line){KITN=Math.floor(Date.now()%1e9);try{window.XDNative&&XDNative.kit&&XDNative.kit(KITN+' '+line)}catch(_){}kitSheet(true)}
 function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet');const top=keep&&old&&old.querySelector('.body')?old.querySelector('.body').scrollTop:0;if(old)old.remove();if(!KIT||!KIT.on)return;
  const res=KIT.res&&KITN&&KIT.res.n===KITN?KIT.res:null;
@@ -1838,8 +1839,20 @@ function moreOne(el){const more=el.scrollHeight>el.clientHeight+4&&el.scrollTop+
  const host=el.parentElement;if(!host)return;let i=host.querySelector(':scope>.morei');if(more&&!i){host.classList.add('scrl');i=document.createElement('span');i.className='morei';i.textContent='▾';host.appendChild(i)}else if(!more&&i)i.remove()}
 function moreMarks(){for(const el of $('stage').querySelectorAll('.panel.on .box,.panel.on .alist,.panel.on .rwcol,.sheet .body'))if(getComputedStyle(el).overflowY!=='visible')moreOne(el)}
 document.addEventListener('scroll',e=>{const el=e.target;if(el&&el.classList&&(el.matches('.box,.alist,.rwcol,.body')))moreOne(el)},true);
+/* a list keeps its place: when a game update redraws a page, each list goes back to where it was scrolled */
+const SCR={},SCRSEL=new Set();
+function scrRoot(el){return el.closest('.panel,.sheet,#dexs,#stat')}
+function scrKey(el,root){let k='',e=el;while(e&&e!==root){const p=e.parentElement;k='/'+e.tagName+[...e.classList].filter(c=>!/^(more|scrl|on|fitw)$/.test(c)).map(c=>'.'+c).join('')+(p?':'+[...p.children].indexOf(e):'')+k;e=p}
+ const h=[...root.querySelectorAll('h2,.lab8,.mtabs .on,.on[data-tab],.on[data-ac],.on[data-ptab],.on[data-msub]')].slice(0,3).map(x=>x.textContent.trim().slice(0,30)).join('~');
+ return (root.id||root.className.split(' ')[0])+'|'+h+k}
+document.addEventListener('scroll',e=>{const el=e.target;if(!el||!el.classList||el._scrSet)return;const root=scrRoot(el);if(!root)return;
+ SCR[scrKey(el,root)]=el.scrollTop;el._kept=true;SCRSEL.add(el.tagName+[...el.classList].filter(c=>!/^(more|scrl|on|fitw)$/.test(c)).map(c=>'.'+CSS.escape(c)).join(''))},true);
+function scrKeep(){if(!SCRSEL.size)return;for(const el of $('stage').querySelectorAll([...SCRSEL].join(','))){if(el._kept)continue;el._kept=true;const root=scrRoot(el);if(!root)continue;
+ const v=SCR[scrKey(el,root)];if(v>0&&el.scrollTop===0){el._scrSet=true;el.scrollTop=v;el._kept=el.scrollTop>=v-1;requestAnimationFrame(()=>{el._scrSet=false})}}}
+/* a new filter or search shows a different list: that one starts at the top */
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('.chip2,[data-m],[data-f],[data-k],#dq'))return;const root=scrRoot(e.target);if(!root)return;const pre=(root.id||root.className.split(' ')[0])+'|';for(const k in SCR)if(k.startsWith(pre))delete SCR[k]},true);
 let fitQ=0;const fitMO=new MutationObserver(()=>fitSoon()),fitOn=()=>fitMO.observe($('stage'),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
-const fitAll=()=>{fitQ=0;fitMO.disconnect();for(const el of $('stage').querySelectorAll(FIT))fitOne(el);moreMarks();fitOn()}; /* our own changes don't count */
+const fitAll=()=>{fitQ=0;fitMO.disconnect();for(const el of $('stage').querySelectorAll(FIT))fitOne(el);scrKeep();moreMarks();fitOn()}; /* our own changes don't count */
 const fitSoon=()=>{if(!fitQ)fitQ=requestAnimationFrame(fitAll)};fitOn();
 if(document.fonts)document.fonts.ready.then(fitSoon);
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);applyLook();

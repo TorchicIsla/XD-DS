@@ -2768,6 +2768,7 @@ void KitTick(int tick, bool quiet) {
   if (tick % 60 != 23) return;
   const bool devNext = engine::settings::Global().Bool("system.dev_menu").Get();
   std::string t = "window.XDKit&&XDKit({\"on\":" + std::string(dev ? "1" : "0") + ",\"next\":" + (devNext ? "1" : "0");
+  t += std::string(",\"lnext\":") + (fs::exists(sFolder / "companion_launcher.txt", ec) ? "1" : "0");  // ORRE DS: the launcher at the next start
   if (dev) {
     unsigned story = 0;
     PortXD_StoryStep(0, nullptr, &story);

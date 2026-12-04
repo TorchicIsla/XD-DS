@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <chrono>
 #include <ctime>
 #include <cstdio>
 #include <string>
@@ -60,6 +61,8 @@ uint32_t scriptEncount(uint16_t id, uint8_t fade, int32_t noFade);
 uint8_t fightFloorIsGcHeroWin(void* floor, uint32_t result);
 uint32_t fightGetFightResultId(void);
 int PortXD_IsXG(void);
+uint8_t GSsndPlayNow(uint32_t id);
+uint32_t PortXD_CrySoundOf(uint32_t row);
 }
 
 namespace {
@@ -226,9 +229,18 @@ struct State {
   /* beaten this visit: the battle reloads the room (same id), which looked like a new visit and brought it straight back */
   int32_t beatenRoom = 0;
   int beatenSpot = -1;
+  /* a legendary cries first (0.5.9): A plays its cry, the player stands still, and the battle starts once the cry has had
+     its moment (kCryWait). Until then cryAt is set and A does nothing more. */
+  std::chrono::steady_clock::time_point cryAt{};
+  UfVec cryHero{};
   int settled = 0;  // frames in this room; a beaten one is forgotten after 2 s in another room (not the battle's reload)  // gen: +1 per room change; a thread started in an older room does nothing
 } S;
 int ShownSpot() { return S.spot; }
+
+constexpr auto kCryWait = std::chrono::milliseconds(1400);
+bool CryPending() { return S.cryAt != std::chrono::steady_clock::time_point{}; }
+/* the pad stays locked only for the cry: if anything ends it early (a room change, the legendary gone), the lock lapses */
+bool Crying() { return CryPending() && std::chrono::steady_clock::now() - S.cryAt < kCryWait + std::chrono::milliseconds(600); }
 
 bool On() {
   static bool checked = false, on = false;
@@ -369,7 +381,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   if (room != S.room) {  // a new room: its memory went with the old one, so the model is only forgotten
     S.settled = 0;
     if (sPreview.row != 0 && static_cast<uint16_t>(room) != sPreview.room && room != 0) sPreview = Preview{};
-    S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false;
+    S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false, S.cryAt = {};
     S.gen++, S.loading = false;  // a load still running for the old room is dropped (it would otherwise block this room)
     return;
   }
@@ -418,7 +430,10 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     }
     return;
   }
-  if (S.seq == nullptr || S.spot < 0) return;
+  if (S.seq == nullptr || S.spot < 0) {
+    S.cryAt = {};
+    return;
+  }
   UfVec hero{};
   peopleGetPos(0, 0x64, &hero);
   const float dx = hero.x - S.at.x, dz = hero.z - S.at.z, d = std::sqrt(dx * dx + dz * dz);
@@ -426,6 +441,22 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     hero.x = S.at.x + dx / d * Solid();
     hero.z = S.at.z + dz / d * Solid();
     peopleSetPos(0, 0x64, &hero);
+  }
+  if (S.wantBattle && S.spot == kLegend && !CryPending()) {  // a legendary: its cry first
+    const uint32_t snd = PortXD_CrySoundOf(sLegend.row);
+    if (snd != 0) {
+      GSsndPlayNow(snd);
+      S.cryAt = std::chrono::steady_clock::now();
+      S.cryHero = hero;
+      S.wantBattle = false;
+      std::fprintf(stderr, "[legend] cry %u, the battle follows\n", static_cast<unsigned>(snd));
+    }
+  }
+  if (CryPending()) {
+    peopleSetPos(0, 0x64, &S.cryHero);  // the player stays put while it cries
+    if (std::chrono::steady_clock::now() - S.cryAt < kCryWait) return;
+    S.cryAt = {};
+    S.wantBattle = true;
   }
   if (S.wantBattle) {
     S.wantBattle = false;
@@ -440,6 +471,11 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
   if (status[0].err == PAD_ERR_NONE) buttons = status[0].button;
   const uint16_t pressed = buttons & ~S.prevButtons;
   S.prevButtons = buttons;
+  if (Crying()) {  // the cry is playing and the battle is coming: no menu, no talking, no walking off
+    status[0].button = 0;
+    status[0].stickX = status[0].stickY = 0;
+    return;
+  }
   if (!(pressed & PAD_BUTTON_A) || floordata == nullptr || S.seq == nullptr || S.spot < 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active())
     return;
   UfVec hero{};

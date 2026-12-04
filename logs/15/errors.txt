@@ -1,0 +1,2 @@
+FAILED: [code=1] platform/CMakeFiles/platform_sdk.dir/sdk/game_thread_perf.cpp.o 
+/home/runner/work/ORRe/ORRe/platform/sdk/game_thread_perf.cpp:135:40: error: expected ';' after do/while statement

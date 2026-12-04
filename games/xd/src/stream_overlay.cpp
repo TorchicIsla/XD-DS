@@ -1599,6 +1599,7 @@ int sKitRumor = -1;
 bool sSlotNow = false, sRewardsNow = false;
 
 std::string sGiftResult, sClaimResult;
+std::string sQuietWhy;  // set by CompanionLive each frame
 void RewardsTick(int tick, bool quiet) {
   std::error_code ec;
   const fs::path req = sFolder / "companion_gift.txt", claimReq = sFolder / "companion_claim.txt";
@@ -1842,8 +1843,10 @@ void RewardsTick(int tick, bool quiet) {
     if (done && !ok) std::fprintf(stderr, "[companion] reward %s: %s\n", id, msg.c_str());
     if (!done) {
       static std::string lastWait;
-      if (lastWait != id) lastWait = id, std::fprintf(stderr, "[companion] reward %s: waiting (in the field %s, no window %s, no menu %s)\n", id,
-                                                     quiet ? "yes" : "no", windowGetActiveID() == 0 ? "yes" : "no", PortMenu_Active() ? "no" : "yes");
+      if (lastWait != id) lastWait = id, std::fprintf(stderr, "[companion] reward %s: waiting (%s; window %d, port menu %s%s%s)\n", id,
+                                                     quiet ? "standing still in the field" : sQuietWhy.c_str(), static_cast<int>(windowGetActiveID()),
+                                                     PortMenu_Active() ? "open" : "closed", PortMenu_Pending() ? ", a menu is pending" : "",
+                                                     PortXD_PcTradeBusy() ? ", a PC trade is busy" : "");
     }
     if (done) {
       fs::remove(claimReq, ec);
@@ -2584,8 +2587,13 @@ void KitTick(int tick, bool quiet) {
     };
     if (!dev) msg = "Turn on ⚙ DATA ▸ Developer menu, then restart the game.";
     else if (got < 2) msg = "That test request could not be read.";
-    else if (field && !safe) done = false;
-    else if (v == "story") {
+    else if (field && !safe) {
+      done = false;
+      static long lastNonce = 0;
+      if (lastNonce != nonce) lastNonce = nonce, std::fprintf(stderr, "[companion] test kit: %s waits (%s; window %d, port menu %s)\n", line.c_str(),
+                                                             quiet ? "standing still in the field" : sQuietWhy.c_str(), static_cast<int>(windowGetActiveID()),
+                                                             PortMenu_Active() ? "open" : "closed");
+    } else if (v == "story") {
       const long after = std::strtol(a, nullptr, 10);
       if (after < 0 || after > 2000) msg = "No such story point.";
       else send("kstory " + std::to_string(after)), msg = ok ? "Story point sent to the game. The map reloads there." : msg;
@@ -3118,6 +3126,8 @@ void CompanionLive(int tick) {
     playing = !party.empty();
   }
   const bool quiet = floor != 0 && playing && !battle && !mapOpen && tick - sameSince > 150;
+  /* 0.5.9 (logs): why the companion's field actions (rewards, gifts, test kit) are waiting, when they are */
+  sQuietWhy = quiet ? "" : floor == 0 ? "no room loaded" : !playing ? "no Pokemon in the party read yet" : battle ? "in a battle" : mapOpen ? "the world map is loaded" : "the room changed under 5 s ago";
   std::string want;
   static std::string lastWant;
   if (tick % 60 == 0) {

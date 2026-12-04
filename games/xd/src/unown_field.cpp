@@ -380,6 +380,8 @@ int32_t BattleThread() {
     S.won = fightFloorIsGcHeroWin(nullptr, fightGetFightResultId()) == 1;
     S.inBattle = false;
     S.afterBattle = true;
+    std::fprintf(stderr, "[%s] the battle is over: result %u (%s)\n", legend ? "legend" : "unown", static_cast<unsigned>(fightGetFightResultId()),
+                 S.won ? "won" : "not won: caught, ran or lost");
   }
   S.loading = false;
   return 1;

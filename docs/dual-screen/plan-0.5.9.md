@@ -179,3 +179,14 @@ Keep them out of the legendary-home and Unown rooms.
 - **Battle page bars:** the red bars the full width of each button, titles centered (mockup sent, waiting for OK).
 - **Companion BAG / RUN in Unown battles:** match what the game's menu holds (GIVE IN, no BAG) once a log shows the
   menu's values.
+
+## What the next report should show (logs added for it)
+- Reward claims: `[companion] reward <id>: ...` for every result, `waiting (<why>)` while it waits, and
+  `reward item "<name>" not among the game's item names` if a name is missing.
+- Test kit actions that wait: `[companion] test kit: <request> waits (<why>)`.
+- Companion BAG / RUN not on the menu: `[companion battle] wanted menu value N; the menu's places held: ...`.
+- Legendary battles: `[legend] cry ...`, `[legend] battle field N (name)`, `[legend] the battle is over: result ...`,
+  `[legend] after the battle: ...`. Unown battles the same with `[unown]`.
+- Battle fields: test kit DATA ▸ Export battle fields (`[fields] ...`).
+- Placed spots: `[unown] X moved to ...`, `[legend] preview moved to ...`, and unown_places.txt / legend_places.txt.
+- Launcher: `[launcher] auto start on` and the launcher's own `auto start: ...` lines.

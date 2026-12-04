@@ -2,6 +2,8 @@
 # (android/), and publishes it as a versioned release on this repository's Releases page: the version is in DS_VERSION
 # and the release notes are that version's section of CHANGELOG-dual-screen.md. A rebuild of the same version replaces
 # its APK and notes; a new version makes a new draft release (older ones stay; publish a draft yourself on the Releases page).
+# A build of another branch, started by hand (Run workflow, pick the branch), goes to its own draft test release
+# (ds-test-<branch>) and never touches the version's release.
 #
 # Runs on every push to the dual-screen branch, or by hand (Actions > Android dual-screen build > Run workflow).
 # Every run also pushes its logs to the branch "ci-logs" (logs/<run number>/), so they can be read with plain git.
@@ -190,18 +192,28 @@ jobs:
           set -eu
           VER="$(tr -d ' \r\n' < DS_VERSION)"
           TAG="ds-v$VER"
+          TITLE="ORRE - DS v$VER"
           APK="ORRE-DS-v$VER.apk"
+          # a build of any other branch (started by hand) goes to that branch's own test release, never the version's
+          BRANCH="${{ github.ref_name }}"
+          if [ "$BRANCH" != "dual-screen" ]; then
+            SAFE="$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9.-' '-')"
+            TAG="ds-test-$SAFE"
+            TITLE="ORRE - DS test build ($BRANCH) v$VER"
+            mv "$APK" "ORRE-DS-test-$SAFE.apk"
+            APK="ORRE-DS-test-$SAFE.apk"
+          fi
           # GitHub turns spaces in a file name into dots, so the file keeps dashes and the list shows this label
-          ASSET="$APK#ORRE - DS v$VER"
+          ASSET="$APK#$TITLE"
           awk -v h="## v$VER" 'index($0,h)==1{on=1;next} on&&/^## v/{exit} on' CHANGELOG-dual-screen.md > notes.md || true
           [ -s notes.md ] || echo "No notes for v$VER yet." > notes.md
           printf '\n---\nBuild %s, commit %s. Personal build: export your saves before installing.\n' "${{ github.run_number }}" "${GITHUB_SHA::10}" >> notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" --clobber
-            gh release edit "$TAG" --title "ORRE - DS v$VER" --notes-file notes.md
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
           else
             # a new version is made as a draft: only you see it until you publish it on the Releases page
-            gh release create "$TAG" "$ASSET" --target "$GITHUB_SHA" --title "ORRE - DS v$VER" --notes-file notes.md --draft
+            gh release create "$TAG" "$ASSET" --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --draft
           fi
 
       - name: Push the logs to the ci-logs branch (always)

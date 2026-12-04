@@ -36,7 +36,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     private CompanionPresentation companion;
     private boolean pageCopied;
     private boolean inFront = true; // between onStart and onStop: the bottom screen only shows then
-    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803, EXPORT_REPORT = 0x5804, EXPORT_BACKUP = 0x5805, PICK_BACKUP = 0x5806;
+    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803, EXPORT_REPORT = 0x5804, EXPORT_BACKUP = 0x5805, PICK_BACKUP = 0x5806, PICK_DATA = 0x5807, EXPORT_DATA = 0x5808;
 
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -254,6 +254,109 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
             }
             try { writeText(new File(folder, "rom.js"), status); } catch (Exception ignored) { }
         }, "xd-rom").start();
+    }
+
+    /* ---- ORRE DS's data file (orre_ds.json): picked like the GBA ROM, kept in the game's data folder (the companion
+       folder's parent), read by the game at its next start (src/orre_ds_data_load.cpp). datafile.js tells the page. ---- */
+    private File dataFolder() {
+        String dir = null;
+        try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+        if (dir == null || dir.isEmpty()) return null;
+        return new File(dir).getParentFile();
+    }
+
+    private void dataStatus(boolean ok, String what, String msg) {
+        String dir = null;
+        try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+        if (dir == null || dir.isEmpty()) return;
+        String m = msg == null ? "" : msg.replace("\\", "").replace("\"", "'").replace('\n', ' ').replace('\r', ' ');
+        try {
+            writeText(new File(dir, "datafile.js"), "window.XDDataFile&&XDDataFile({\"ok\":" + (ok ? 1 : 0) + ",\"what\":\"" + what + "\",\"t\":"
+                    + System.currentTimeMillis() + ",\"msg\":\"" + m + "\"});\n");
+        } catch (Exception ignored) { }
+    }
+
+    void pickData() {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, PICK_DATA);
+            } catch (Exception e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
+    /** SAVE A COPY: the file in use (the player's own, else the built-in copy the game wrote) out to where the player picks. */
+    void exportData() {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, "orre_ds.json");
+                startActivityForResult(i, EXPORT_DATA);
+            } catch (Exception e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
+    /** BUILT-IN: the player's file is put aside (orre_ds.off.json), so the next start uses the built-in values. */
+    void removeData() {
+        File f = dataFolder();
+        if (f == null) return;
+        File own = new File(f, "orre_ds.json");
+        if (!own.exists()) { dataStatus(true, "off", ""); return; }
+        File off = new File(f, "orre_ds.off.json");
+        off.delete();
+        if (own.renameTo(off)) dataStatus(true, "off", "");
+        else dataStatus(false, "off", "The file couldn't be removed.");
+    }
+
+    private void readData(Uri uri, boolean export) {
+        final File f = dataFolder();
+        if (f == null) return;
+        new Thread(() -> {
+            try {
+                if (export) {
+                    File own = new File(f, "orre_ds.json"), def = new File(f, "orre_ds.default.json");
+                    File from = own.exists() ? own : def;
+                    if (!from.exists()) throw new IllegalArgumentException("Start the game once first: it writes the built-in file.");
+                    try (InputStream in = new java.io.FileInputStream(from); OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new java.io.IOException("no file");
+                        copy(in, out);
+                    }
+                    dataStatus(true, "saved", own.exists() ? "your file" : "the built-in file");
+                    return;
+                }
+                java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new java.io.IOException("no file");
+                    byte[] b = new byte[8192];
+                    for (int n; (n = in.read(b)) > 0; ) {
+                        buf.write(b, 0, n);
+                        if (buf.size() > 256 * 1024) throw new IllegalArgumentException("That file is too big to be an ORRE DS data file.");
+                    }
+                }
+                String text = buf.toString("UTF-8");
+                if (text.startsWith("\uFEFF")) text = text.substring(1);
+                try {
+                    new org.json.JSONObject(text);
+                } catch (org.json.JSONException e) {
+                    throw new IllegalArgumentException("That file isn't JSON: " + e.getMessage());
+                }
+                f.mkdirs();
+                writeText(new File(f, "orre_ds.json"), text);
+                dataStatus(true, "picked", displayName(uri));
+            } catch (Exception e) {
+                String m = e instanceof IllegalArgumentException ? e.getMessage() : "The file couldn't be " + (export ? "saved." : "read.");
+                dataStatus(false, export ? "saved" : "picked", m);
+                Log.w(TAG, "ORRE DS data file", e);
+            }
+        }, "xd-datafile").start();
     }
 
     private static void writeText(File f, String s) throws java.io.IOException {
@@ -487,6 +590,10 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
             } catch (Exception e) {
                 Log.e(TAG, "report copy failed", e);
             }
+            return;
+        }
+        if (requestCode == PICK_DATA || requestCode == EXPORT_DATA) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) readData(data.getData(), requestCode == EXPORT_DATA);
             return;
         }
         if (requestCode == PICK_ROM) {

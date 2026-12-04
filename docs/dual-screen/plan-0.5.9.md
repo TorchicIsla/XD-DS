@@ -190,3 +190,13 @@ Keep them out of the legendary-home and Unown rooms.
 - Battle fields: test kit DATA ▸ Export battle fields (`[fields] ...`).
 - Placed spots: `[unown] X moved to ...`, `[legend] preview moved to ...`, and unown_places.txt / legend_places.txt.
 - Launcher: `[launcher] auto start on` and the launcher's own `auto start: ...` lines.
+
+## Speed on the Thor (Dec 4)
+- Thor Base, Pro and Max share one chip (Snapdragon 8 Gen 2: 3 x A510 2.0 GHz, 4 x A715/A710 2.8 GHz, 1 x X3 3.2 GHz;
+  Adreno 740); they differ only in memory and storage. The Lite is a Snapdragon 865.
+- Dec 3 report: the GPU used 7-9 ms of each 16.7 ms frame. The "CPU record" figure (16.6 ms) runs from frame start
+  to frame end, waits included, so it was not the game's real work; in menus it read 7.5 ms. Clocks ran at about
+  80-90% of their top (sustained mode and the governor). The sound thread ran on cores 0-4 and 6, slow cores included.
+- Added for the next report: [perf] game thread work per picture (average, 95%, worst, over one / two fields, cores
+  used) and the busiest threads; the speed boost (game thread off the slowest cores, Android performance hints);
+  test kit DATA toggles for the boost and for sustained mode, to compare.

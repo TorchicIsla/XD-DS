@@ -27,6 +27,8 @@ void PortGX_OnRetrace(uint32_t count);
 void PortTime_SetGameClockFilter(int64_t (*filter)(int64_t pcClock));
 void PortTime_SetFramePeriodQuery(int (*query)(void));
 bool PortTime_IsDeterministic(void);
+void PortPerf_WaitBegin(void);
+void PortPerf_WaitEnd(void);
 }
 
 namespace {
@@ -164,12 +166,14 @@ RetraceCallback VISetPostRetraceCallback(RetraceCallback cb) {
 
 void VIWaitForRetrace(void) {
   ensure_started();
+  PortPerf_WaitBegin();  // the game thread's work per picture and its boost (game_thread_perf.cpp)
   const int level = OSDisableInterrupts();
   const uint32_t count = sRetraceCount;
   do {
     OSSleepThread(sRetraceQueue);
   } while (count == sRetraceCount);
   OSRestoreInterrupts(level);
+  PortPerf_WaitEnd();
   if (sFrameHook != nullptr) {
     sHookRetrace = sRetraceCount;
     sFrameHook();

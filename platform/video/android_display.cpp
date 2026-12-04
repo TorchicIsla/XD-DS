@@ -11,6 +11,7 @@
 #include <jni.h>
 
 #include <cstdio>
+#include <unistd.h>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -146,8 +147,10 @@ void ask_refresh(SDL_Window* window, const char* when, bool force) {
 extern "C" {
 
 void PortAndroid_DisplayStart(SDL_Window* window) {
-  if (switched_off("XD_ANDROID_SUSTAINED")) {
-    std::fprintf(stderr, "[android] sustained performance: not asked (XD_ANDROID_SUSTAINED=0)\n");
+  /* 0.5.9: the test kit's "Steady clocks off" (stream_overlay/sustained_off.txt), to compare against Android's own clocks */
+  const bool kitOff = access("/data/data/net.pokemonxdpc.port/files/stream_overlay/sustained_off.txt", F_OK) == 0;
+  if (switched_off("XD_ANDROID_SUSTAINED") || kitOff) {
+    std::fprintf(stderr, "[android] sustained performance: not asked (%s)\n", kitOff ? "test kit: steady clocks off" : "XD_ANDROID_SUSTAINED=0");
   } else {
     const std::string said = call_screen("sustained", "(Landroid/app/Activity;)Ljava/lang/String;", false, 0.f);
     std::fprintf(stderr, "[android] sustained performance: %s\n", said.empty() ? "unsupported (the helper is not in this app)" : said.c_str());

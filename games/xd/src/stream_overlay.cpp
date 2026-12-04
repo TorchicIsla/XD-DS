@@ -2677,6 +2677,18 @@ void KitTick(int tick, bool quiet) {
           ok = true, msg = "It's standing in front of you (no battle). Change its size below; the place is kept for the report.";
         }
       }
+    } else if (v == "steady") {
+      /* 0.5.9: Android's sustained performance mode (steady, capped clocks) off or on for the next start, to compare */
+      const bool off = std::strcmp(a, "off") == 0;
+      if (off) WriteWhole(sFolder / "sustained_off.txt", "off\n");
+      else fs::remove(sFolder / "sustained_off.txt", ec);
+      ok = true, msg = std::string("Steady clocks ") + (off ? "off" : "on") + " from the next start. Play a few minutes, then SAVE A REPORT.";
+    } else if (v == "perf") {
+      /* 0.5.9: the game thread's boost (platform/sdk/game_thread_perf.cpp) off or on for the next start, to compare */
+      const bool off = std::strcmp(a, "off") == 0;
+      if (off) WriteWhole(sFolder / "perf_off.txt", "off\n");
+      else fs::remove(sFolder / "perf_off.txt", ec);
+      ok = true, msg = std::string("Speed boost ") + (off ? "off" : "on") + " from the next start. Play a few minutes, then SAVE A REPORT: the [perf] lines compare.";
     } else if (v == "additem") {
       /* 0.5.9: any item into the Bag, for testing (the item list: kit_items.js) */
       const long id = std::strtol(a, nullptr, 10), n = std::clamp(std::strtol(b, nullptr, 10), 1L, 99L);
@@ -2882,6 +2894,8 @@ void KitTick(int tick, bool quiet) {
   }
   const bool devNext = engine::settings::Global().Bool("system.dev_menu").Get();
   std::string t = "window.XDKit&&XDKit({\"on\":" + std::string(dev ? "1" : "0") + ",\"next\":" + (devNext ? "1" : "0");
+  t += std::string(",\"steadyoff\":") + (fs::exists(sFolder / "sustained_off.txt", ec) ? "1" : "0");
+  t += std::string(",\"perfoff\":") + (fs::exists(sFolder / "perf_off.txt", ec) ? "1" : "0");
   t += std::string(",\"lnext\":") + (fs::exists(sFolder / "companion_launcher.txt", ec) ? "1" : "0");  // ORRE DS: the launcher at the next start
   if (dev) {
     unsigned story = 0;

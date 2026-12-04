@@ -197,6 +197,9 @@ Keep them out of the legendary-home and Unown rooms.
 - Dec 3 report: the GPU used 7-9 ms of each 16.7 ms frame. The "CPU record" figure (16.6 ms) runs from frame start
   to frame end, waits included, so it was not the game's real work; in menus it read 7.5 ms. Clocks ran at about
   80-90% of their top (sustained mode and the governor). The sound thread ran on cores 0-4 and 6, slow cores included.
+- Goal (the user, Dec 4): less heat, not more speed. The boost is a test choice, off by default. Heat levers to
+  try once [perf] numbers are in: Performance mode (native 640x480, no in-between pictures), Frame rate 30, a lower
+  Resolution, keeping steady clocks on, the companion's lighter mode, fewer companion picture/feed writes.
 - Added for the next report: [perf] game thread work per picture (average, 95%, worst, over one / two fields, cores
   used) and the busiest threads; the speed boost (game thread off the slowest cores, Android performance hints);
   test kit DATA toggles for the boost and for sustained mode, to compare.

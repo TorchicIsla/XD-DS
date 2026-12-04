@@ -6,7 +6,8 @@
 // the minute it spent waiting, and which processor cores it ran on. "[perf] threads" lists the busiest threads of
 // the whole app (all of /proc/self/task) with their share of one core and the core they were last on.
 //
-// Boost (Android, on unless stream_overlay/perf_off.txt exists or XD_PERF=0):
+// Boost (Android, OFF unless stream_overlay/perf_on.txt exists or XD_PERF=1: it trades heat for fewer late pictures,
+// and ORRE DS aims for a cooler phone, so it is a test choice only):
 //   - the game thread is kept off the phone's slowest cores (the cluster with the lowest top speed: the A510s on
 //     the Snapdragon 8 Gen 2 of the Thor Base / Pro / Max, the A55s on the Snapdragon 865 of the Thor Lite);
 //   - Android's performance hints (APerformanceHint, Android 13+) are told the work each picture took and that
@@ -118,10 +119,10 @@ void Start() {
 #endif
 #if defined(__ANDROID__)
   const char* env = std::getenv("XD_PERF");
-  const bool off = (env != nullptr && env[0] == '0') || access("/data/data/net.pokemonxdpc.port/files/stream_overlay/perf_off.txt", F_OK) == 0;
-  if (off) {
-    sBoost = "off (turned off in the test kit)";
-    std::fprintf(stderr, "[perf] boost off for this run (test kit DATA, or XD_PERF=0)\n");
+  const bool on = (env != nullptr && env[0] == '1') || access("/data/data/net.pokemonxdpc.port/files/stream_overlay/perf_on.txt", F_OK) == 0;
+  if (!on) {
+    sBoost = "off";
+    std::fprintf(stderr, "[perf] speed boost off (the default: less heat); test kit DATA turns it on to compare\n");
     return;
   }
   const pid_t tid = static_cast<pid_t>(syscall(SYS_gettid));

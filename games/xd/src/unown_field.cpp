@@ -306,6 +306,15 @@ int32_t ScaleThread() {
   return 1;
 }
 bool sRescale = false;
+/* the test kit's RAISE / LOWER / CLOSER / FARTHER: the shown Unown goes to its new place (a thread of the room, like the scale) */
+bool sMove = false;
+int32_t MoveThread() {
+  if (S.startGen != S.gen) return 1;
+  void* m = S.seq != nullptr ? Sequence_GetGSmodel(S.seq) : nullptr;
+  if (m != nullptr) GSmodelSetPosition(m, &S.at);
+  S.loading = false;
+  return 1;
+}
 
 /* each legendary fights on its own place's battle field (0.5.9): the field a story battle there uses, found by name (the
    field's own, or its battle's opponents) the first time; the Poke Spot ones on their spot's field. The borrowed wild battle
@@ -418,6 +427,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   const bool fight = fightIsFight() != 0;
   if (fight) return;
   if (sRescale && !S.loading && S.seq != nullptr && room == S.room) sRescale = !Start(&ScaleThread);
+  if (sMove && !S.loading && S.seq != nullptr && room == S.room) sMove = !Start(&MoveThread);
   /* back from its battle (the battle thread has finished, so the field is back): caught, or beaten, it goes. A beaten one
      comes back the next time you enter the room; a caught one never does. Ran away: it stays. (Before, this ran while the
      battle thread was still finishing, so the hide never started and the Unown stayed, fightable again.) */
@@ -649,6 +659,19 @@ extern "C" int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float
   *room = p.room, *x = p.at.x, *y = p.at.y, *z = p.at.z, *face = p.face.y;
   std::fprintf(stderr, "[unown] %c placed in room 0x%X at %.1f %.1f %.1f facing %.3f\n", kSpots[i].letter, static_cast<unsigned>(p.room), p.at.x, p.at.y,
                p.at.z, p.face.y);
+  return 1;
+}
+/* the test kit (0.5.9, Unown on walls): move placed letter i up (dy) and away from where the player faced when placing it
+   (ahead; the letter faces back at the player, so away is the other way from its facing). Shown in this room: it moves at once. */
+extern "C" int PortXD_UnownNudge(int i, float dy, float ahead, float* y) {
+  if (i < 0 || i >= kSpotCount || !sPlaced[i].set) return 0;
+  Placed& p = sPlaced[i];
+  p.at.y += dy;
+  p.at.x -= ahead * std::sin(p.face.y);
+  p.at.z -= ahead * std::cos(p.face.y);
+  if (S.spot == i && S.seq != nullptr) S.at = p.at, sMove = true;
+  *y = p.at.y;
+  std::fprintf(stderr, "[unown] %c moved to %.1f %.1f %.1f\n", kSpots[i].letter, p.at.x, p.at.y, p.at.z);
   return 1;
 }
 /* from unown_places.txt at start; i < 0 forgets them all */

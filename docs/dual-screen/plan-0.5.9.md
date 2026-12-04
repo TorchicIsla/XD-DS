@@ -168,7 +168,9 @@ Keep them out of the legendary-home and Unown rooms.
 - **Unown like the legendaries** (after the user's Unown test with the scroll fix): an Unown's cry before its battle
   (the same 1.4 s pause), and its room's battle field when the room has a story battle (the same lookup as the
   legendaries, by the room's place name). Rooms with no battle keep the Cave Poké Spot field.
-- **Unown on walls:** place some Unown against a wall, facing out from it, instead of standing on the floor. Needs a
+- **Unown on walls (tools in this build):** the test kit's PLACE HERE puts a letter in a spot and it shows there; RAISE /
+  LOWER / CLOSER / FARTHER move it a step at a time, and the spot is saved for the report. Still to do: the user picks
+  wall spots, then they become the real spots. Original note: place some Unown against a wall, facing out from it, instead of standing on the floor. Needs a
   height and a facing per spot (picked with the test kit, as the legendary homes were); talking reach stays the
   distance on the ground. The room maps already know where the walls are.
 - **Difficulty on the game's NEW GAME setup screen:** a row "Difficulty: Original / Hard" right after "Play the

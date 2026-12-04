@@ -113,6 +113,7 @@ uint32_t pokemonBiosGetRnd(void*);
 void PortXD_UnownSetCaughtMask(uint32_t mask);
 int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter);
 int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float* z, float* face);
+int PortXD_UnownNudge(int i, float dy, float ahead, float* y);
 void PortXD_UnownSetPlaced(int i, int room, float x, float y, float z, float face);
 int PortXD_UnownPlaced(int i, int* room, float* x, float* y, float* z, float* face);
 int PortXD_UnownIsCaught(int i);
@@ -2525,6 +2526,7 @@ void MapTick(int tick) {
 
 /* the test kit's PLACE HERE: unown_places.txt in the companion folder, one line per placed letter (index room x y z face),
    read once at the first tick and written after each change; SAVE A REPORT sends it */
+int sLastPlaced = -1;  // the test kit's last PLACE HERE letter (RAISE / LOWER move it)
 void PlacesSave() {
   std::string t;
   int room = 0;
@@ -2571,7 +2573,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
+    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -2664,6 +2666,32 @@ void KitTick(int tick, bool quiet) {
           ok = true, msg = "It's standing in front of you (no battle). Change its size below; the place is kept for the report.";
         }
       }
+    } else if (v == "additem") {
+      /* 0.5.9: any item into the Bag, for testing (the item list: kit_items.js) */
+      const long id = std::strtol(a, nullptr, 10), n = std::clamp(std::strtol(b, nullptr, 10), 1L, 99L);
+      void* p = id > 0 && id < 0x400 && itemDataCheckValid(static_cast<u16>(id)) ? itemDataBiosGetPtr(static_cast<u16>(id)) : nullptr;
+      const std::string name = p != nullptr ? Utf8Of(GSmsgGetGSchar(itemDataBiosGetName(p))) : std::string();
+      if (name.empty()) msg = "No such item.";
+      else {
+        const int32_t left = heroItemAddItemDataId(nullptr, static_cast<u32>(id), static_cast<u32>(n), -1);
+        ok = left == 0;
+        msg = ok ? std::to_string(n) + " × " + name + " went to your Bag." : left > 0 ? "Your Bag has no room for " + name + "." : "The game could not give " + name + ".";
+        std::fprintf(stderr, "[companion] test kit: item %ld (%s) x%ld: %s\n", id, name.c_str(), n, ok ? "given" : "not given");
+      }
+    } else if (v == "unudge") {
+      /* 0.5.9: the last placed Unown up, down, closer or farther (Unown on walls) */
+      float y = 0;
+      const std::string d = a;
+      const float dy = d == "up" ? 1.f : d == "down" ? -1.f : 0.f, ahead = d == "out" ? 1.f : d == "in" ? -1.f : 0.f;
+      if (sLastPlaced < 0) msg = "Place an Unown first (PLACE HERE), then move it.";
+      else if (!PortXD_UnownNudge(sLastPlaced, dy, ahead, &y)) msg = "That Unown has no place of its own yet.";
+      else {
+        PlacesSave();
+        char h[32];
+        std::snprintf(h, sizeof h, "%.1f", y);
+        ok = true, msg = std::string("Unown ") + static_cast<char>("OHIGWAECPYXQVMBFNDLKSRTUJZ"[sLastPlaced]) + " moved " +
+                         (dy > 0 ? "up" : dy < 0 ? "down" : ahead > 0 ? "away from you" : "toward you") + " (height " + h + "). Saved for the report.";
+      }
     } else if (v == "uplace") {
       if (std::strcmp(a, "clear") == 0) {
         PortXD_UnownSetPlaced(-1, 0, 0, 0, 0, 0), PlacesSave();
@@ -2674,7 +2702,7 @@ void KitTick(int tick, bool quiet) {
         char letter = 0;
         const int i = static_cast<int>(std::strtol(a, nullptr, 10));
         if (!PortXD_UnownSpot(i, &room, &entrance, &letter) || !PortXD_UnownPlaceHere(i, &room, &x, &y, &z, &f)) msg = "Couldn't place that Unown here.";
-        else PlacesSave(), ok = true,
+        else sLastPlaced = i, PlacesSave(), ok = true,
              msg = std::string("Unown ") + letter + (PortXD_UnownIsCaught(i) ? " is placed here, but this save caught it: press All back to see it." : " now stands here (in front of you). It's saved for the next report.");
       }
     } else if (v == "lsize") {
@@ -2797,6 +2825,20 @@ void KitTick(int tick, bool quiet) {
                  !set ? "not allowed here" : saved == xd::SettingsSave::Failed ? "settings.ini not written" : "saved");
   }
   if (tick % 60 != 23) return;
+  /* 0.5.9: the test kit's item adder: every item the game has, once (kit_items.js) */
+  static bool itemsWritten = false;
+  if (dev && !itemsWritten) {
+    std::string list;
+    int n = 0;
+    for (u16 i = 1; i < 0x400; i++) {
+      if (!itemDataCheckValid(i)) continue;
+      void* p = itemDataBiosGetPtr(i);
+      const std::string name = p != nullptr ? Utf8Of(GSmsgGetGSchar(itemDataBiosGetName(p))) : std::string();
+      if (name.empty()) continue;
+      list += std::string(n++ ? "," : "") + "[" + std::to_string(i) + "," + JsonString(name) + "]";
+    }
+    if (n > 50) itemsWritten = WriteWhole(sFolder / "kit_items.js", "window.XDKitItems&&XDKitItems({\"items\":[" + list + "]});\n");
+  }
   const bool devNext = engine::settings::Global().Bool("system.dev_menu").Get();
   std::string t = "window.XDKit&&XDKit({\"on\":" + std::string(dev ? "1" : "0") + ",\"next\":" + (devNext ? "1" : "0");
   t += std::string(",\"lnext\":") + (fs::exists(sFolder / "companion_launcher.txt", ec) ? "1" : "0");  // ORRE DS: the launcher at the next start

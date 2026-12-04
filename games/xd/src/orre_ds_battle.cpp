@@ -3,12 +3,13 @@
    Catch rates: Lugia and the three legendary birds keep the legendary catch rate of 3 in the original game, so snagging
    them at the end of the story is a long run of failed throws. Here the birds use 45 (the Gen 3 starters' rate) and
    Lugia 30: still the hardest catch, no longer close to impossible. Every save and every mode, read where the game
-   reads a Shadow Pokemon's catch rate (the thrown ball).
+   reads a Shadow Pokemon's catch rate (the thrown ball). The rates are ORRE DS's data file's (catch_rates).
 
    Challenge mode (Hard): chosen on the companion for a new save, before its first battle won; it can be turned back to
    Original, never to Hard again (kept in the save, section "orre_ds"). Its levels and items are worked out at start-up
    from the story deck (xd_randomizer.cpp GenerateOrreDsShadows) and given here as entry -> level / item; the game reads
    a story trainer Pokemon's level and item through DeckPokemon, and a trainer's AI row through DeckTrainer. */
+#include "orre_ds_data.h"
 #include "xd_battles_won.h"
 #include "xd_save_ext.h"
 
@@ -87,19 +88,11 @@ extern "C" {
 u8 __wrap_darkPokemonBiosGetHokakuritu(u16 id) {
   const u8 rate = __real_darkPokemonBiosGetHokakuritu(id);
   if (id >= darkPokemonList_number) return rate;
-  u8 want = 0;
-  switch (darkPokemonList[id]) {
-    case 144:  // Articuno
-    case 145:  // Zapdos
-    case 146:  // Moltres
-      want = 45;
-      break;
-    case 249:  // Lugia
-      want = 30;
-      break;
-    default:
-      return rate;
-  }
+  /* the lowest snag rate of this species (ORRE DS's data file: catch_rates; the birds 45, Lugia 30 built in) */
+  static const std::map<uint32_t, uint8_t>& rates = xd::orreds::Current().catchRates;
+  const auto it = rates.find(darkPokemonList[id]);
+  if (it == rates.end()) return rate;
+  const u8 want = it->second;
   static u16 told = 0xFFFF;
   if (told != id) {
     told = id;

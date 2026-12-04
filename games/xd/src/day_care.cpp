@@ -14,6 +14,7 @@
    - Steps: the hero's walked distance in the field (5 units a step), counted only with Pokémon in the Day Care.
    - The breeding data (egg groups, gender rates, egg cycles, first forms) is day_care_table.inc. */
 #include "xd_day_care.h"
+#include "orre_ds_data.h"
 
 #include "xd_save_ext.h"
 
@@ -22,6 +23,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <random>
 #include <string>
 #include <vector>
@@ -88,7 +90,23 @@ size_t RecSize() {
 }
 void* Rec(Slot& s) { return s.rec; }
 int NatOf(void* p) { return p != nullptr ? PortXD_NatOfRow(pokemonBiosGetPokemonDataId(p)) : 0; }
-const BreedRow& Breed(int nat) { return kBreed[nat >= 1 && nat <= 386 ? nat : 0]; }
+/* the Gen 3 table with ORRE DS's data file's changes (day_care), made on first use */
+const BreedRow& Breed(int nat) {
+  static const std::vector<BreedRow> table = [] {
+    std::vector<BreedRow> t(std::begin(kBreed), std::end(kBreed));
+    for (const auto& [n, c] : xd::orreds::Current().dayCare) {
+      if (n < 1 || n >= static_cast<int>(t.size())) continue;
+      BreedRow& r = t[static_cast<size_t>(n)];
+      if (c.hasGroups) r.g1 = c.value.g1, r.g2 = c.value.g2;
+      if (c.hasGender) r.gender = c.value.gender;
+      if (c.hasCycles) r.cycles = c.value.cycles;
+      if (c.hasBase) r.base = c.value.base;
+      std::fprintf(stderr, "[day care] species %d: groups %d/%d, females %d/8, %d egg cycles, hatches into %d (ORRE DS's data file)\n", n, r.g1, r.g2, r.gender, r.cycles, r.base);
+    }
+    return t;
+  }();
+  return table[nat >= 1 && nat <= 386 ? static_cast<size_t>(nat) : 0];
+}
 /* 0 male, 1 female, 2 genderless (GBA: the low byte of the personality value against the species' threshold) */
 int SexOf(void* p) {
   const BreedRow& b = Breed(NatOf(p));

@@ -1,0 +1,89 @@
+{
+  "_about": [
+    "ORRE DS's own content: the new team members, the snag rates, the legendary homes and the Day Care.",
+    "This copy is built into the game. To change something on the device without a new build, put a file named",
+    "orre_ds.json in the game's data folder (the folder that holds mods/), with only the parts you want to change.",
+    "Each part you give replaces the built-in one (new_members, greevil), or changes only the Pokemon you name",
+    "(catch_rates, legendary_homes, day_care). The game writes the built-in copy beside it as orre_ds.default.json.",
+    "Keys that start with an underscore are notes. Pokemon are written by name (\"Absol\", \"Mr. Mime\").",
+    "A mistake never stops the game: the log says what was wrong and the built-in values are used for that part."
+  ],
+
+  "_new_members": [
+    "trainer: the story trainer's number (the test kit's boss-team export). how: add (an empty place in the team),",
+    "replace (in place of the member named in in_place_of), become (that member itself, at the new level).",
+    "Only for an XD disc (not XG). Change these before starting a new save: a save in progress keeps its Shadow",
+    "Pokemon by row, and adding, removing or reordering members moves those rows."
+  ],
+  "new_members": [
+    {"who": "Naps", "trainer": 17, "species": "Slakoth", "level": 13, "shadow": false, "how": "add"},
+    {"who": "Eagun", "trainer": 28, "species": "Plusle", "level": 12, "shadow": false, "how": "add"},
+    {"who": "Lovrina (Cipher Lab)", "trainer": 61, "species": "Corphish", "level": 22, "shadow": true, "how": "add"},
+    {"who": "Miror B. (Poke Spot)", "trainer": 72, "species": "Nidorino", "level": 22, "shadow": true, "how": "add"},
+    {"who": "Exol", "trainer": 87, "species": "Skarmory", "level": 25, "shadow": true, "how": "add"},
+    {"who": "Snattle (Phenac)", "trainer": 104, "species": "Absol", "level": 28, "shadow": true, "how": "add"},
+    {"who": "Chobin", "trainer": 124, "species": "Porygon", "level": 27, "shadow": true, "how": "add"},
+    {"who": "Chobin", "trainer": 125, "species": "Porygon", "level": 27, "shadow": true, "how": "add"},
+    {"who": "Chobin", "trainer": 127, "species": "Porygon", "level": 27, "shadow": true, "how": "add"},
+    {"who": "Smarton", "trainer": 128, "species": "Lanturn", "level": 28, "shadow": true, "how": "add"},
+    {"who": "Zook", "trainer": 147, "species": "Seviper", "level": 31, "shadow": true, "how": "add"},
+    {"who": "Miror B. (Outskirt)", "trainer": 134, "species": "Vigoroth", "level": 29, "shadow": true, "how": "add"},
+    {"who": "Gonzap", "trainer": 145, "species": "Aerodactyl", "level": 33, "shadow": true, "how": "add"},
+    {"who": "Gorigan (Key Lair)", "trainer": 165, "species": "Armaldo", "level": 37, "shadow": true, "how": "replace", "in_place_of": "Sealeo"},
+    {"who": "Lovrina (Citadark)", "trainer": 173, "species": "Milotic", "level": 39, "shadow": true, "how": "add"},
+    {"who": "Snattle (Citadark)", "trainer": 191, "species": "Cradily", "level": 44, "shadow": true, "how": "replace", "in_place_of": "Quagsire"},
+    {"who": "Gorigan (Citadark)", "trainer": 194, "species": "Exploud", "level": 45, "shadow": true, "how": "replace", "in_place_of": "Ursaring"},
+    {"who": "Ardos", "trainer": 193, "species": "Kingdra", "level": 46, "shadow": true, "how": "become"},
+    {"who": "Eldes", "trainer": 196, "species": "Dragonite", "level": 50, "shadow": true, "how": "replace", "in_place_of": "Ninjask"}
+  ],
+
+  "_greevil": "The legendary birds leave Greevil's team (trainer 200) for his Lugia fight (trainer 199); the new Shadow Pokemon take their places, in order.",
+  "greevil": {
+    "lugia_fight": 199,
+    "team": 200,
+    "birds": ["Moltres", "Articuno", "Zapdos"],
+    "in_their_places": [
+      {"species": "Metagross", "level": 50},
+      {"species": "Heracross", "level": 48},
+      {"species": "Mantine", "level": 48}
+    ]
+  },
+
+  "_catch_rates": "Shadow Pokemon snag rates (the original game uses 3 for these). A rate here only ever makes the catch easier, never harder.",
+  "catch_rates": {
+    "Articuno": 45,
+    "Zapdos": 45,
+    "Moltres": 45,
+    "Lugia": 30
+  },
+
+  "_legendary_homes": [
+    "Where each rumor legendary stands. room: the room number (the test kit shows it); x y z and face: from the test kit's",
+    "PLACE A LEGENDARY HERE; size: how big it looks; level: its battle level. The list and its order are fixed (the",
+    "chains and the saves count on it): a file can change a home's values, never add or remove one."
+  ],
+  "legendary_homes": [
+    {"species": "Regirock", "room": "0x5A", "x": -4.35, "y": 0.00, "z": -64.71, "face": -0.0011, "size": 1.0, "level": 45, "_where": "Rock Poke Spot"},
+    {"species": "Regice", "room": "0x5C", "x": 0.43, "y": 0.00, "z": 6.11, "face": 6.2322, "size": 1.0, "level": 45, "_where": "Cave Poke Spot"},
+    {"species": "Registeel", "room": "0x40", "x": 92.33, "y": 0.00, "z": -180.26, "face": 0.0004, "size": 1.0, "level": 45, "_where": "Cipher Key Lair"},
+    {"species": "Latias", "room": "0x64", "x": 0.86, "y": 66.05, "z": -203.08, "face": 0.0005, "size": 1.0, "level": 50, "_where": "Phenac City"},
+    {"species": "Latios", "room": "0x64", "x": 0.86, "y": 66.05, "z": -203.08, "face": 0.0005, "size": 1.0, "level": 50, "_where": "Phenac City, after Latias"},
+    {"species": "Groudon", "room": "0xAD", "x": -3.71, "y": -0.29, "z": -66.81, "face": 0.3143, "size": 1.0, "level": 70, "_where": "by Kaminko's house"},
+    {"species": "Kyogre", "room": "0x99", "x": -17.31, "y": -58.00, "z": 40.40, "face": 1.5833, "size": 3.0, "level": 70, "_where": "Gateon Port"},
+    {"species": "Rayquaza", "room": "0x3A", "x": 0.17, "y": -14.50, "z": 101.83, "face": 6.2525, "size": 1.6, "level": 70, "_where": "Realgam Tower"},
+    {"species": "Ho-Oh", "room": "0x84", "x": 296.24, "y": 160.00, "z": -120.62, "face": 5.5704, "size": 1.0, "level": 70, "_where": "Agate Village"},
+    {"species": "Entei", "room": "0x77", "x": 7.38, "y": 0.00, "z": 216.29, "face": 6.2601, "size": 1.0, "level": 50, "_where": "Pyrite Town"},
+    {"species": "Raikou", "room": "0xA3", "x": 63.01, "y": 0.00, "z": -15.63, "face": 0.1588, "size": 1.0, "level": 50, "_where": "Outskirt Stand"},
+    {"species": "Suicune", "room": "0x5B", "x": 1.38, "y": 0.12, "z": -34.97, "face": 6.2258, "size": 1.0, "level": 50, "_where": "Oasis Poke Spot"},
+    {"species": "Mewtwo", "room": "0x0A", "x": 150.19, "y": 0.00, "z": 76.56, "face": 4.7124, "size": 1.0, "level": 70, "_where": "Cipher Lab"},
+    {"species": "Deoxys", "room": "0x53", "x": -3.17, "y": 0.00, "z": 81.82, "face": 3.5304, "size": 1.0, "level": 70, "_where": "Citadark Isle"}
+  ],
+
+  "_day_care": [
+    "Changes to the Day Care's Gen 3 breeding data, by species. Any of: egg_groups (one or two of Monster, Water 1, Bug,",
+    "Flying, Field, Fairy, Grass, Human-Like, Water 3, Mineral, Amorphous, Water 2, Ditto, Dragon, None), females (out of 8,",
+    "or \"genderless\"), egg_cycles (x 256 steps), hatches_into (a species). Example:",
+    "\"Absol\": {\"egg_cycles\": 20, \"hatches_into\": \"Absol\"}. The built-in table is the Gen 3 one, so this starts empty."
+  ],
+  "day_care": {}
+}

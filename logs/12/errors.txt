@@ -1,5 +1,0 @@
-FAILED: [code=1] games/xd/CMakeFiles/xd.dir/src/stream_overlay.cpp.o 
-/home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/games/xd/src/stream_overlay.cpp:111:31: error: redeclaration of 'worldmapXD_data' with a different type: 'CompanionWorldMapData *' vs 'void *'
-/home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/games/xd/src/stream_overlay.cpp:113:33: error: redeclaration of 'worldmap_cameradata' with a different type: 'CompanionWorldMapCamera *' vs 'void *'
-/home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/games/xd/src/stream_overlay.cpp:1133:55: error: subscript of pointer to incomplete type 'void'
-/home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/games/xd/src/stream_overlay.cpp:1142:63: error: subscript of pointer to incomplete type 'void'

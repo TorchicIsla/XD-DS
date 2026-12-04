@@ -546,6 +546,9 @@ static void LogLowMemory(const char* when) {
 
 extern "C" bool PortXD_LoadMods(void) {
   namespace em = engine::mods;
+  /* ORRE DS's data file: read here, on the game's own thread, before anything else asks for it (the companion's thread,
+     the legendary homes, the Day Care); later calls only use what was read */
+  (void)xd::orreds::Current();
   const char* off = std::getenv("XD_MODS");
   if (off != nullptr && std::strcmp(off, "0") == 0) {
     std::fprintf(stderr, "[mods] XD_MODS=0: no mods\n");

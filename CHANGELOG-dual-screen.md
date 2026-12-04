@@ -9,6 +9,11 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **POKé SPOTS on MAP:** who is at the Rock, Oasis and Cave spots, their levels, snacks left, how many steps until they leave, when the next visitor may come, and when the last one arrived. The game counts steps, not time.
 - **Shiny settings (⚙ ENHANCED):** No shiny lock (Shadow Pokémon, gifts and Poké Spot visitors can be shiny) and Shiny odds 1 in 512. They add to the playthrough's own shiny options.
 - **Trading opens at Gateon Port:** the Gen 3 trade opens after your first visit to Gateon Port.
+- **16 new Shadow Pokémon** in the story's boss fights (both modes), from Shadow Corphish at the Cipher Lab to Shadow Dragonite with Eldes; Naps and Eagun get a normal Slakoth and Plusle. Bosses with a full team swap a member for theirs.
+- **Greevil:** his three legendary birds now join Shadow Lugia; his own team gets Shadow Metagross, Heracross and Mantine in their places.
+- **Challenge mode (⚙ ENHANCED):** chosen on a new save before its first battle. Trainers +2 levels rising to +5 and Shadow Pokémon +1 to +3; never more than 5 above the team's own best, and a normal Pokémon at most 2 above its team's best Shadow Pokémon, smarter battle choices, held items for the bosses' aces. Can be turned back to Original, never back to Hard.
+- **Poké Spots:** the GBA guests that are Shadow Pokémon now (Slakoth, Anorith, Skarmory, Whismur, Absol, Feebas, Corphish, Chinchou, Beldum, Nidoran♂, Aerodactyl, Horsea, Porygon, Lileep, Seviper) leave the spots; Relicanth comes only with Wailord and Unown only around Orre; Jigglypuff moves to FireRed's Rock.
+- **Hidden:** the randomizer and More Shadow Pokémon (new game setup), which would change the same teams.
 - **Easier legendary snags:** Shadow Articuno, Zapdos and Moltres now have a catch rate of 45 and Shadow Lugia 30 (the game's own is 3 for all four): still the hardest catches, no longer a long run of failed throws.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed

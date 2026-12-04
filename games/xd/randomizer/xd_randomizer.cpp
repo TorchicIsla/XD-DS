@@ -2928,6 +2928,275 @@ bool GenerateEditorShadows(const em::DataCatalog& catalog, const em::EntryReader
   return true;
 }
 
+/* ORRE DS (0.5.9): the dual-screen build's own new team members. Always on (the build hides More Shadow Pokemon and the
+   randomizer, which use the same rows and teams). Each one goes into a boss's team: into an empty place, made from a
+   story_pokemon entry no trainer or Shadow row uses; in place of a named member (its own entry, when no one else uses it);
+   or the member itself becomes a Shadow Pokemon. Shadow rows are the free ones of the game's table, then the spare rows
+   past 127 (saved in the "shadow" section). Trainers are the story deck's numbers, from the test kit's boss-team export. */
+bool GenerateOrreDsShadows(const em::DataCatalog& catalog, const em::EntryReader& read, const std::set<uint32_t>& taken, er::ModOutput& out,
+                           std::string& error, OrreDsHard* hard) {
+  out = er::ModOutput{};
+  Tables t(catalog, read);
+  if (!t.Need("story_trainers", {"darkPokemonFlags", "pokemonDataID"}, error) || !t.Need("story_pokemon", {"pokemonID", "level", "wazaID", "holdItem"}, error) ||
+      !t.Need("darkpokemon_shadow", {"deckPokemonID", "worth", "snatchRatio", "playerLevel", "scenarioPokemon", "initDarkPoint", "bonusExp", "darkWaza", "revers",
+                                     "underTakerFlag"}, error) ||
+      !t.Need("darkPokemonList", {"pokemonID"}, error)) {
+    return false;
+  }
+  enum class How { Add, Replace, Become };
+  struct Member {
+    uint32_t trainer, species, level;
+    bool shadow;
+    How how;
+    uint32_t old;  // Replace / Become: the member's species
+    const char* who;
+  };
+  // species rows: 1-251 as the national Pokedex, Hoenn in the game's own order (Slakoth 364, Vigoroth 365, Plusle 353 ...)
+  static const Member kMembers[] = {
+      {17, 364, 13, false, How::Add, 0, "Naps"},
+      {28, 353, 12, false, How::Add, 0, "Eagun"},
+      {61, 326, 22, true, How::Add, 0, "Lovrina (Cipher Lab)"},
+      {72, 33, 22, true, How::Add, 0, "Miror B. (Poke Spot)"},
+      {87, 227, 25, true, How::Add, 0, "Exol"},
+      {104, 376, 28, true, How::Add, 0, "Snattle (Phenac)"},
+      {124, 137, 27, true, How::Add, 0, "Chobin"},
+      {125, 137, 27, true, How::Add, 0, "Chobin"},
+      {127, 137, 27, true, How::Add, 0, "Chobin"},
+      {128, 171, 28, true, How::Add, 0, "Smarton"},
+      {147, 379, 31, true, How::Add, 0, "Zook"},
+      {134, 365, 29, true, How::Add, 0, "Miror B. (Outskirt)"},
+      {145, 142, 33, true, How::Add, 0, "Gonzap"},
+      {165, 391, 37, true, How::Replace, 342, "Gorigan (Key Lair)"},
+      {173, 329, 39, true, How::Add, 0, "Lovrina (Citadark)"},
+      {191, 389, 44, true, How::Replace, 195, "Snattle (Citadark)"},
+      {194, 372, 45, true, How::Replace, 217, "Gorigan (Citadark)"},
+      {193, 230, 46, true, How::Become, 230, "Ardos"},
+      {196, 149, 50, true, How::Replace, 302, "Eldes"},
+  };
+  const uint32_t trainers = t.Count("story_trainers"), entries = t.Count("story_pokemon"), shadowRows = t.Count("darkpokemon_shadow");
+  const uint32_t listRows = std::min(t.Count("darkPokemonList"), shadowRows);
+  std::map<uint32_t, int> uses;      // story_pokemon entry -> team places using it
+  std::set<uint32_t> shadowEntries;  // entries a Shadow row points at
+  for (uint32_t i = 1; i < shadowRows; i++) shadowEntries.insert(t.Get("darkpokemon_shadow", i, "deckPokemonID"));
+  for (uint32_t tr = 0; tr < trainers; tr++) {
+    const uint32_t flags = t.Get("story_trainers", tr, "darkPokemonFlags");
+    for (uint32_t k = 0; k < 6; k++) {
+      const uint32_t id = t.Get("story_trainers", tr, "pokemonDataID", k);
+      if (id != 0 && (flags & (1u << k)) == 0) uses[id]++;
+    }
+  }
+  std::vector<uint32_t> unused;  // entries nothing uses, the highest first (the end of the table is the safest)
+  for (uint32_t e = entries; e-- > 1;) {
+    if (uses.count(e) == 0 && shadowEntries.count(e) == 0) unused.push_back(e);
+  }
+  std::vector<uint32_t> freeRows;
+  for (uint32_t i = 1; i < listRows; i++) {
+    if (t.Get("darkpokemon_shadow", i, "deckPokemonID") == 0 && taken.count(i) == 0) freeRows.push_back(i);
+  }
+  for (uint32_t r = kFirstExtraShadowRow; r <= MoreShadowsRows(); r++) {
+    if (taken.count(r) == 0) freeRows.push_back(r);
+  }
+  struct Template { uint32_t row, level; };
+  std::vector<Template> templates;
+  for (uint32_t i = 1; i < shadowRows; i++) {
+    const uint32_t deck = t.Get("darkpokemon_shadow", i, "deckPokemonID");
+    if (deck == 0 || deck >= entries) continue;
+    if (t.Get("darkpokemon_shadow", i, "worth") != 0 && t.Get("darkpokemon_shadow", i, "underTakerFlag") == 0 && t.Get("darkpokemon_shadow", i, "scenarioPokemon") != 0 &&
+        t.Get("darkpokemon_shadow", i, "bonusExp") == 0) {
+      templates.push_back({i, t.Get("story_pokemon", deck, "level")});
+    }
+  }
+  if (templates.empty()) {
+    error = "ORRE DS: no ordinary Shadow Pokemon rows to copy from";
+    return false;
+  }
+  std::map<uint32_t, uint32_t> flagsOf, rowOfSpecies;
+  std::map<std::pair<uint32_t, uint32_t>, uint32_t> slotOf;  // (trainer, place) -> new pokemonDataID
+  const auto flags = [&](uint32_t tr) {
+    auto it = flagsOf.find(tr);
+    return it != flagsOf.end() ? it->second : t.Get("story_trainers", tr, "darkPokemonFlags");
+  };
+  const auto slotNow = [&](uint32_t tr, uint32_t k) {
+    auto it = slotOf.find({tr, k});
+    return it != slotOf.end() ? it->second : t.Get("story_trainers", tr, "pokemonDataID", k);
+  };
+  size_t unusedAt = 0, rowAt = 0;
+  const auto shadowRowFor = [&](uint32_t species, uint32_t level, uint32_t entry) -> uint32_t {
+    if (const auto it = rowOfSpecies.find(species); it != rowOfSpecies.end()) return it->second;  // Chobin's three fights: one Shadow
+    if (rowAt >= freeRows.size()) return 0;
+    const uint32_t row = freeRows[rowAt++];
+    Template tpl = templates.front();
+    for (const Template& c : templates) {
+      const uint32_t d = c.level > level ? c.level - level : level - c.level, b = tpl.level > level ? tpl.level - level : level - tpl.level;
+      if (d < b) tpl = c;
+    }
+    const uint32_t own = t.Get("pokemon_data", species, "get");
+    out.Set("darkpokemon_shadow", row, "worth", t.Get("darkpokemon_shadow", tpl.row, "worth"));
+    out.Set("darkpokemon_shadow", row, "snatchRatio", own != 0 ? ShadowCatchRateFor(own) : t.Get("darkpokemon_shadow", tpl.row, "snatchRatio"));
+    out.Set("darkpokemon_shadow", row, "playerLevel", level > 4 ? level - 3 : 1);
+    out.Set("darkpokemon_shadow", row, "scenarioPokemon", 0);
+    out.Set("darkpokemon_shadow", row, "deckPokemonID", entry);
+    out.Set("darkpokemon_shadow", row, "initDarkPoint", t.Get("darkpokemon_shadow", tpl.row, "initDarkPoint"));
+    out.Set("darkpokemon_shadow", row, "bonusExp", 0);
+    for (uint32_t k = 0; k < 4; k++) out.Set("darkpokemon_shadow", row, Field("darkWaza", k), t.Get("darkpokemon_shadow", tpl.row, "darkWaza", k));
+    out.Set("darkpokemon_shadow", row, "revers", t.Get("darkpokemon_shadow", tpl.row, "revers"));
+    out.Set("darkpokemon_shadow", row, "underTakerFlag", 0);
+    out.Set("darkPokemonList", row, "pokemonID", species);
+    rowOfSpecies[species] = row;
+    return row;
+  };
+  const auto writeEntry = [&](uint32_t entry, uint32_t species, uint32_t level) {
+    out.Set("story_pokemon", entry, "pokemonID", species);
+    out.Set("story_pokemon", entry, "level", level);
+    out.Set("story_pokemon", entry, "holdItem", 0);
+    const auto moves = NaturalMoves(t, species, level);
+    for (uint32_t k = 0; k < 4; k++) out.Set("story_pokemon", entry, Field("wazaID", k), moves[k]);
+  };
+  int placed = 0;
+  for (const Member& m : kMembers) {
+    const auto skip = [&](const std::string& why) { out.spoiler.push_back(std::string("left out: ") + m.who + " " + t.Name("species", m.species) + ": " + why); };
+    if (m.trainer >= trainers) { skip("no such trainer"); continue; }
+    int place = -1;
+    uint32_t entry = 0;
+    if (m.how == How::Add) {
+      for (uint32_t k = 0; k < 6 && place < 0; k++)
+        if (slotNow(m.trainer, k) == 0) place = static_cast<int>(k);
+      if (place < 0) { skip("the team has no empty place"); continue; }
+      if (unusedAt >= unused.size()) { skip("no unused team entry left"); continue; }
+      entry = unused[unusedAt++];
+    } else {
+      for (uint32_t k = 0; k < 6 && place < 0; k++) {
+        const uint32_t id = slotNow(m.trainer, k);
+        if (id == 0 || id >= entries || (flags(m.trainer) & (1u << k)) != 0) continue;
+        if (t.Get("story_pokemon", id, "pokemonID") == m.old) place = static_cast<int>(k), entry = id;
+      }
+      if (place < 0) { skip("its member to change is not in the team"); continue; }
+      if (uses[entry] != 1) {  // shared with another fight: a copy of its own
+        if (m.how == How::Become || unusedAt >= unused.size()) { skip("its member's entry is shared"); continue; }
+        entry = unused[unusedAt++];
+      }
+    }
+    if (m.how != How::Become) writeEntry(entry, m.species, m.level);
+    else out.Set("story_pokemon", entry, "level", m.level);
+    uint32_t id = entry;
+    if (m.shadow) {
+      id = shadowRowFor(m.species, m.level, entry);
+      if (id == 0) { skip("no free Shadow row"); continue; }
+      flagsOf[m.trainer] = flags(m.trainer) | (1u << place);
+    }
+    slotOf[{m.trainer, static_cast<uint32_t>(place)}] = id;
+    out.spoiler.push_back(std::string(m.who) + ": " + (m.shadow ? "Shadow " : "") + t.Name("species", m.species) + " Lv " + std::to_string(m.level) + " (place " +
+                          std::to_string(place + 1) + ", entry " + std::to_string(entry) + (m.shadow ? ", Shadow row " + std::to_string(id) : "") + ")");
+    placed++;
+  }
+  /* Greevil (story trainers 199, his Lugia fight, and 200, his team): the three birds join Lugia; his team gets Shadow
+     Metagross, Heracross and Mantine in their places */
+  if (trainers > 200) {
+    static const uint32_t kBirds[] = {146, 144, 145};
+    static const Member kTeam[] = {{200, 400, 50, true, How::Add, 0, "Greevil"}, {200, 214, 48, true, How::Add, 0, "Greevil"}, {200, 226, 48, true, How::Add, 0, "Greevil"}};
+    int moved = 0;
+    for (int b = 0; b < 3; b++) {
+      int from = -1;
+      for (uint32_t k = 0; k < 6 && from < 0; k++) {
+        const uint32_t id = slotNow(200, k);
+        if ((flags(200) & (1u << k)) != 0 && id < listRows && t.Get("darkPokemonList", id, "pokemonID") == kBirds[b]) from = static_cast<int>(k);
+      }
+      int to = -1;
+      for (uint32_t k = 0; k < 6 && to < 0; k++)
+        if (slotNow(199, k) == 0) to = static_cast<int>(k);
+      if (from < 0 || to < 0 || unusedAt >= unused.size() || rowAt >= freeRows.size()) {
+        out.spoiler.push_back("left out: Greevil's birds stay in his team (no place, entry or row)");
+        break;
+      }
+      const uint32_t bird = slotNow(200, from);
+      slotOf[{199, static_cast<uint32_t>(to)}] = bird;
+      flagsOf[199] = flags(199) | (1u << to);
+      const Member& n = kTeam[b];
+      const uint32_t entry = unused[unusedAt++];
+      writeEntry(entry, n.species, n.level);
+      const uint32_t row = shadowRowFor(n.species, n.level, entry);
+      slotOf[{200, static_cast<uint32_t>(from)}] = row;
+      out.spoiler.push_back("Greevil: " + t.Name("species", kBirds[b]) + " joins Lugia; Shadow " + t.Name("species", n.species) + " Lv " + std::to_string(n.level) +
+                            " in its place (Shadow row " + std::to_string(row) + ")");
+      moved++;
+    }
+    placed += moved;
+  }
+  for (const auto& e : slotOf) out.Set("story_trainers", e.first.first, Field("pokemonDataID", e.first.second), e.second);
+  for (const auto& e : flagsOf) out.Set("story_trainers", e.first, "darkPokemonFlags", e.second);
+  out.spoiler.insert(out.spoiler.begin(), std::to_string(placed) + " new team members");
+  if (hard != nullptr) {
+    /* Challenge mode (Hard), worked out here and used by the game only on a Hard save: every story trainer's Pokemon
+       +2 rising to +5 with the team's level (Lv 10 .. 55), Shadow Pokemon +1 rising to +3; never more than 5 above the
+       team's own best; a normal Pokemon at most 2 above the team's best Shadow Pokemon. A held item for each boss's ace. */
+    *hard = OrreDsHard{};
+    hard->entries = entries;
+    const auto entryLevel = [&](uint32_t e) {
+      const auto ti = out.tables.find("story_pokemon");
+      if (ti != out.tables.end()) {
+        const auto ei = ti->second.find(e);
+        if (ei != ti->second.end()) {
+          const auto fi = ei->second.find("level");
+          if (fi != ei->second.end()) return fi->second;
+        }
+      }
+      return t.Get("story_pokemon", e, "level");
+    };
+    const auto shadowEntry = [&](uint32_t row) -> uint32_t {
+      const auto ti = out.tables.find("darkpokemon_shadow");
+      if (ti != out.tables.end()) {
+        const auto ei = ti->second.find(row);
+        if (ei != ti->second.end()) {
+          const auto fi = ei->second.find("deckPokemonID");
+          if (fi != ei->second.end()) return fi->second;
+        }
+      }
+      return row < shadowRows ? t.Get("darkpokemon_shadow", row, "deckPokemonID") : 0;
+    };
+    std::map<uint32_t, uint32_t> best;  // entry -> its Hard level (the lowest when trainers share it)
+    std::set<uint32_t> bosses;
+    for (const Member& m : kMembers) bosses.insert(m.trainer);
+    bosses.insert(199), bosses.insert(200);
+    for (uint32_t tr = 1; tr < trainers; tr++) {
+      struct Slot { uint32_t entry, level; bool shadow; };
+      std::vector<Slot> team;
+      for (uint32_t k = 0; k < 6; k++) {
+        const uint32_t id = slotNow(tr, k);
+        if (id == 0) continue;
+        const bool shadow = (flags(tr) & (1u << k)) != 0;
+        const uint32_t e = shadow ? shadowEntry(id) : id;
+        if (e == 0 || e >= entries) continue;
+        team.push_back({e, entryLevel(e), shadow});
+      }
+      if (team.empty()) continue;
+      uint32_t top = 0;
+      for (const Slot& x : team) top = std::max(top, x.level);
+      if (top == 0) continue;
+      const double p = std::min(1.0, std::max(0.0, (static_cast<double>(top) - 10.0) / 45.0));
+      const uint32_t up = 2 + static_cast<uint32_t>(3.0 * p + 0.5), upShadow = 1 + static_cast<uint32_t>(2.0 * p + 0.5);
+      uint32_t topShadow = 0;
+      for (const Slot& x : team)
+        if (x.shadow) topShadow = std::max(topShadow, std::min(x.level + upShadow, top + 5));
+      uint32_t aceEntry = 0, aceLevel = 0;
+      for (const Slot& x : team) {
+        uint32_t lv = std::min(x.level + (x.shadow ? upShadow : up), top + 5);
+        if (!x.shadow && topShadow != 0) lv = std::min(lv, std::max(x.level, topShadow + 2));
+        lv = std::min<uint32_t>(lv, 100);
+        const auto it = best.find(x.entry);
+        best[x.entry] = it == best.end() ? lv : std::min(it->second, lv);
+        if (!x.shadow && x.level >= aceLevel) aceLevel = x.level, aceEntry = x.entry;
+      }
+      if (bosses.count(tr) != 0 && aceEntry != 0 && t.Get("story_pokemon", aceEntry, "holdItem") == 0) {
+        // Sitrus Berry (142) early, Leftovers (200) from the middle on
+        hard->items.push_back({aceEntry, top < 25 ? 142u : 200u});
+      }
+    }
+    for (const auto& e : best) hard->levels.push_back(e);
+    out.spoiler.push_back("Challenge mode: " + std::to_string(hard->levels.size()) + " team entries raised, " + std::to_string(hard->items.size()) + " boss items");
+  }
+  return true;
+}
+
 std::vector<ExtraShadowRow> TakeExtraShadowRows(er::ModOutput& mod) {
   std::vector<ExtraShadowRow> rows;
   std::map<uint32_t, ExtraShadowRow> byRow;

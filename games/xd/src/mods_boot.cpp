@@ -236,11 +236,34 @@ bool MakeEditorShadows(const engine::mods::DataCatalog& catalog, const engine::m
   return true;
 }
 
+}  // namespace (closed for ORRE DS's declaration)
+namespace xd::orreds {
+void SetHard(uint32_t entries, const std::vector<std::pair<uint32_t, uint32_t>>& levels, const std::vector<std::pair<uint32_t, uint32_t>>& items);  // orre_ds_battle.cpp
+}
+namespace {
 bool MakeLater(const engine::mods::DataCatalog& catalog, const engine::mods::EntryReader& read, const std::string& moreShadowsText, const xd::randomizer::Result* rando,
                const std::vector<std::string>& editorShadows, std::vector<engine::mods::DataModFile>& out, std::string& error) {
   std::set<uint32_t> taken;
   xd::shadowrows::Clear();
-  if (!MakeMoreShadows(catalog, read, moreShadowsText, rando, out, error, taken)) return false;
+  /* ORRE DS (0.5.9): More Shadow Pokemon is hidden in this build (its rows and teams are ORRE DS's own now) */
+  if (!moreShadowsText.empty()) std::fprintf(stderr, "[orre ds] More Shadow Pokemon (%s) is not used in this build\n", moreShadowsText.c_str());
+  if (!MakeMoreShadows(catalog, read, std::string(), rando, out, error, taken)) return false;
+  if (!xd::xg::On()) {  // ORRE DS's trainer numbers are the XD disc's, not XG's
+    engine::randomizer::ModOutput mod;
+    std::string why;
+    xd::randomizer::OrreDsHard hard;
+    if (xd::randomizer::GenerateOrreDsShadows(catalog, read, taken, mod, why, &hard)) {
+      xd::orreds::SetHard(hard.entries, hard.levels, hard.items);
+      const std::vector<xd::randomizer::ExtraShadowRow> extra = xd::randomizer::TakeExtraShadowRows(mod);
+      for (const auto& r : extra) taken.insert(r.row);
+      if (const auto ti = mod.tables.find("darkpokemon_shadow"); ti != mod.tables.end()) for (const auto& e : ti->second) taken.insert(e.first);
+      xd::shadowrows::Add(extra);
+      for (const std::string& line : mod.spoiler) std::fprintf(stderr, "[orre ds] %s\n", line.c_str());
+      if (mod.Count() != 0) out.push_back({"orre_ds", "ORRE DS", "data/orre_ds_teams.json", mod.ToJson("orre ds teams"), true});
+    } else {
+      std::fprintf(stderr, "[orre ds] new team members not made: %s\n", why.c_str());
+    }
+  }
   return MakeEditorShadows(catalog, read, editorShadows, taken, out, error);
 }
 }
@@ -733,7 +756,7 @@ extern "C" bool PortXD_LoadMods(void) {
     std::fprintf(stderr, "[mods] built-in layers: %s (user mods are applied before them; conflicts are reported only for user mods)\n",
                  layers.c_str());
   }
-  if (!randomizerCode.empty() || !gen4Files.empty() || !moreShadowsText.empty() || !editorShadows.empty()) {
+  if (!randomizerCode.empty() || !gen4Files.empty() || !moreShadowsText.empty() || !editorShadows.empty() || !xd::xg::On()) {  // ORRE DS: its teams always
     options.generateData = [randomizerCode, gen4Files, moreShadowsText, editorShadows](const em::DataCatalog& catalog, const em::EntryReader& read,
                                                        std::vector<em::DataModFile>& out, std::string& error) {
       namespace xr = xd::randomizer;

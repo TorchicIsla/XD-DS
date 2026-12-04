@@ -2712,8 +2712,11 @@ void BuildRows() {
     s.rows.push_back({Kind::ShinySpot});
   }
   for (int m = 0; m < static_cast<int>(s.defaults.mods.size()); m++) s.rows.push_back({Kind::Mod, nullptr, m});
-  s.rows.push_back({Kind::Randomizer});
-  if (s.rStyle != 0) {
+  /* ORRE DS (0.5.9): the randomizer and More Shadow Pokemon are hidden in this build: its own new team members use the
+     same rows and teams */
+  constexpr bool kOrreDsHides = true;
+  if (!kOrreDsHides) s.rows.push_back({Kind::Randomizer});
+  if (!kOrreDsHides && s.rStyle != 0) {
     const auto& schema = xd::randomizer::GetSchema();
     const engine::randomizer::Settings rs = CodeSettings(s.rCode);
     for (int i = 0; i < static_cast<int>(schema.switches.size()); i++) {
@@ -2736,11 +2739,11 @@ void BuildRows() {
       s.rows.push_back({Kind::RandomizerSwitch, nullptr, -1, i});
     }
   }
-  if (s.rStyle != 0) {
+  if (!kOrreDsHides && s.rStyle != 0) {
     s.rows.push_back({Kind::RandomizerCode});
     s.rows.push_back({Kind::RandomizerPaste});
   }
-  if (xd::xg::Off(xd::xg::Feature::Randomizer) == nullptr) s.rows.push_back({Kind::MoreShadows});
+  if (!kOrreDsHides && xd::xg::Off(xd::xg::Feature::Randomizer) == nullptr) s.rows.push_back({Kind::MoreShadows});
   s.rows.push_back({Kind::Starter});
   if (s.starterChoose != 0) s.rows.push_back({Kind::StarterTwo});
   if (s.engine == engine::playthrough::Engine::Enhanced) s.rows.push_back({Kind::PcBoxes});

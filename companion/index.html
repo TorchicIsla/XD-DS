@@ -880,10 +880,15 @@ let PLACE='',viewPlace=null,VISITED=[],mapAll=false,viewSub='';
 let TRV=null,SPOTS=null,mapSpots=false,ACTN=0;
 window.XDTravel=o=>{if(!o)return;const res=o.res&&ACTN&&o.res.n===ACTN?o.res:null;if(res){ACTN=0;toast2(res.msg,3500)}
  const k=JSON.stringify(Object.assign({},o,{res:null}));if(TRV&&k===JSON.stringify(Object.assign({},TRV,{res:null})))return;TRV=o;
- if(PAGES[cur]==='p1'&&!mapAll)map();if(PAGES[cur]==='p4')gen3()};
+ const ohk=window._hk;window._hk=TRV?o.hard+'/'+o.hardok:'';if(PAGES[cur]==='p1'&&!mapAll)map();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5'&&ohk!==window._hk)settings()};
 window.XDSpots=o=>{if(!o)return;const k=JSON.stringify(o);if(SPOTS&&k===JSON.stringify(SPOTS))return;SPOTS=o;if(PAGES[cur]==='p1'&&mapSpots)map()};
 function act(cmd){ACTN=Date.now();try{window.XDNative&&XDNative.act&&XDNative.act(cmd+','+ACTN)}catch(_){}toast2('Asking the game…',1500)}
 /* the world-map place shown on MAP: its floor from orre.js, unlocked or not from travel.js */
+/* 0.5.9: Challenge mode (travel.js: hard -1 no save, 0 Original, 1 Hard, 2 was Hard; hardok: Hard can still be chosen) */
+let HARDTAP=0;
+function hardRow(gh){const h=TRV?TRV.hard:-1,okH=TRV&&TRV.hardok;
+ const note=h<0?'Load your save to choose.':h===1?'On for this save. Can be turned off later, but not back on.':h===2?'Turned off on this save: it can\'t come back.':okH?'Pick it on a new save, before its first battle. Can be turned off later, but not back on.':'Only on a new save, before its first battle.';
+ return `${gh('DIFFICULTY')}<div class="setr"><div>Challenge mode<small>Trainers 2 levels higher at the start, up to 5 by the end (Shadow Pokémon up to 3). Smarter battle choices. Bosses hold items.<br><span style="color:#ffd84a">${esc(note)}</span></small></div><div class="seg3"><button class="${h===1?'':'on'}" data-hard="0"${h===1?'':' disabled'}>ORIGINAL</button><button class="${h===1?'on':''}" data-hard="1"${okH?'':' disabled'}>HARD</button></div></div>`}
 function ftBtn(place){if(!TRV)return '';if(!ORRE||!(TRV.places||[]).length)return '<button class="ftb lock" data-fthint="1">✈ OPEN THE WORLD MAP ONCE</button>';const q=ORRE.find(x=>x.name&&pn(x.name)===pn(place));if(!q)return '';
  const t=(TRV.places||[]).find(x=>x.floor===q.floor);if(!t)return '';
  return t.ok?`<button class="ftb" data-ft="${q.floor}">✈ FAST TRAVEL</button>`:'<button class="ftb lock" disabled>🔒 NOT ON THE WORLD MAP YET</button>'}
@@ -1340,6 +1345,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${row('daycare','Day Care','Leave two Pokémon from the companion; eggs come as you walk, and hatch here.')}
  <div class="setr"><div>Unown around Orre<small>26 Unown hidden in rooms across the region. Turned on and off in the game’s own Settings ▸ Enhanced.</small></div></div>
  ${gh('GBA GAME IN THE SLOT')}${row('slot','GBA game in the slot','Like a GBA game in the slot: each Poké Spot gets two Pokémon from the game whose ROM you picked above (Ruby, Sapphire, Emerald, FireRed or LeafGreen), ones Pokémon XD doesn’t give. New every day; rare ones now and then. It also lets rumors reach you.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}
+ ${hardRow(gh)}
  ${gh('SHINY POKéMON')}${row('shinyoff','No shiny lock','Shadow Pokémon, gifts and Poké Spot visitors can be shiny too.')}
  <div class="setr"><div>Shiny odds<small>How often a new Pokémon is shiny. Day Care eggs are always 1 in 512.</small></div><div class="seg3"><button class="${SET.odds512?'':'on'}" data-odds="0">1 IN 8192</button><button class="${SET.odds512?'on':''}" data-odds="1">1 IN 512</button></div></div>`;
  const T3=`${gh('APP ICON')}<div class="setr"><div>Home-screen icon<small>The launcher may take a few seconds to show it. On some phones the home-screen shortcut has to be added again.</small></div></div>
@@ -1351,6 +1357,8 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
  const bg=e.target.closest('[data-big]');if(bg){SET.big=bg.dataset.big==='1';sendSettings();settings();return}
+ const hd=e.target.closest('[data-hard]');if(hd&&!hd.disabled){if(hd.dataset.hard==='1'){act('hard 1');return}
+  if(Date.now()-HARDTAP>4000){HARDTAP=Date.now();toast2('Tap ORIGINAL again to turn Hard off for good on this save.',4000);return}HARDTAP=0;act('hard 0');return}
  const od=e.target.closest('[data-odds]');if(od){SET.odds512=od.dataset.odds==='1';sendSettings();settings();return}
  const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}const dm=e.target.closest('[data-devmenu]');if(dm){const on=!(KIT&&KIT.next);if(KIT)KIT.next=on?1:0;try{window.XDNative&&XDNative.devMenu&&XDNative.devMenu(on)}catch(_){}settings();return}
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home();if(k==='daycare')daycare()});

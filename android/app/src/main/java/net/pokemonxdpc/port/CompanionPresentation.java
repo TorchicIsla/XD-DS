@@ -144,7 +144,7 @@ final class CompanionPresentation extends Presentation {
         /** 0.5.9: fast travel and PURIFY NOW: "travel <floor>|purify,nonce" (companion_act.txt); done once the player stands in the field. */
         @JavascriptInterface
         public void act(String line) {
-            if (line == null || !line.matches("(travel [0-9]{1,5}|purify),[0-9]{1,15}")) return;
+            if (line == null || !line.matches("(travel [0-9]{1,5}|purify|hard [01]),[0-9]{1,15}")) return;
             writeRequest("companion_act.txt", line);
         }
 

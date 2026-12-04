@@ -121,6 +121,9 @@ void* floorDataBiosGetPtr(uint32_t key);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 bool PortXD_DevKitAction(const char* action);
 void PortXD_ShinyCompanion(int noLock, int divisor); // shiny_odds.cpp (0.5.9)
+int PortXD_OrreHard(void);                            // orre_ds_battle.cpp (0.5.9): Challenge mode
+int PortXD_OrreHardOpen(void);
+int PortXD_OrreHardSet(int want);
 bool PortXD_DevGameAction(const char* action); // dev_menu.cpp: the companion's own game actions (fast travel, PURIFY NOW)
 const char* PortXD_DevMenuLastStatus(void);
 bool itemDataCheckValid(u16 id);
@@ -1353,14 +1356,14 @@ const SlotGame kSlotGames[5] = {
     {"Ruby",
      {{327, 263, R_ + 255, 190, 307, 0, 0, 0}, {265, 311, 270, 191, 193, 72, 320, 0}, {313, 325, 198, 202, 74, 290, 0, 0}}},
     {"Sapphire",
-     {{287, 347, 227, 206, 214, 225, 203, 0}, {278, R_ + 258, 298, 222, 211, 369, 0, 0}, {360, 314, R_ + 351, 293, 92, 109, 95, 0}}},
+     {{206, 214, 225, 203, 0, 0, 0, 0}, {278, R_ + 258, 298, 222, 211, 0, 0, 0}, {360, 314, R_ + 351, 92, 109, 95, 0, 0}}},  // 0.5.9: Slakoth, Anorith, Skarmory, Whismur are Shadow Pokemon now; Relicanth comes with Wailord
     {"Emerald",
-     {{359, 331, 324, 185, 161, 0, 0, 0}, {349, R_ + 252, 370, 341, 226, 170, 366, 0}, {374, 200, 215, 163, 0, 0, 0, 0}}},
+     {{331, 324, 185, 161, 0, 0, 0, 0}, {R_ + 252, 370, 226, 366, 0, 0, 0, 0}, {200, 215, 163, 0, 0, 0, 0, 0}}},  // 0.5.9: Absol, Feebas, Corphish, Chinchou, Beldum are Shadow Pokemon now
     {"FireRed",
-     {{R_ + 4, 32, R_ + 140, R_ + 142, R_ + 138, 209, 0, 0}, {43, 25, R_ + 1, 79, 172, 116, 0, 0}, {35, 63, 39, 238, 174, 132, R_ + 137, 0}}},  // 0.5.8: Ditto and a rare Porygon at the Cave
+     {{R_ + 4, R_ + 140, R_ + 138, 209, 39, 0, 0, 0}, {43, 25, R_ + 1, 79, 172, 0, 0, 0}, {35, 63, 238, 174, 132, 0, 0, 0}}},  // 0.5.9: Nidoran♂, Aerodactyl, Horsea, Porygon are Shadow Pokemon now; Jigglypuff to the Rock
     {"LeafGreen",
-     {{345, 336, 352, 234, 241, 29, 0, 0}, {R_ + 357, 223, 339, 129, R_ + 7, 0, 0, 0},  // 0.5.8: Nidoran♀ at the Rock, Magikarp at the Oasis
-      {358, 235, 173, 201, 66, 312, 0, 0}}},
+     {{352, 234, 241, 29, 0, 0, 0, 0}, {R_ + 357, 223, 339, 129, R_ + 7, 0, 0, 0},  // 0.5.9: Lileep, Seviper are Shadow Pokemon now; Unown is found around Orre
+      {358, 235, 173, 66, 312, 0, 0, 0}}},
 };
 /* story steps (speedrun.cpp kSplits): 9 the Snagem boss, 10 the Key Lair admin, 13 Greevil (the end) */
 struct RumorDef {
@@ -2952,6 +2955,14 @@ void ActTick(int tick, bool quiet) {
         ok = PortXD_DevGameAction(("travel " + std::to_string(floor) + " " + std::to_string(to->flag)).c_str());
         msg = ok ? "On the way." : "The game couldn't take it now.";
       }
+    } else if (cmd == "hard 1" || cmd == "hard 0") {
+      const bool on = cmd == "hard 1";
+      if (floordata == nullptr || GSfloorGetCurrent() == 0) msg = "Load your save first.";
+      else if (on && !PortXD_OrreHardOpen()) msg = PortXD_OrreHard() != 0 ? "Hard can't be chosen again on this save." : "Hard is chosen on a new save, before its first battle.";
+      else {
+        ok = PortXD_OrreHardSet(on ? 1 : 0) != 0;
+        msg = on ? "Challenge mode on: save in the game to keep it." : "Back to Original, for good: save in the game to keep it.";
+      }
     } else if (cmd == "purify") {
       const bool safe = floordata != nullptr && GSfloorGetCurrent() != 0 && fightIsFight() == 0 && !GSfloorIsFloorPushed() && quiet &&
                         windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
@@ -2970,7 +2981,9 @@ void ActTick(int tick, bool quiet) {
   std::string t = "window.XDTravel&&XDTravel({\"places\":[";
   for (size_t i = 0; i < sTravel.size(); i++)
     t += (i ? "," : "") + std::string("{\"floor\":") + std::to_string(sTravel[i].floor) + ",\"ok\":" + (TravelUnlocked(sTravel[i]) ? "1" : "0") + "}";
-  t += "],\"gateon\":" + std::string(GateonVisited() ? "1" : "0") + ",\"why\":" + JsonString(TravelWhy(quiet)) + ",\"here\":" + std::to_string(floordata != nullptr ? GSfloorGetCurrent() : 0) +
+  t += "],\"hard\":" + std::to_string(floordata != nullptr && GSfloorGetCurrent() != 0 ? PortXD_OrreHard() : -1) + ",\"hardok\":" +
+       std::to_string(floordata != nullptr && GSfloorGetCurrent() != 0 ? PortXD_OrreHardOpen() : 0);
+  t += ",\"gateon\":" + std::string(GateonVisited() ? "1" : "0") + ",\"why\":" + JsonString(TravelWhy(quiet)) + ",\"here\":" + std::to_string(floordata != nullptr ? GSfloorGetCurrent() : 0) +
        ",\"res\":" + (result.empty() ? "null" : result) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "travel.js", t)) last = t;

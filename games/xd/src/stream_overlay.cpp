@@ -2578,7 +2578,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim";
+    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim" || v == "shadow";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -2780,6 +2780,11 @@ void KitTick(int tick, bool quiet) {
       if (std::strcmp(a, "stop") == 0) sSurvey.on = false, ok = true, msg = "Survey stopped.";
       else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "survey_notes.txt", ec), ok = true, msg = "Earlier survey runs forgotten.";
       else SurveyStart(), ok = sSurvey.on, msg = ok ? "Survey started: " + std::to_string(sSurvey.rooms.size()) + " rooms, about " + std::to_string(sSurvey.rooms.size() * 3 / 60 + 1) + " min. Don't touch the controls; it comes back here at the end." : "No rooms found for the survey.";
+    } else if (v == "shadow") {
+      /* 0.5.9: one of the game's Shadow Pokemon into the party, at a level ("shadow <Shadow row> <level>") */
+      const long id = std::strtol(a, nullptr, 10), lv = std::clamp(std::strtol(b, nullptr, 10), 1L, 100L);
+      if (id < 1 || static_cast<uint32_t>(id) >= darkPokemonList_number) msg = "No such Shadow Pokémon.";
+      else send("giveshadow " + std::to_string(id) + " " + std::to_string(lv)), msg = ok ? "Sent: the Shadow Pokémon joins your party (it needs a free party slot)." : msg;
     } else if (v == "fieldadd" || v == "fieldanim") {
       /* 0.5.9, overworld research: "fieldadd <row> <scale x10>" one more Pokemon beside the shown ones (up to three, the
          game's memory logged before and after each); "fieldanim <n>" plays animation n on them all */
@@ -2897,7 +2902,13 @@ void KitTick(int tick, bool quiet) {
       if (name.empty()) continue;
       list += std::string(n++ ? "," : "") + "[" + std::to_string(i) + "," + JsonString(name) + "]";
     }
-    if (n > 50) itemsWritten = WriteWhole(sFolder / "kit_items.js", "window.XDKitItems&&XDKitItems({\"items\":[" + list + "]});\n");
+    /* and the game's Shadow Pokemon (the test kit's ADD ▸ SHADOW): [Shadow row, species row, snagged] */
+    std::string shadows;
+    for (uint32_t i = 1; i < darkPokemonList_number && i < 512; i++)
+      if (darkPokemonList[i] != 0)
+        shadows += std::string(shadows.empty() ? "" : ",") + "[" + std::to_string(i) + "," + std::to_string(darkPokemonList[i]) + "," +
+                   (darkPokemonBiosGetSnatchSuccessFlag(static_cast<u16>(i)) ? "1" : "0") + "]";
+    if (n > 50) itemsWritten = WriteWhole(sFolder / "kit_items.js", "window.XDKitItems&&XDKitItems({\"items\":[" + list + "],\"shadows\":[" + shadows + "]});\n");
   }
   const bool devNext = engine::settings::Global().Bool("system.dev_menu").Get();
   std::string t = "window.XDKit&&XDKit({\"on\":" + std::string(dev ? "1" : "0") + ",\"next\":" + (devNext ? "1" : "0");

@@ -29,6 +29,7 @@ uint32_t peopleGetHumanID(int32_t groupID, int32_t peopleID);
 void* peopleSearchID(void* id);
 void peopleBiosGetRot(void* work, FmVec* out);
 int32_t GSfloorGetCurrent(void);
+extern void* floordata;
 bool PortXD_HeapModelStats(int heap, int32_t* total, int32_t* largest, int32_t* freeBlocks, int32_t* usedBlocks);
 }
 
@@ -137,8 +138,11 @@ extern "C" const char* PortXD_FieldMonAnim(int n) {
 
 /* each frame: a new room took the room's memory with it, so the models are only forgotten, never freed */
 extern "C" void PortXD_FieldMonFrame(void) {
-  if (GSfloorGetCurrent() == sFloor) return;
+  /* nothing shown: nothing to forget. This also runs from the first frame, before the rooms are loaded, when asking for the
+     room reads memory that isn't there yet (build 16 crashed at start) */
   bool any = false;
-  for (int i = 0; i < kSlots; i++) any |= sSeq[i] != nullptr, Forget(i, false);
-  if (any) std::fprintf(stderr, "[field mon] the room changed: forgotten\n");
+  for (int i = 0; i < kSlots; i++) any |= sSeq[i] != nullptr;
+  if (!any || floordata == nullptr || GSfloorGetCurrent() == sFloor) return;
+  for (int i = 0; i < kSlots; i++) Forget(i, false);
+  std::fprintf(stderr, "[field mon] the room changed: forgotten\n");
 }

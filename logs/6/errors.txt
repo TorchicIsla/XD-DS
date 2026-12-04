@@ -1,0 +1,6 @@
+FAILED: [code=1] games/xd/CMakeFiles/xd.dir/src/stream_overlay.cpp.o 
+/home/runner/work/ORRe/ORRe/games/xd/src/stream_overlay.cpp:152:17: error: redeclaration of 'esabadata' with a different type: 'EsaData *' vs 'void *'
+/home/runner/work/ORRe/ORRe/games/xd/src/stream_overlay.cpp:153:20: error: redeclaration of 'esabaappdata' with a different type: 'EsaAppData *' vs 'void *'
+/home/runner/work/ORRe/ORRe/games/xd/src/stream_overlay.cpp:2905:82: error: member reference base type 'void' is not a structure or union
+/home/runner/work/ORRe/ORRe/games/xd/src/stream_overlay.cpp:2905:133: error: member reference base type 'void' is not a structure or union
+/home/runner/work/ORRe/ORRe/games/xd/src/stream_overlay.cpp:2908:33: error: subscript of pointer to incomplete type 'void'

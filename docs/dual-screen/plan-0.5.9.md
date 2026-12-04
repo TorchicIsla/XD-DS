@@ -163,3 +163,17 @@ Keep them out of the legendary-home and Unown rooms.
 - Point 6 is Challenge mode (above). The "Add" note on the user's third card is still blank.
 - From the Discord list, not picked: battle fast-forward, a Miror B. tracker, Shadow Pokémon moved earlier from
   Citadark, the game's own GBA trade with our save.
+
+## Planned, waiting for the user's go (Dec 3)
+- **Unown like the legendaries** (after the user's Unown test with the scroll fix): an Unown's cry before its battle
+  (the same 1.4 s pause), and its room's battle field when the room has a story battle (the same lookup as the
+  legendaries, by the room's place name). Rooms with no battle keep the Cave Poké Spot field.
+- **Unown on walls:** place some Unown against a wall, facing out from it, instead of standing on the floor. Needs a
+  height and a facing per spot (picked with the test kit, as the legendary homes were); talking reach stays the
+  distance on the ground. The room maps already know where the walls are.
+- **Difficulty on the game's NEW GAME setup screen:** a row "Difficulty: Original / Hard" right after "Play the
+  original game", with the companion's rules (Hard only on a new save, can go back to Original, never back to
+  Hard). Mockup first.
+- **Battle page bars:** the red bars the full width of each button, titles centered (mockup sent, waiting for OK).
+- **Companion BAG / RUN in Unown battles:** match what the game's menu holds (GIVE IN, no BAG) once a log shows the
+  menu's values.

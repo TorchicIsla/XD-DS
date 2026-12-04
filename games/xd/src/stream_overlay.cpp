@@ -136,6 +136,7 @@ extern unsigned char xdExpLevelLimit;
 u16* GSmsgGetGSchar(u32 msg);
 const char* PortXD_DiscPath(void);
 void* itemDataBiosGetPtr(u16 id);
+u32 itemDataBiosGetWazaMachineNo(void* item); // 0-based machine number, 0xFF: not a TM
 u32 itemDataBiosGetName(void* item);
 uintptr_t heroGetStatus(void* hero, u32 selector, u16 index);
 uint8_t pokemonCheckValid(void* pokemon);
@@ -1533,6 +1534,10 @@ const ItemFound* FindItem(const char* english) {
       named++;
       const std::string k = ItemKey(name);
       if (!k.empty() && !sItemsByKey.count(k)) sItemsByKey[k] = ItemFound{i, name};
+      /* a TM by its machine number too: the game's TM names aren't "TM07" text (build 17: every TM reward was not found),
+         and with TM move names on they are the move's name */
+      const u32 machine = itemDataBiosGetWazaMachineNo(p);
+      if (machine < 100) sItemsByKey["TM" + std::to_string(machine + 1)] = ItemFound{i, name};
     }
     sItemsRead = named > 50; // the game's text not loaded yet: try again later
     if (!sItemsRead) sItemsByKey.clear();

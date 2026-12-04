@@ -664,7 +664,15 @@ extern "C" uint16_t __wrap_fightFloor_GetFightFloorDataId(void* floor) {
    runnable menu's own button does; fightMenu.cpp). Only in our Unown and legendary battles. */
 extern "C" uintptr_t __real_fightFloorGetStatus(void* floor, int dataId, int status, int arg);
 extern "C" uintptr_t __wrap_fightFloorGetStatus(void* floor, int dataId, int status, int arg) {
-  if (S.inBattle && (status & 0xFFFF) == 0x21) return 1;
+  /* build 17 still showed FIGHT, GIVE IN, POKEMON: the Items slot is its own question, 0x20 ("items allowed"), which the
+     Poke Spot setup answers no. Answered as the story battles' menu answers it (online_battle.cpp PortXD_MenuStatus:
+     0x22 run and 0x20 items both yes), and 0x21 as before. */
+  const int st = status & 0xFFFF;
+  if (S.inBattle && (st == 0x20 || st == 0x21 || st == 0x22)) {
+    static int told = 0;
+    if (told++ < 6) std::fprintf(stderr, "[%s] battle menu asked 0x%X: yes\n", S.battleSpot == kLegend ? "legend" : "unown", st);
+    return 1;
+  }
   return __real_fightFloorGetStatus(floor, dataId, status, arg);
 }
 extern "C" void* __real_fightOutPokemonCreateFightAction(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t buff);

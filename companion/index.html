@@ -1751,9 +1751,13 @@ function rwItem(id,on){const r=rwOf(id);if(!r)return '';if(!r[3]&&!r[5])return `
   return `<div class="rw2${on?' wide':''}"><span class="it">🎁 A JOHTO STARTER · Lv${r[6]}</span>${on?`<div class="j3">${JOHTO.map(([n,k])=>`<button data-claim="storyend${k}">${esc(natName(n))}</button>`).join('')}</div><span class="jn">The other two head to the Poké Spots.</span>`:''}</div>`}
  const what=r[5]?(r[7]?'★ Shiny ':'')+natName(r[5])+' Lv'+r[6]:itemName(r[1])+(r[2]>1?' ×'+r[2]:'');
  return `<div class="rw2"><span class="it${r[7]?' shy':''}">🎁 ${esc(what)}</span>${r[4]?'<span class="ok">✓ CLAIMED</span>':on?`<button data-claim="${id}">CLAIM</button>`:''}</div>`}
-let CLAIMN=0,CLAIMT=0;
+let CLAIMN=0,CLAIMT=0,CLAIMQ=[],CLAIMID='';
+/* one claim at a time: the game reads a single request file, so a second CLAIM tapped while the first waits used to replace it
+   (and the first never came). Later ones wait here and go once the game has answered. */
+function claimSend(){if(CLAIMN||!CLAIMQ.length)return;CLAIMID=CLAIMQ.shift();CLAIMN=Date.now();try{window.XDNative&&XDNative.claim&&XDNative.claim(CLAIMID+','+CLAIMN)}catch(_){}
+ const n=CLAIMN;setTimeout(()=>{if(CLAIMN===n)toast2('The game hasn’t answered yet. Stand still in the field with no menu open, and it will come.',6000)},20000)}
 function toast2(msg,ms){const st=$('stage');let el=st.querySelector('.toast2');if(!el){el=document.createElement('div');el.className='toast2 tx';st.appendChild(el)}el.textContent=msg;clearTimeout(CLAIMT);CLAIMT=setTimeout(()=>el.remove(),ms||4500)}
-function claimCheck(){if(!CLAIMN||!REW)return;const c=REW.claim;if(c&&c.n===CLAIMN){CLAIMN=0;toast2(c.msg,5000);if(PAGES[cur]==='p7')achv()}else if(REW.wait)toast2(REW.wait,4000)}
+function claimCheck(){if(!CLAIMN||!REW)return;const c=REW.claim;if(c&&c.n===CLAIMN){CLAIMN=0;toast2(c.msg+(CLAIMQ.length?` (${CLAIMQ.length} more on the way)`:''),5000);if(PAGES[cur]==='p7')achv();setTimeout(claimSend,1500)}else if(REW.wait)toast2(REW.wait,4000)}
 /* a copy of the achievements (with trades and places visited) in the companion folder: back if this browser's storage is cleared */
 function keepAch(){try{window.XDNative&&XDNative.keep&&XDNative.keep(KEEPN,JSON.stringify({a:AGOT,t:+(localStorage.getItem(K('xdtrades'))||0),v:VISITED}))}catch(e){}}
 let KEPT=false;window.XDKeep=(n,o)=>{if(n!==KEEPN||!o||KEPT)return;KEPT=true;let add=0;
@@ -1761,7 +1765,7 @@ let KEPT=false;window.XDKeep=(n,o)=>{if(n!==KEEPN||!o||KEPT)return;KEPT=true;let
  try{if(add)localStorage.setItem(K('xdach'),JSON.stringify(AGOT));if(o.t>+(localStorage.getItem(K('xdtrades'))||0))localStorage.setItem(K('xdtrades'),String(o.t|0))}catch(e){}
  for(const v of (o.v||[]))if(typeof v==='string'&&!VISITED.some(x=>norm(x)===norm(v)))VISITED.push(v);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}
  if(add)AFIRST=false;keepAch();if(PAGES[cur]==='p7')achv()};
-$('p7').addEventListener('click',e=>{const cl=e.target.closest('[data-claim]');if(cl){CLAIMN=Date.now();try{window.XDNative&&XDNative.claim&&XDNative.claim(cl.dataset.claim+','+CLAIMN)}catch(_){}toast2('Sending it to your game…',4000);const n=CLAIMN;setTimeout(()=>{if(CLAIMN===n)toast2('The game hasn’t answered yet. Stand still in the field with no menu open, and it will come.',6000)},20000);return}const b=e.target.closest('[data-ac]');if(b){ACAT=SUB.ac=b.dataset.ac;subSave();achv()}});
+$('p7').addEventListener('click',e=>{const cl=e.target.closest('[data-claim]');if(cl){const id=cl.dataset.claim;if(id!==CLAIMID||!CLAIMN){if(!CLAIMQ.includes(id)&&!(CLAIMN&&id===CLAIMID))CLAIMQ.push(id)}toast2(CLAIMN?`Queued: it goes once the one before it arrives`:'Sending it to your game…',4000);claimSend();return}const b=e.target.closest('[data-ac]');if(b){ACAT=SUB.ac=b.dataset.ac;subSave();achv()}});
 setInterval(acheck,5000);
 $('bk9').onclick=()=>closeDex();
 function closeDex(){$('dexs').classList.remove('on');document.body.classList.remove('sum');$('title').textContent=TITLES[cur];$('hb').classList.toggle('on',cur!==0)}

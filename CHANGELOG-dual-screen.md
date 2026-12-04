@@ -23,6 +23,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 ### Fixed
 - **The game closed while the companion made a Pokémon picture** (during the intro, opening a summary, or just after loading a save): the game's main drawing list is twice as large (320 KB more memory), pictures wait until a save is playing, and they leave room for the busiest of the game's last frames.
 - **Rewards: the Johto starter buttons covered the "Hero of Orre" text**: the choice now sits on its own row.
+- **Rewards claimed one after another got lost:** a second CLAIM tapped while the first was waiting replaced it, so only the last one came. Claims now queue and arrive one by one.
 - **Some achievement rewards never arrived** (Collector, Big Collection, Pokémon Professor and the other Pokédex ones): their requests were turned away before reaching the game. The companion also says so now if the game hasn't answered a claim after 20 seconds.
 - **Exported reports arrived empty or cut off** (0 bytes or 8 KB): the launcher now hands a .zip over only once it is completely written.
 

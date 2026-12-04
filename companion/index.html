@@ -610,7 +610,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .bside{box-shadow:0 0 0 3px #3a3e4b,0 0 0 5px #8e94a6,0 6px 16px rgba(0,0,0,.6)!important}
 .bside.foe{box-shadow:0 0 0 3px #2a1850,0 0 0 5px #9b6cf0,0 0 18px rgba(122,44,214,.45)!important}
 .bc{box-shadow:0 0 0 3px #3a3e4b,0 0 0 5px #8e94a6,0 6px 14px rgba(0,0,0,.55)!important}
-.bc .lab{clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+.bc .lab{align-self:stretch;width:100%;box-sizing:border-box;justify-content:center;text-align:center;padding:0 30px} /* 0.5.9: the bar the whole width (the Thor's WebView left it as wide as the word), the title in the middle */
 .tipbar{background:linear-gradient(180deg,#1b1e28,#101219)!important;box-shadow:0 0 0 3px #3a3e4b,0 0 0 5px #8e94a6!important}
 .tipbar b{clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);padding-right:20px!important;border-radius:0!important}
 .sheet{box-shadow:0 0 0 3px #3a3e4b,0 0 0 5px #ff6a5c,0 0 30px rgba(255,60,50,.35),0 20px 50px rgba(0,0,0,.7)!important}
@@ -1399,6 +1399,8 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kb">${[5,7,10,13,16,20].map(t=>B(`data-kv="lsize ${t}"`,'×'+t/10,'',(KIT.lsize||10)===t)).join('')}</div>
  <div class="kh">PLACE A LEGENDARY HERE · see it in a spot</div><div class="kd" style="margin-bottom:8px">Face where it should stand and tap one: it appears in front of you (no battle), at the size below. The last place of each is kept for the report.</div>
  <div class="kb">${KLEGS.map(l=>B(`data-kv="lplace ${l[0]}"`,l[1])).join('')}${B('data-kv="lplace off"','Take it away')}</div>
+ <div class="kd" style="margin:8px 0 4px">Move or turn the legendary in front of you, a step or 15° a tap; its place is saved for the report:</div>
+ <div class="kb" style="margin-bottom:8px">${B('data-kv="lnudge up"','▲ Raise','1 step up')}${B('data-kv="lnudge down"','▼ Lower','1 step down')}${B('data-kv="lnudge in"','◀ Closer','toward you')}${B('data-kv="lnudge out"','▶ Farther','away from you')}${B('data-kv="lnudge left"','↺ Turn left','15°')}${B('data-kv="lnudge right"','↻ Turn right','15°')}</div>
  <div class="kb">${[5,7,10,13,16,20,25,30].map(t=>B(`data-kv="lsize ${t}"`,'×'+t/10,'',(KIT.lsize||10)===t)).join('')}</div>`:''}
  ${KITTAB==='unown'?`<div class="kh">FIELD POKéMON TEST · overworld Unown research</div><div class="kd" style="margin-bottom:8px">Puts a Pokémon's 3D model in this room, in front of you. Look at its size, lighting and animation, then take a photo or a report.</div>
  <div class="kb">${[['A',0],['B',1],['U',20],['!',26],['?',27]].map(u=>B(`data-kfm="unown ${u[1]}"`,'Unown '+u[0])).join('')}${B('data-kfm="picked"','The picked Pokémon','from the list above')}${B('data-kfm="fieldmon 0 10"','Remove')}</div>
@@ -1408,7 +1410,7 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kd" style="margin:8px 0 4px">${KITPLACE?'<b>PLACE HERE is on:</b> walk to a good hiding spot, face where it should stand, and tap its letter. It appears five steps in front of you, and it\'s kept for the report.':'Tap a letter to warp to it. To move one, turn on PLACE HERE.'}</div>
  <div class="kb">${B('data-kplace="1"',KITPLACE?'Place here: ON':'Place here: off','tap letters to place')}${B('data-kv="uplace clear"','Undo all places','back to the first spots')}</div>
  <div class="kd" style="margin:8px 0 4px">Move the last Unown you placed. For a wall: face the wall, place it, then raise it and push it into the wall until it looks hung.</div>
- <div class="kb">${B('data-kv="unudge up"','▲ Raise','1 step up')}${B('data-kv="unudge down"','▼ Lower','1 step down')}${B('data-kv="unudge in"','◀ Closer','toward you')}${B('data-kv="unudge out"','▶ Farther','toward the wall')}</div>
+ <div class="kb" style="margin-bottom:8px">${B('data-kv="unudge up"','▲ Raise','1 step up')}${B('data-kv="unudge down"','▼ Lower','1 step down')}${B('data-kv="unudge in"','◀ Closer','toward you')}${B('data-kv="unudge out"','▶ Farther','toward the wall')}${B('data-kv="unudge left"','↺ Turn left','15°')}${B('data-kv="unudge right"','↻ Turn right','15°')}</div>
  <div class="kd" style="margin:8px 0 4px">Size: which looks right next to Michael? It changes the Unown in front of you at once (back to ×1.5 when the game closes); tell me the one you like.</div>
  <div class="kb">${[10,15,20,25,30,40].map(t=>B(`data-kv="usize ${t}"`,'×'+t/10,'',(KIT.usize||15)===t)).join('')}</div>`:''}
  ${KITTAB==='rooms'?`<div class="kh">ROOMS · every mapped room</div><div class="kd" style="margin-bottom:8px">Warp to any room the maps cover, to look for Unown and legendary spots.</div>

@@ -113,7 +113,8 @@ uint32_t pokemonBiosGetRnd(void*);
 void PortXD_UnownSetCaughtMask(uint32_t mask);
 int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter);
 int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float* z, float* face);
-int PortXD_UnownNudge(int i, float dy, float ahead, float* y);
+int PortXD_UnownNudge(int i, float dy, float ahead, float turn, float* y);
+int PortXD_LegendNudge(float dy, float ahead, float turn, int* row, int* room, float* x, float* y, float* z, float* face);
 void PortXD_UnownSetPlaced(int i, int room, float x, float y, float z, float face);
 int PortXD_UnownPlaced(int i, int* room, float* x, float* y, float* z, float* face);
 int PortXD_UnownIsCaught(int i);
@@ -2526,7 +2527,8 @@ void MapTick(int tick) {
 
 /* the test kit's PLACE HERE: unown_places.txt in the companion folder, one line per placed letter (index room x y z face),
    read once at the first tick and written after each change; SAVE A REPORT sends it */
-int sLastPlaced = -1;  // the test kit's last PLACE HERE letter (RAISE / LOWER move it)
+int sLastPlaced = -1;
+int sLastLegendNat = 0;  // the test kit's last PLACE A LEGENDARY HERE (its national number)  // the test kit's last PLACE HERE letter (RAISE / LOWER move it)
 void PlacesSave() {
   std::string t;
   int room = 0;
@@ -2657,6 +2659,7 @@ void KitTick(int tick, bool quiet) {
               if (std::sscanf(line.c_str(), "%d", &n) == 1) lines[n] = line;
             }
           }
+          sLastLegendNat = nat;
           char b[160];
           std::snprintf(b, sizeof b, "%d 0x%X %.2f %.2f %.2f %.4f x%.1f", nat, static_cast<unsigned>(room), x, y, z, f, PortXD_LegendScaleTenths() / 10.0);
           lines[nat] = b;
@@ -2678,19 +2681,49 @@ void KitTick(int tick, bool quiet) {
         msg = ok ? std::to_string(n) + " × " + name + " went to your Bag." : left > 0 ? "Your Bag has no room for " + name + "." : "The game could not give " + name + ".";
         std::fprintf(stderr, "[companion] test kit: item %ld (%s) x%ld: %s\n", id, name.c_str(), n, ok ? "given" : "not given");
       }
+    } else if (v == "lnudge") {
+      /* 0.5.9: the legendary shown with PLACE A LEGENDARY HERE: up, down, closer, farther, or turned 15 degrees */
+      const std::string d = a;
+      const float dy = d == "up" ? 1.f : d == "down" ? -1.f : 0.f, ahead = d == "out" ? 1.f : d == "in" ? -1.f : 0.f,
+                  turn = d == "left" ? 0.2617994f : d == "right" ? -0.2617994f : 0.f;
+      int row = 0, room = 0;
+      float x = 0, y = 0, z = 0, f = 0;
+      if (sLastLegendNat == 0 || !PortXD_LegendNudge(dy, ahead, turn, &row, &room, &x, &y, &z, &f)) msg = "Place a legendary here first, then move it.";
+      else {
+        std::map<int, std::string> lines;
+        {
+          std::ifstream in(sFolder / "legend_places.txt");
+          std::string line;
+          while (in && std::getline(in, line)) {
+            int n = 0;
+            if (std::sscanf(line.c_str(), "%d", &n) == 1) lines[n] = line;
+          }
+        }
+        char b[160];
+        std::snprintf(b, sizeof b, "%d 0x%X %.2f %.2f %.2f %.4f x%.1f", sLastLegendNat, static_cast<unsigned>(room), x, y, z, f, PortXD_LegendScaleTenths() / 10.0);
+        lines[sLastLegendNat] = b;
+        std::string t;
+        for (const auto& kv : lines) t += kv.second + "\n";
+        WriteWhole(sFolder / "legend_places.txt", t);
+        char h[48];
+        std::snprintf(h, sizeof h, "height %.1f, facing %d°", y, static_cast<int>(std::lround(f * 57.29578f + 360.f)) % 360);
+        ok = true, msg = std::string(turn != 0 ? "Turned " : "Moved ") + (dy > 0 ? "up" : dy < 0 ? "down" : ahead > 0 ? "away from you" : ahead < 0 ? "toward you" : turn > 0 ? "left" : "right") +
+                         " (" + h + "). Saved for the report.";
+      }
     } else if (v == "unudge") {
       /* 0.5.9: the last placed Unown up, down, closer or farther (Unown on walls) */
       float y = 0;
       const std::string d = a;
-      const float dy = d == "up" ? 1.f : d == "down" ? -1.f : 0.f, ahead = d == "out" ? 1.f : d == "in" ? -1.f : 0.f;
+      const float dy = d == "up" ? 1.f : d == "down" ? -1.f : 0.f, ahead = d == "out" ? 1.f : d == "in" ? -1.f : 0.f,
+                  turn = d == "left" ? 0.2617994f : d == "right" ? -0.2617994f : 0.f;  // 15 degrees a tap
       if (sLastPlaced < 0) msg = "Place an Unown first (PLACE HERE), then move it.";
-      else if (!PortXD_UnownNudge(sLastPlaced, dy, ahead, &y)) msg = "That Unown has no place of its own yet.";
+      else if (!PortXD_UnownNudge(sLastPlaced, dy, ahead, turn, &y)) msg = "That Unown has no place of its own yet.";
       else {
         PlacesSave();
         char h[32];
         std::snprintf(h, sizeof h, "%.1f", y);
         ok = true, msg = std::string("Unown ") + static_cast<char>("OHIGWAECPYXQVMBFNDLKSRTUJZ"[sLastPlaced]) + " moved " +
-                         (dy > 0 ? "up" : dy < 0 ? "down" : ahead > 0 ? "away from you" : "toward you") + " (height " + h + "). Saved for the report.";
+                         (turn != 0 ? "turned " : "moved ") + (dy > 0 ? "up" : dy < 0 ? "down" : ahead > 0 ? "away from you" : ahead < 0 ? "toward you" : turn > 0 ? "left" : "right") + " (height " + h + "). Saved for the report.";
       }
     } else if (v == "uplace") {
       if (std::strcmp(a, "clear") == 0) {

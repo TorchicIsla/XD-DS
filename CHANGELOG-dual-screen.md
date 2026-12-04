@@ -18,8 +18,9 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Straight into the game:** the launcher no longer shows at start once everything is set up; the game starts by itself. Touch the screen or hold a button while the app opens to stay in the launcher, or turn on ⚙ DATA ▸ Open the launcher next start. First-time setup, a disc problem or an update still open the launcher.
 - **Legendary cries:** walk up to a legendary and press A: it cries first, then the battle starts.
 - **Legendaries fight on their own ground:** each legendary's battle uses the battle field of a story battle in its place (Groudon at Kaminko's, Ho-Oh in Agate, Raikou at Outskirt Stand and so on); Regice and Suicune now use the Cave and Oasis Poké Spot fields instead of the Rock's. Test kit: Export battle fields lists them all.
+- **Battle page:** the FIGHT, POKéMON, BAG, SNAG and RUN bars go the whole width of their buttons, with the titles in the middle (on the Thor they stopped just after the word).
 - **Lists keep their place:** a scrolled list (Dex, Rewards, settings and the rest) no longer jumps back to the top when the game updates the page.
-- **Test kit in tabs** (STORY, ADD, LEGENDARIES, UNOWN, ROOMS, DATA), with an item adder (any item, ×1 to ×99, into the Bag), a reset for every achievement on this device, and RAISE / LOWER / CLOSER / FARTHER for the last Unown placed, so Unown can hang on walls.
+- **Test kit in tabs** (STORY, ADD, LEGENDARIES, UNOWN, ROOMS, DATA), with an item adder (any item, ×1 to ×99, into the Bag), a reset for every achievement on this device, and RAISE / LOWER / CLOSER / FARTHER / TURN for the last Unown placed (so Unown can hang on walls) and for the legendary placed in front of you.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed
 - **The game closed while the companion made a Pokémon picture** (during the intro, opening a summary, or just after loading a save): the game's main drawing list is twice as large (320 KB more memory), pictures wait until a save is playing, and they leave room for the busiest of the game's last frames.

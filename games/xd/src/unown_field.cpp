@@ -311,7 +311,7 @@ bool sMove = false;
 int32_t MoveThread() {
   if (S.startGen != S.gen) return 1;
   void* m = S.seq != nullptr ? Sequence_GetGSmodel(S.seq) : nullptr;
-  if (m != nullptr) GSmodelSetPosition(m, &S.at);
+  if (m != nullptr) GSmodelSetPosition(m, &S.at), GSmodelSetRotation(m, &S.face);
   S.loading = false;
   return 1;
 }
@@ -597,6 +597,19 @@ extern "C" int PortXD_LegendPreviewHere(int row, int* room, float* x, float* y, 
   return 1;
 }
 
+/* the test kit (0.5.9): the legendary shown with PLACE A LEGENDARY HERE up, down, closer, farther or turned, like the Unown */
+extern "C" int PortXD_LegendNudge(float dy, float ahead, float turn, int* row, int* room, float* x, float* y, float* z, float* face) {
+  if (sPreview.row == 0) return 0;
+  sPreview.y += dy;
+  sPreview.x -= ahead * std::sin(sPreview.face);
+  sPreview.z -= ahead * std::cos(sPreview.face);
+  sPreview.face = std::remainder(sPreview.face + turn, 6.28318531f);
+  if (S.spot == kLegend && S.seq != nullptr) S.at = UfVec{sPreview.x, sPreview.y, sPreview.z}, S.face = UfVec{0.f, sPreview.face, 0.f}, sMove = true;
+  *row = sPreview.row, *room = sPreview.room, *x = sPreview.x, *y = sPreview.y, *z = sPreview.z, *face = sPreview.face;
+  std::fprintf(stderr, "[legend] preview moved to %.1f %.1f %.1f facing %.3f\n", sPreview.x, sPreview.y, sPreview.z, sPreview.face);
+  return 1;
+}
+
 extern "C" void PortXD_LegendSetScale(int tenths) {
   sLegendScale = std::clamp(tenths, 3, 40) / 10.f;
   sRescale = true;
@@ -663,13 +676,14 @@ extern "C" int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float
 }
 /* the test kit (0.5.9, Unown on walls): move placed letter i up (dy) and away from where the player faced when placing it
    (ahead; the letter faces back at the player, so away is the other way from its facing). Shown in this room: it moves at once. */
-extern "C" int PortXD_UnownNudge(int i, float dy, float ahead, float* y) {
+extern "C" int PortXD_UnownNudge(int i, float dy, float ahead, float turn, float* y) {
   if (i < 0 || i >= kSpotCount || !sPlaced[i].set) return 0;
   Placed& p = sPlaced[i];
   p.at.y += dy;
   p.at.x -= ahead * std::sin(p.face.y);
   p.at.z -= ahead * std::cos(p.face.y);
-  if (S.spot == i && S.seq != nullptr) S.at = p.at, sMove = true;
+  p.face.y = std::remainder(p.face.y + turn, 6.28318531f);
+  if (S.spot == i && S.seq != nullptr) S.at = p.at, S.face = p.face, sMove = true;
   *y = p.at.y;
   std::fprintf(stderr, "[unown] %c moved to %.1f %.1f %.1f\n", kSpots[i].letter, p.at.x, p.at.y, p.at.z);
   return 1;

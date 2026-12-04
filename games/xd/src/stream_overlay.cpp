@@ -149,8 +149,6 @@ int PortXD_GameProgress(int* v, int n);
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 void* PortXD_SpotList(int spot, uint32_t* count);
 extern u32* esabadata_number;    // the three Poke Spots' state (esaba.cpp): snacks, steps, visitor
-extern EsaData* esabadata;
-extern EsaAppData* esabaappdata;
 int PortXD_SpotGuestRows(void);
 f32 pokemonGetDp(void* pokemon);
 uint16_t pokemonBiosGetDarkpokemonDataId(void* pokemon);
@@ -2896,16 +2894,17 @@ bool GateonVisited() {
    one may come once flag4 reaches limitA and surely by limitB; a visitor eats a snack every "rate" steps (flag8 counts
    toward it) and leaves when they are gone. When a visitor first shows up is noted here (the game keeps no time). */
 void SpotsTick(int tick) {
-  if (tick % 60 != 17 || esabadata == nullptr || esabadata_number == nullptr || esabaappdata == nullptr || floordata == nullptr ||
-      GSfloorGetCurrent() == 0)
+  const EsaData* spots = static_cast<const EsaData*>(esabadata);  // relglobal.h has them as void*
+  const EsaAppData* app = static_cast<const EsaAppData*>(esabaappdata);
+  if (tick % 60 != 17 || spots == nullptr || esabadata_number == nullptr || app == nullptr || floordata == nullptr || GSfloorGetCurrent() == 0)
     return;
   static uint32_t seenId[3] = {0, 0, 0};
   static long long seenAt[3] = {0, 0, 0};
   const long long now = static_cast<long long>(std::time(nullptr));
-  std::string t = "window.XDSpots&&XDSpots({\"a\":" + std::to_string(esabaappdata->limitA) + ",\"b\":" + std::to_string(esabaappdata->limitB) + ",\"spots\":[";
+  std::string t = "window.XDSpots&&XDSpots({\"a\":" + std::to_string(app->limitA) + ",\"b\":" + std::to_string(app->limitB) + ",\"spots\":[";
   const u32 n = std::min<u32>(*esabadata_number, 3);
   for (u32 i = 0; i < n; i++) {
-    const EsaData& d = esabadata[i];
+    const EsaData& d = spots[i];
     const u32 id = GSflagGet(d.flagID), num = GSflagGet(d.flagNum);
     if (id != seenId[i]) seenId[i] = id, seenAt[i] = id != 0 ? now : 0;
     int lo = 0, hi = 0;

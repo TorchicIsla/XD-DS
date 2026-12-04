@@ -93,9 +93,14 @@ Placed from the real boss teams (test kit export, Dec 3): "free" = empty team pl
 | Gorigan, Citadark (940) | 0 | Shadow Exploud **in place of** his Ursaring | 45 |
 | Ardos (940) | 0 | his Kingdra **becomes** Shadow Kingdra | 46 |
 | Eldes (940) | 0 | Shadow Dragonite **in place of** his Ninjask | 50 |
-| Greevil (960) | 0 / Lugia fight 5 | Shadow Metagross: open (see below) | 51 |
+| Greevil, team fight (960) | 3 once the birds move | Shadow Metagross, Shadow Heracross, Shadow Mantine | 50 / 48 / 48 |
+| Greevil, Lugia fight (960) | 5 | Moltres, Articuno, Zapdos move here from his team (Lv 50 as now) | — |
 
-Greevil's last team is six of XD's own Shadow Pokémon; his Lugia fight has five free places.
+**Greevil: still two fights.** His team becomes Rhydon, Exeggutor, Tauros (his own) + Metagross, Heracross, Mantine
+(Fighting and Water/Flying fill gaps in the team); the birds join Lugia. Read which fight comes first before building.
+**Catch rates (all modes):** the three birds 45, Lugia 30 (both up from the legendary 3). Gen 3 odds with an Ultra Ball:
+birds about 33% at red HP and 70% asleep at 1 HP; Lugia about 22% and 47%. Heracross and Mantine leave the overworld
+rares (Relic Forest and Phenac City keep their regulars).
 The full boss data (teams, moves, items, AI ids) is in the Dec 3 report; it is the base for Hard's moves and items.
 Shadow moves grow with the story: Shadow Rush early; Shadow Break / Shadow Wave mid; Shadow End / Shadow Storm late.
 Check: XD already has a Shadow in the Dratini family (that's why the rare Dratini visitor was removed in 0.5.8), so

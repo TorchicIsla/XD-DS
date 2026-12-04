@@ -5,9 +5,9 @@
 <h1 align="center">XD: DS</h1>
 
 <p align="center"><b>Experience the Orre region like never before!</b><br>
-Release coming soon.</p>
+<b>The Orre region is growing. Are you ready?</b>
 
-XD: DS brings **Pokémon XD: Gale of Darkness** natively to Android, now with a fully integrated dual-screen companion, expanded gameplay, and new adventures inspired by a simple question: *"What if the developers had more time?"*
+<p align="center">XD:DS brings XD: Gale of Darkness natively on Android, now with a fully integrated dual-screen companion inspired by a simple question: "What if the developers had more time?"
 
 ## 🎮 Expanded Gameplay
 
@@ -59,5 +59,3 @@ XD: DS is built on the [Pokémon XD PC Port](https://github.com/imyourhuckleberr
 XD: DS is not affiliated with or endorsed by Nintendo, The Pokémon Company, Genius Sonority, Creatures or GAME FREAK. It contains no copyrighted game data. Pokémon is a trademark of Nintendo, Creatures Inc. and GAME FREAK inc.
 
 ---
-
-<p align="center"><i>The Orre region is growing. Are you ready?</i></p>

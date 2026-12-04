@@ -1536,7 +1536,21 @@ const ItemFound* FindItem(const char* english) {
     if (!sItemsRead) sItemsByKey.clear();
   }
   const auto it = sItemsByKey.find(ItemKey(english));
-  return it != sItemsByKey.end() ? &it->second : nullptr;
+  if (it != sItemsByKey.end()) return &it->second;
+  /* not found: say so once per name, with what the game's list holds, and read the list again a little later (it may have
+     been read while the game's text was still changing) */
+  static std::set<std::string> told;
+  static int rereads = 0;
+  if (told.insert(english).second) {
+    std::string some;
+    int n = 0;
+    for (const auto& [k, v] : sItemsByKey)
+      if (n++ < 12) some += (some.empty() ? "" : ", ") + v.name;
+    std::fprintf(stderr, "[companion] reward item \"%s\" (%s) not among the game's %zu item names (%s ...)\n", english, ItemKey(english).c_str(),
+                 sItemsByKey.size(), some.c_str());
+  }
+  if (sItemsRead && rereads < 5) sItemsRead = false, sItemsByKey.clear(), rereads++;
+  return nullptr;
 }
 
 /* which rewards this save has claimed: achievement ids, kept with the save */
@@ -1822,6 +1836,12 @@ void RewardsTick(int tick, bool quiet) {
             : left > 0 ? "Your Bag has no room for " + what + ". Make some room, then try again."
                        : "The game could not give " + item->name + ".";
       std::fprintf(stderr, "[companion] reward %s: %s x%d %s (%d left)\n", kClaims[k].ach, item->name.c_str(), kClaims[k].count, ok ? "given" : "not given", left);
+    }
+    if (done && !ok) std::fprintf(stderr, "[companion] reward %s: %s\n", id, msg.c_str());
+    if (!done) {
+      static std::string lastWait;
+      if (lastWait != id) lastWait = id, std::fprintf(stderr, "[companion] reward %s: waiting (in the field %s, no window %s, no menu %s)\n", id,
+                                                     quiet ? "yes" : "no", windowGetActiveID() == 0 ? "yes" : "no", PortMenu_Active() ? "no" : "yes");
     }
     if (done) {
       fs::remove(claimReq, ec);

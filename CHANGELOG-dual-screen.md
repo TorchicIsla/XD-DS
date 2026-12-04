@@ -9,6 +9,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **POKé SPOTS on MAP:** who is at the Rock, Oasis and Cave spots, their levels, snacks left, how many steps until they leave, when the next visitor may come, and when the last one arrived. The game counts steps, not time.
 - **Shiny settings (⚙ ENHANCED):** No shiny lock (Shadow Pokémon, gifts and Poké Spot visitors can be shiny) and Shiny odds 1 in 512. They add to the playthrough's own shiny options.
 - **Trading opens at Gateon Port:** the Gen 3 trade opens after your first visit to Gateon Port.
+- **Easier legendary snags:** Shadow Articuno, Zapdos and Moltres now have a catch rate of 45 and Shadow Lugia 30 (the game's own is 3 for all four): still the hardest catches, no longer a long run of failed throws.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed
 - **The game closed while the companion made a Pokémon picture** (during the intro, opening a summary, or just after loading a save): the game's main drawing list is twice as large (320 KB more memory), pictures wait until a save is playing, and they leave room for the busiest of the game's last frames.

@@ -10,6 +10,7 @@
    - Battle: the Poke Spot wild battle row (Cave), armed with the species, the level and a personality value that makes that
      letter (script_gifts.cpp).
    - Caught: the catch hook (script_events.cpp) tells us; the save extension "unown_field" keeps the 26 letters caught. */
+#include "xd_challenges.h"
 #include "xd_save_ext.h"
 
 #include <dolphin/pad.h>
@@ -21,6 +22,7 @@
 #include <chrono>
 #include <ctime>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -60,6 +62,8 @@ int PortXD_WildArmRnd(int32_t species, int32_t level, uint32_t rnd);
 uint32_t scriptEncount(uint16_t id, uint8_t fade, int32_t noFade);
 uint8_t fightFloorIsGcHeroWin(void* floor, uint32_t result);
 uint32_t fightGetFightResultId(void);
+void* fightEncountDataBiosGetPtr(uint16_t id);
+uint16_t fightEncountDataBiosGetFightFloorDataId(void* data);
 int PortXD_IsXG(void);
 uint8_t GSsndPlayNow(uint32_t id);
 uint32_t PortXD_CrySoundOf(uint32_t row);
@@ -303,6 +307,38 @@ int32_t ScaleThread() {
 }
 bool sRescale = false;
 
+/* each legendary fights on its own place's battle field (0.5.9): the field a story battle there uses, found by name (the
+   field's own, or its battle's opponents) the first time; the Poke Spot ones on their spot's field. The borrowed wild battle
+   row's field is swapped for that battle only (FightEncountData.fightFloorDataId, 2 bytes at offset 6), and the wild Pokemon
+   code, which picks the Poke Spot by the field (0x39-0x3B), is still told the Rock spot (__wrap below). */
+struct LegendField {
+  int nat;
+  int fixed;  // a Poke Spot's field, or 0: found by the keys
+  std::vector<std::string> keys;
+};
+const LegendField kLegendFields[] = {
+    {377, 0x39, {}}, {378, 0x3B, {}}, {245, 0x3A, {}},
+    {379, 0, {"Key Lair", "Lair"}}, {380, 0, {"Phenac"}}, {381, 0, {"Phenac"}}, {383, 0, {"Kaminko", "Chobin"}},
+    {382, 0, {"Gateon"}}, {384, 0, {"Realgam"}}, {250, 0, {"Agate", "Eagun"}}, {244, 0, {"Pyrite"}},
+    {243, 0, {"Outskirt", "Zigzagoon"}}, {150, 0, {"Cipher Lab"}}, {386, 0, {"Citadark"}},
+};
+bool sFieldSwapped = false;
+int FieldOfLegend(int nat) {
+  static int found[sizeof kLegendFields / sizeof kLegendFields[0]];
+  static bool looked[sizeof kLegendFields / sizeof kLegendFields[0]] = {};
+  for (size_t i = 0; i < sizeof kLegendFields / sizeof kLegendFields[0]; i++) {
+    if (kLegendFields[i].nat != nat) continue;
+    if (kLegendFields[i].fixed != 0) return kLegendFields[i].fixed;
+    if (!looked[i]) looked[i] = true, found[i] = xd::challenges::FieldFor(kLegendFields[i].keys);
+    return found[i];
+  }
+  return -1;
+}
+void SetRowField(uint32_t row, uint16_t field) {
+  uint8_t* e = static_cast<uint8_t*>(fightEncountDataBiosGetPtr(static_cast<uint16_t>(row)));
+  if (e != nullptr) std::memcpy(e + 6, &field, 2);
+}
+
 int32_t BattleThread() {
   if (S.startGen != S.gen || S.battleSpot < 0) return 1;
   const Spot sp = SpotAt(S.battleSpot);
@@ -313,9 +349,25 @@ int32_t BattleThread() {
   const bool armed = row != 0 && (legend ? PortXD_WildArm(sLegend.row, sp.level) : PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A'))) != 0;
   if (legend) std::fprintf(stderr, "[legend] battle with row %u (Lv %u): %s\n", static_cast<unsigned>(sLegend.row), sp.level, armed ? "started" : "no battle row");
   else std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
+  uint16_t ownField = 0;
+  int field = -1;
+  if (armed && legend && sLegend.home >= 0) {
+    void* e = fightEncountDataBiosGetPtr(static_cast<uint16_t>(row));
+    ownField = e != nullptr ? fightEncountDataBiosGetFightFloorDataId(e) : 0;
+    field = FieldOfLegend(kHomes[sLegend.home].nat);
+    if (field > 0 && ownField != 0 && field != ownField) {
+      SetRowField(row, static_cast<uint16_t>(field));
+      sFieldSwapped = e != nullptr && fightEncountDataBiosGetFightFloorDataId(e) == field;
+      if (!sFieldSwapped) SetRowField(row, ownField);
+    }
+    std::fprintf(stderr, "[legend] battle field %d (%s)%s\n", sFieldSwapped ? field : ownField,
+                 xd::challenges::FieldName(static_cast<unsigned>(sFieldSwapped ? field : ownField)).c_str(),
+                 sFieldSwapped ? ", its own place's" : field < 0 ? ": no field found for its place, the Rock Poke Spot's" : "");
+  }
   if (armed) {
     S.inBattle = true;
     scriptEncount(static_cast<uint16_t>(row), 1, 0);  // returns once the battle is over and the field is back
+    if (sFieldSwapped) SetRowField(row, ownField), sFieldSwapped = false;
     S.won = fightFloorIsGcHeroWin(nullptr, fightGetFightResultId()) == 1;
     S.inBattle = false;
     S.afterBattle = true;
@@ -555,6 +607,13 @@ extern "C" uint8_t __real_fightFloor_GetFightKindNigeruFlag(void* floor);
 extern "C" uint8_t __wrap_fightFloor_GetFightKindNigeruFlag(void* floor) {
   if (S.inBattle) return 1;
   return __real_fightFloor_GetFightKindNigeruFlag(floor);
+}
+/* a legendary on its own field: code outside the field's own file (the wild Pokemon's setup, which picks the Poke Spot by the
+   field) still hears the Rock Poke Spot's field, as before */
+extern "C" uint16_t __real_fightFloor_GetFightFloorDataId(void* floor);
+extern "C" uint16_t __wrap_fightFloor_GetFightFloorDataId(void* floor) {
+  if (sFieldSwapped) return 0x39;
+  return __real_fightFloor_GetFightFloorDataId(floor);
 }
 /* the menu's RUN itself asks through fightFloorGetStatus(…, 0x22): with only the flag above it showed RUN but did CALL */
 extern "C" uintptr_t __real_fightFloorGetStatus(void* floor, int dataId, int status, int arg);

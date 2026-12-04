@@ -8,6 +8,7 @@
 #include <port_disc.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -25,9 +26,12 @@ void* fightEncountDataBiosGetPtr(u16 id);
 u16 fightEncountDataBiosGetFightTrainerDataId(void* data, u8 index);
 u16 fightEncountDataBiosGetFightDeckGrpId(void* data, u8 index);
 u32 fightEncountDataBiosGetFightKind(void* data);
+u16 fightEncountDataBiosGetFightFloorDataId(void* data);
 u32 getDeckResourceID(u8 kind);
 u16* GSmsgGetGSchar(u32 key);
 extern u32* fight_encount_data_number;
+extern void* fight_floor_data;
+extern u32* fight_floor_data_number;
 void PortXD_ReadTrainerLevels(void);
 }
 
@@ -471,6 +475,65 @@ void LogLevelCaps() {
     std::fprintf(stderr, "[level cap] this playthrough's won battles are not known from its start: bosses that share a "
                          "story point count together (the highest level among them)\n");
   }
+}
+
+/* ---- battle fields (0.5.9): the stage each battle is fought on (fight_floor_data), for the legendaries' battles ---- */
+namespace {
+struct FloorRow {  // FightFloorData (fightData.h), 24 bytes
+  u8 tikei, unk1;
+  u16 floorDataId;
+  u32 name, syoukaiWzx, bgm, envSnd;
+  u16 side[2];
+};
+static_assert(sizeof(FloorRow) == 24, "FightFloorData is 24 bytes");
+unsigned FloorCount() { return fight_floor_data != nullptr && fight_floor_data_number != nullptr ? *fight_floor_data_number : 0; }
+std::string Lower(std::string t) {
+  for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return t;
+}
+std::string Opponents(unsigned battle) {
+  std::string who;
+  BattleTeams(battle, nullptr, &who);
+  return who;
+}
+}
+
+std::string FieldName(unsigned field) {
+  if (field == 0 || field >= FloorCount()) return {};
+  return Text(static_cast<const FloorRow*>(fight_floor_data)[field].name);
+}
+
+int FieldFor(const std::vector<std::string>& keys) {
+  if (fight_encount_data_number == nullptr || FloorCount() == 0) return -1;
+  for (const std::string& key : keys) {
+    const std::string k = Lower(key);
+    for (unsigned f = 1; f < FloorCount(); f++)
+      if (Lower(FieldName(f)).find(k) != std::string::npos) return static_cast<int>(f);
+    for (unsigned b = 1; b < *fight_encount_data_number; b++) {
+      void* d = fightEncountDataBiosGetPtr(static_cast<u16>(b));
+      if (d == nullptr) continue;
+      const unsigned f = fightEncountDataBiosGetFightFloorDataId(d);
+      if (f == 0 || f >= FloorCount()) continue;
+      if (Lower(Opponents(b)).find(k) != std::string::npos) return static_cast<int>(f);
+    }
+  }
+  return -1;
+}
+
+std::string FieldList() {
+  std::string out = "# battle fields: id, name, stage (floor data), terrain\n";
+  for (unsigned f = 1; f < FloorCount(); f++) {
+    const FloorRow& r = static_cast<const FloorRow*>(fight_floor_data)[f];
+    out += "field " + std::to_string(f) + " · " + FieldName(f) + " · stage " + std::to_string(r.floorDataId) + " · terrain " + std::to_string(r.tikei) + "\n";
+  }
+  out += "\n# battles: id, kind, field, opponents\n";
+  for (unsigned b = 1; fight_encount_data_number != nullptr && b < *fight_encount_data_number; b++) {
+    void* d = fightEncountDataBiosGetPtr(static_cast<u16>(b));
+    if (d == nullptr) continue;
+    const unsigned f = fightEncountDataBiosGetFightFloorDataId(d);
+    out += "battle " + std::to_string(b) + " · kind " + std::to_string(fightEncountDataBiosGetFightKind(d)) + " · field " + std::to_string(f) + " (" + FieldName(f) + ") · " + Opponents(b) + "\n";
+  }
+  return out;
 }
 
 }

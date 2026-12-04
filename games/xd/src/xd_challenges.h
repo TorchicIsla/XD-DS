@@ -53,6 +53,12 @@ struct BossTrainer {
 };
 std::vector<BossTrainer> BossTeams();
 
+/* battle fields (0.5.9): a field's name; the first field whose name, or one of whose battles' opponents, holds one of the
+   keys (in order; case ignored), -1 if none; and every field and battle as text (the test kit's Export battle fields) */
+std::string FieldName(unsigned field);
+int FieldFor(const std::vector<std::string>& keys);
+std::string FieldList();
+
 }
 
 #endif

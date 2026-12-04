@@ -2735,6 +2735,17 @@ void KitTick(int tick, bool quiet) {
         at = nl == std::string::npos ? out.size() : nl + 1;
       }
       ok = trainers > 0, msg = ok ? std::to_string(trainers) + " boss trainers written to the log: export a report and send it." : "The disc's trainer data could not be read.";
+    } else if (v == "fields") {
+      /* 0.5.9: every battle field and every battle's field, for the legendaries' own fields (field_list.txt and the log) */
+      const std::string out = xd::challenges::FieldList();
+      WriteWhole(sFolder / "field_list.txt", out);
+      int lines = 0;
+      for (size_t at = 0; at < out.size(); lines++) {
+        const size_t nl = out.find('\n', at);
+        std::fprintf(stderr, "[fields] %s\n", out.substr(at, nl == std::string::npos ? std::string::npos : nl - at).c_str());
+        at = nl == std::string::npos ? out.size() : nl + 1;
+      }
+      ok = lines > 3, msg = ok ? "Battle fields written to the log: export a report and send it." : "The disc's battle data could not be read.";
     } else if (v == "reset") {
       sGiftsGot = 0;
       sClaimed.clear();

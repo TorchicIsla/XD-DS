@@ -17,6 +17,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Easier legendary snags:** Shadow Articuno, Zapdos and Moltres now have a catch rate of 45 and Shadow Lugia 30 (the game's own is 3 for all four): still the hardest catches, no longer a long run of failed throws.
 - **Straight into the game:** the launcher no longer shows at start once everything is set up; the game starts by itself. Touch the screen or hold a button while the app opens to stay in the launcher, or turn on ⚙ DATA ▸ Open the launcher next start. First-time setup, a disc problem or an update still open the launcher.
 - **Legendary cries:** walk up to a legendary and press A: it cries first, then the battle starts.
+- **Legendaries fight on their own ground:** each legendary's battle uses the battle field of a story battle in its place (Groudon at Kaminko's, Ho-Oh in Agate, Raikou at Outskirt Stand and so on); Regice and Suicune now use the Cave and Oasis Poké Spot fields instead of the Rock's. Test kit: Export battle fields lists them all.
 - **Lists keep their place:** a scrolled list (Dex, Rewards, settings and the rest) no longer jumps back to the top when the game updates the page.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed

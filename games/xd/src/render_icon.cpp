@@ -109,6 +109,23 @@ extern IconPkxEntry pokemon_pkx_data[];
 extern u32 pokemon_pkx_data_number;
 }
 
+/* Dec 3 2026 (0.5.9): the companion's Pokemon pictures are drawn into the main layer's translucent list, a fixed ring of
+   256 KB. Waiting for room was not enough: the game still overflowed it while a picture was made (the intro, a summary,
+   right after loading a save). The layers' lists get their size from this hook when the game makes them at start-up:
+   the big translucent lists (256 KB or more, the main layer's) are made twice as large, 256 KB more of the game's heap. */
+extern "C" u32 (*PortXD_LayerFifoSize)(s32 layerId, s32 pass, u32 gcSize);
+namespace {
+u32 LayerFifoSize(s32 layerId, s32 pass, u32 gcSize) {
+  const u32 size = pass == 1 && gcSize >= 0x40000 ? gcSize * 2 : gcSize;
+  std::fprintf(stderr, "[render icon] layer %d pass %d: drawing list %u bytes%s\n", static_cast<int>(layerId), static_cast<int>(pass), size,
+               size != gcSize ? " (made twice as large for the companion's pictures)" : "");
+  return size;
+}
+struct LayerFifoHook {
+  LayerFifoHook() { PortXD_LayerFifoSize = &LayerFifoSize; }
+} sLayerFifoHook;
+}
+
 namespace {
 
 constexpr int kPassOpa = 0, kPassXlu = 1;

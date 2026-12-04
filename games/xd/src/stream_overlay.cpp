@@ -2988,7 +2988,16 @@ void CompanionLive(int tick) {
   const bool battle = fightIsFight() != 0;
   static bool mapOpen = false;
   if (tick % 30 == 5) mapOpen = GSresGetResourceAllGroup(0x18531000) != nullptr;
-  const bool quiet = floor != 0 && !battle && !mapOpen && tick - sameSince > 150;
+  /* 0.5.9: a save must be playing (a Pokemon in the party): the title and the intro (rooms like 0x39A) are not quiet, or the
+     companion's pictures were drawn into the intro's busy drawing list and the game stopped (Dec 3 2026) */
+  static bool playing = false;
+  if (tick % 60 == 3) {
+    std::vector<Member> party;
+    bool b = false, any = false;
+    ReadParty(party, b, any);
+    playing = !party.empty();
+  }
+  const bool quiet = floor != 0 && playing && !battle && !mapOpen && tick - sameSince > 150;
   std::string want;
   static std::string lastWant;
   if (tick % 60 == 0) {

@@ -185,6 +185,8 @@ uint32_t sXluCost = 0;      // the most one of this job's pictures has used
 uint32_t sXluEnd = 0;       // where the list stood after the last picture
 uint32_t sXluFrame = ~0u;   // the frame of that picture
 uint32_t sXluWaits = 0;     // frames waited for room (told once per job)
+uint32_t sXluTotals[180] = {}; // the whole list of each of the last 180 frames: the busiest one is what the game may add again
+uint32_t sXluTotalFrame = ~0u;
 int sScreenPhase = 0;
 int sModelPhase = 0;
 
@@ -694,7 +696,11 @@ void OnRender(GSgfxLayer* layer, int pass) {
   GSgfxLayer::PassFifo& fifo = layer->passes[kPassXlu];
   const uint32_t before = FifoUsed(fifo);
   if (fifo.size != 0) {
-    const uint32_t total = fifo.unkB0; // the whole list last frame
+    if (sXluTotalFrame != sFrame) sXluTotalFrame = sFrame, sXluTotals[sFrame % 180] = fifo.unkB0;  // the whole list last frame
+    /* Dec 3 2026: the last frame alone was not enough (the intro crashed again: the game's next frame was much busier than
+       its last), so the busiest of the last three seconds counts */
+    uint32_t total = 0;
+    for (uint32_t t : sXluTotals) total = std::max(total, t);
     const uint32_t mark = sXluFrame + 1 == sFrame ? sXluEnd : before;
     const uint32_t later = total > mark ? total - mark : 0;
     const uint32_t need = std::max(sXluCost, fifo.size / 4);  // a first picture's cost isn't known yet: a quarter

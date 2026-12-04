@@ -4855,6 +4855,26 @@ void App::AndroidSave(SDL_DialogFileCallback callback, void* user, SDL_Window* w
   SDL_ShowSaveFileDialog(PickTrampoline, c, window, filters, count, start);
 }
 
+static bool ZipComplete(const std::string& file, int64_t size) {
+  const size_t dot = file.rfind('.');
+  if (dot == std::string::npos || file.compare(dot, std::string::npos, ".zip") != 0) return true;
+  std::FILE* f = std::fopen(file.c_str(), "rb");
+  if (f == nullptr) return false;
+  const int64_t tail = std::min<int64_t>(size, 22 + 65535);
+  std::vector<unsigned char> b(static_cast<size_t>(tail));
+  bool whole = false;
+  if (std::fseek(f, static_cast<long>(size - tail), SEEK_SET) == 0 && std::fread(b.data(), 1, b.size(), f) == b.size()) {
+    for (size_t i = b.size() >= 22 ? b.size() - 22 + 1 : 0; i-- > 0;) {
+      if (b[i] == 'P' && b[i + 1] == 'K' && b[i + 2] == 5 && b[i + 3] == 6) {
+        whole = true;
+        break;
+      }
+    }
+  }
+  std::fclose(f);
+  return whole;
+}
+
 void App::AndroidFlush() {
   std::vector<PendingExport> done;
   {
@@ -4868,7 +4888,9 @@ void App::AndroidFlush() {
         p.size = size;
         p.changed = now;
       }
-      if (size > 0 && now - p.changed > 700) {
+      /* a .zip is handed over only once it is whole (its end record written): the report zips are written in pieces, and
+         a pause while the next file is packed made the phone get the first 8 KB, or nothing (0.5.9) */
+      if (size > 0 && now - p.changed > 700 && ZipComplete(p.file, size)) {
         done.push_back(p);
         sPending.erase(sPending.begin() + static_cast<long>(i));
       } else if (now - p.started > 180000) {

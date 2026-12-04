@@ -2578,7 +2578,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem";
+    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -2780,6 +2780,13 @@ void KitTick(int tick, bool quiet) {
       if (std::strcmp(a, "stop") == 0) sSurvey.on = false, ok = true, msg = "Survey stopped.";
       else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "survey_notes.txt", ec), ok = true, msg = "Earlier survey runs forgotten.";
       else SurveyStart(), ok = sSurvey.on, msg = ok ? "Survey started: " + std::to_string(sSurvey.rooms.size()) + " rooms, about " + std::to_string(sSurvey.rooms.size() * 3 / 60 + 1) + " min. Don't touch the controls; it comes back here at the end." : "No rooms found for the survey.";
+    } else if (v == "fieldadd" || v == "fieldanim") {
+      /* 0.5.9, overworld research: "fieldadd <row> <scale x10>" one more Pokemon beside the shown ones (up to three, the
+         game's memory logged before and after each); "fieldanim <n>" plays animation n on them all */
+      const long n = std::strtol(a, nullptr, 10), scale = std::clamp(std::strtol(b, nullptr, 10), 1L, 100L);
+      if (v == "fieldanim") send("fieldanim " + std::to_string(std::clamp(n, 0L, 40L))), msg = ok ? "Animation " + std::to_string(n) + " on the shown Pokémon. Note what it does." : msg;
+      else if (n <= 0 || (pokemon_data_number != nullptr && n >= static_cast<long>(*pokemon_data_number))) msg = "Pick a Pokémon in ADD first.";
+      else send("fieldadd " + std::to_string(n) + " " + std::to_string(scale)), msg = ok ? "Sent: one more should stand beside the others (up to three)." : msg;
     } else if (v == "fieldmon" || v == "unown") {
       /* the field Pokemon test (overworld Unown research): "unown <letter 0-27> <scale x10>", "fieldmon <row> <scale x10>",
          "fieldmon 0" removes it */

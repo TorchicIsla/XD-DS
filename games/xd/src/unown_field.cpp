@@ -657,11 +657,23 @@ extern "C" uint16_t __wrap_fightFloor_GetFightFloorDataId(void* floor) {
   if (sFieldSwapped) return 0x39;
   return __real_fightFloor_GetFightFloorDataId(floor);
 }
-/* the menu's RUN itself asks through fightFloorGetStatus(…, 0x22): with only the flag above it showed RUN but did CALL */
+/* The menu's fourth button. Saying yes to "can run" (fightFloorGetStatus 0x22) made the game switch to its runnable menu,
+   which has no Items slot (FIGHT, GIVE IN, POKEMON: 0.5.8 to build 14, so nothing could be caught). Now the game keeps its
+   own Poke Spot menu (FIGHT, Items, POKEMON and the fourth button, labelled RUN by the flag above): the fourth button is
+   allowed (0x21, "can call", so the menu acts on it), and the call it makes is turned into running away (action 8, as the
+   runnable menu's own button does; fightMenu.cpp). Only in our Unown and legendary battles. */
 extern "C" uintptr_t __real_fightFloorGetStatus(void* floor, int dataId, int status, int arg);
 extern "C" uintptr_t __wrap_fightFloorGetStatus(void* floor, int dataId, int status, int arg) {
-  if (S.inBattle && (status & 0xFFFF) == 0x22) return 1;
+  if (S.inBattle && (status & 0xFFFF) == 0x21) return 1;
   return __real_fightFloorGetStatus(floor, dataId, status, arg);
+}
+extern "C" void* __real_fightOutPokemonCreateFightAction(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t buff);
+extern "C" void* __wrap_fightOutPokemonCreateFightAction(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t buff) {
+  if (S.inBattle && kind == 0xA) {
+    std::fprintf(stderr, "[%s] RUN chosen: running away\n", S.battleSpot == kLegend ? "legend" : "unown");
+    kind = 8;
+  }
+  return __real_fightOutPokemonCreateFightAction(fop, a, kind, c, data, buff);
 }
 #endif
 extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }

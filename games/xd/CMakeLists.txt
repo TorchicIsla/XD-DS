@@ -1315,7 +1315,7 @@ if (NOT MSVC)
   endif ()
   if (NOT APPLE)
     target_link_options(xd PRIVATE -Wl,--wrap=aurora_imgui_add_texture)
-    target_link_options(xd PRIVATE -Wl,--wrap=fightFloor_GetFightKindNigeruFlag -Wl,--wrap=fightFloorGetStatus -Wl,--wrap=fightFloor_GetFightFloorDataId) # src/unown_field.cpp: RUN in an Unown battle
+    target_link_options(xd PRIVATE -Wl,--wrap=fightFloor_GetFightKindNigeruFlag -Wl,--wrap=fightFloorGetStatus -Wl,--wrap=fightFloor_GetFightFloorDataId -Wl,--wrap=fightOutPokemonCreateFightAction) # src/unown_field.cpp: RUN in an Unown battle
     target_link_options(xd PRIVATE -Wl,--wrap=darkPokemonBiosGetHokakuritu) # src/orre_ds_battle.cpp: the legendary birds and Lugia easier to snag
     target_link_options(xd PRIVATE -Wl,--wrap=_ZNK11DeckPokemon8getLevelEv -Wl,--wrap=_ZNK11DeckPokemon11getHoldItemEv -Wl,--wrap=_ZNK11DeckTrainer7getAIIDEv) # src/orre_ds_battle.cpp: Challenge mode
   endif ()

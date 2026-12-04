@@ -228,6 +228,10 @@ Keep them out of the legendary-home and Unown rooms.
   `[legend] after the battle: ...`. Unown battles the same with `[unown]`.
 - Battle fields: test kit DATA ▸ Export battle fields (`[fields] ...`).
 - Placed spots: `[unown] X moved to ...`, `[legend] preview moved to ...`, and unown_places.txt / legend_places.txt.
+- Overworld test (test kit ADD): `[field mon] slot N ... loaded in X ms`, `memory before / after` (the game's heaps),
+  `animation N on ...` (what each animation number does: tell me with photos).
+- Unown and legendary battles: `[unown] RUN chosen: running away`.
+- Speed: `[perf] game thread ...` and `[perf] threads ...` once a minute.
 - Launcher: `[launcher] auto start on` and the launcher's own `auto start: ...` lines.
 
 ## Speed on the Thor (Dec 4)

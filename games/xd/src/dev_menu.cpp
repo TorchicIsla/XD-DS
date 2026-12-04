@@ -38,6 +38,8 @@ u16* GSmsgGetGSchar(u32 key);
 u8 fightIsFight(void);
 const char* PortXD_FieldMonTest(int row, int variant, int scaleTenths); // field_mon_test.cpp
 void PortXD_FieldMonFrame(void);
+const char* PortXD_FieldMonAdd(int row, int scaleTenths);
+const char* PortXD_FieldMonAnim(int n);
 void PortXD_UnownFieldFrame(void); // unown_field.cpp
 void PortXD_ScriptRunPending(void);
 s32 PortXD_ScriptLuaCall(const char* name, s32 a, s32 b, s32 c, s32* out);
@@ -388,6 +390,14 @@ void Perform(const std::string& action) {
     }
     dbgMenuFlagSetEtc(best);
     sStatus = "kstory: story point " + std::to_string(best) + " (story " + std::to_string(etc[best].flagValue) + ")";
+  } else if (k == "fieldadd" || k == "fieldanim") {
+    /* 0.5.9, overworld research: "fieldadd <row> <scale x10>" one more beside the shown ones; "fieldanim <n>" plays animation n */
+    if (fightIsFight() != 0) {
+      sStatus = std::string(k) + ": not in a battle";
+    } else {
+      sStatus = k == "fieldadd" ? PortXD_FieldMonAdd(static_cast<int>(Num(w, 1, 0)), static_cast<int>(Num(w, 2, 10)))
+                                : PortXD_FieldMonAnim(static_cast<int>(Num(w, 1, 0)));
+    }
   } else if (k == "fieldmon") {
     /* the test kit's field Pokemon test (field_mon_test.cpp): "fieldmon <row> <variant> <scale x10>", row 0 removes it */
     if (fightIsFight()) {

@@ -2892,7 +2892,10 @@ void KitTick(int tick, bool quiet) {
   if (tick % 60 != 23) return;
   /* 0.5.9: the test kit's item adder: every item the game has, once (kit_items.js) */
   static bool itemsWritten = false;
-  if (dev && !itemsWritten) {
+  /* only once a room is loaded: the Shadow Pokemon's records (darkPokemonBios) aren't there before a save is running, and
+     asking for them crashed build 17 while a save was loading */
+  const bool roomLoaded = floordata != nullptr && GSfloorGetCurrent() != 0;
+  if (dev && !itemsWritten && roomLoaded) {
     std::string list;
     int n = 0;
     for (u16 i = 1; i < 0x400; i++) {

@@ -176,6 +176,17 @@ Keep them out of the legendary-home and Unown rooms.
 - **Difficulty on the game's NEW GAME setup screen:** a row "Difficulty: Original / Hard" right after "Play the
   original game", with the companion's rules (Hard only on a new save, can go back to Original, never back to
   Hard). Mockup first.
+  What it needs:
+  - The row: a new `Kind::Difficulty` after "Play the original game" in `games/xd/src/settings_menu.cpp` (the row
+    list is built near line 2692; labels, the value shown and left/right input are in RowLabel and the handlers
+    below it).
+  - The stored choice: a difficulty field in the setup struct, set in `s` and copied wherever `setup.pcBoxes` is.
+  - Applying it: after the new save starts, `PortXD_OrreHardSet(1)` if Hard was picked. The "orre_ds" save
+    extension's reset (`h.reset`, `orre_ds_battle.cpp` line 54) sets `sHard = 0` on a new game, so the call must
+    come after that reset, and before the first battle (`PortXD_OrreHardOpen`).
+  - Visibility: "Play the original game" starts at once with the plain rules, so the row only applies to Start.
+    Challenge mode is ORRE DS's own (it loads under any engine), so decide whether Original should still allow it
+    or lock it to Original.
 - **Battle page bars:** the red bars the full width of each button, titles centered (mockup sent, waiting for OK).
 - **Companion BAG / RUN in Unown battles:** match what the game's menu holds (GIVE IN, no BAG) once a log shows the
   menu's values.

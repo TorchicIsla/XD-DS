@@ -86,14 +86,14 @@ struct Home {
   float x, y, z, face, size;
   uint8_t level;
 };
-const Home kHomes[] = {
-    {377, 0x5A, 1.74f, 0.00f, -32.05f, 6.2479f, 1.0f, 45},      // Regirock: Rock Poké Spot
+const Home kHomes[] = {  // Regirock, Groudon and Kyogre (x3, in the water) moved with the test kit on Dec 3
+    {377, 0x5A, -4.35f, 0.00f, -64.71f, -0.0011f, 1.0f, 45},      // Regirock: Rock Poké Spot
     {378, 0x5C, 0.43f, 0.00f, 6.11f, 6.2322f, 1.0f, 45},        // Regice: Cave Poké Spot
     {379, 0x40, 92.33f, 0.00f, -180.26f, 0.0004f, 1.0f, 45},    // Registeel: Cipher Key Lair
     {380, 0x64, 0.86f, 66.05f, -203.08f, 0.0005f, 1.0f, 50},    // Latias: Phenac City
     {381, 0x64, 0.86f, 66.05f, -203.08f, 0.0005f, 1.0f, 50},    // Latios: the same place, after Latias
-    {383, 0xAD, 68.77f, -0.35f, -230.54f, 5.9054f, 1.0f, 70},   // Groudon: by Kaminko's house
-    {382, 0x99, -13.50f, -12.00f, 39.58f, 1.5806f, 1.0f, 70},   // Kyogre: Gateon Port
+    {383, 0xAD, -3.71f, -0.29f, -66.81f, 0.3143f, 1.0f, 70},   // Groudon: by Kaminko's house
+    {382, 0x99, -17.31f, -58.00f, 40.40f, 1.5833f, 3.0f, 70},   // Kyogre: Gateon Port
     {384, 0x3A, 0.17f, -14.50f, 101.83f, 6.2525f, 1.6f, 70},    // Rayquaza: Realgam Tower
     {250, 0x84, 296.24f, 160.00f, -120.62f, 5.5704f, 1.0f, 70}, // Ho-Oh: Agate Village
     {244, 0x77, 7.38f, 0.00f, 216.29f, 6.2601f, 1.0f, 50},      // Entei: Pyrite Town
@@ -225,6 +225,7 @@ struct State {
   int spot = -1;  // index in kSpots shown in this room
   void* seq = nullptr;
   bool loading = false, wantBattle = false, inBattle = false;
+  std::chrono::steady_clock::time_point loadingSince{};  // the watchdog: a thread of ours that never finishes
   int battleSpot = -1;
   UfVec at{}, face{};
   uint16_t prevButtons = 0;
@@ -332,6 +333,7 @@ const LegendField kLegendFields[] = {
     {243, 0, {"Outskirt", "Zigzagoon"}}, {150, 0, {"Cipher Lab"}}, {386, 0, {"Citadark"}},
 };
 bool sFieldSwapped = false;
+int sLegendField = -1;  // the shown legendary's battle field (FieldOfLegend), or -1
 int FieldOfLegend(int nat) {
   static int found[sizeof kLegendFields / sizeof kLegendFields[0]];
   static bool looked[sizeof kLegendFields / sizeof kLegendFields[0]] = {};
@@ -363,7 +365,7 @@ int32_t BattleThread() {
   if (armed && legend && sLegend.home >= 0) {
     void* e = fightEncountDataBiosGetPtr(static_cast<uint16_t>(row));
     ownField = e != nullptr ? fightEncountDataBiosGetFightFloorDataId(e) : 0;
-    field = FieldOfLegend(kHomes[sLegend.home].nat);
+    field = sLegendField;  // found on the main thread when the legendary was shown: the battle thread's stack is small
     if (field > 0 && ownField != 0 && field != ownField) {
       SetRowField(row, static_cast<uint16_t>(field));
       sFieldSwapped = e != nullptr && fightEncountDataBiosGetFightFloorDataId(e) == field;
@@ -389,6 +391,7 @@ int32_t BattleThread() {
 
 bool Start(int32_t (*fn)()) {
   S.loading = true;
+  S.loadingSince = std::chrono::steady_clock::now();
   S.startGen = S.gen;
   if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(fn)) != nullptr) return true;
   S.loading = false;
@@ -458,6 +461,12 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     }
     S.spot = -1, S.steady = 44;
   }
+  /* the watchdog: a thread of ours that has not finished in 20 s (outside a battle) is given up, so the Unown or the
+     legendary stays solid and answers A again instead of standing there for good */
+  if (S.loading && !S.inBattle && std::chrono::steady_clock::now() - S.loadingSince > std::chrono::seconds(20)) {
+    std::fprintf(stderr, "[unown] a field thread never finished (20 s): given up, the room's Pokemon answers again\n");
+    S.loading = false, S.gen++;
+  }
   if (S.loading || room == 0) return;
   LegendForRoom(room);
   /* the rumor became live after this room's Unown appeared (the rewards are read every few seconds, the room's Pokémon
@@ -480,6 +489,10 @@ extern "C" void PortXD_UnownFieldFrame(void) {
       return;
     }
     if (sLegend.row != 0 && !sLegend.caught && sLegend.room == static_cast<uint16_t>(room) && !beaten(kLegend) && PlaceFor(kLegend)) {  // the legendary first
+      /* its battle field, looked up here on the game's own thread: the lookup reads every battle's teams, too much for the
+         small stack of the battle thread (build 14 did it there; the thread never came back, so the legendary only cried,
+         and stopped being solid or answering A) */
+      sLegendField = sLegend.home >= 0 ? FieldOfLegend(kHomes[sLegend.home].nat) : -1;
       S.spot = kLegend;
       Start(&SpawnThread);
       return;
@@ -528,6 +541,10 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     Start(&BattleThread);
   }
 }
+
+/* the companion's battle page: our Unown and legendary battles use the Poke Spot setup, whose menu has no BAG and says
+   GIVE IN for RUN */
+extern "C" int PortXD_UnownBattling(void) { return S.inBattle ? 1 : 0; }
 
 /* the pad filter (settings_menu.cpp Filter): A pressed next to the Unown, in the field with no window open, is ours */
 extern "C" void PortXD_UnownPadFilter(PADStatus* status) {

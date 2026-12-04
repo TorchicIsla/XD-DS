@@ -1498,9 +1498,9 @@ function battle(){const el=$('p6');if(!el)return;const o=BAT;
   body=`<div class="bgrid" style="grid-template-rows:205px 205px 130px">
   <button class="bc" data-b="moves" ${dis}><div class="lab">FIGHT</div><div class="bv">${me?esc((me.moves||[]).map(x=>mvA(x)[0]).join(' · ')):''}</div></button>
   <button class="bc" data-b="team" ${dis}><div class="lab">POKéMON</div><div class="bv">Switch · ${P.filter(m=>!m.on_field&&m.hp>0&&!m.egg&&!m.cant).length} can come in</div></button>
-  <button class="bc" data-b="t1" ${dis}><div class="lab">BAG</div><div class="bv">Opens your bag on the top screen</div></button>
+  <button class="bc" data-b="t1" ${o.wild?'disabled':dis}><div class="lab">BAG</div><div class="bv">${o.wild?'No bag in this battle':'Opens your bag on the top screen'}</div></button>
   <button class="bc dark" data-b="t1" ${sh&&ready?'':'disabled'}><div class="lab">SNAG</div><div class="bv">${sh?'Opens your Poké Balls on the top screen':'Only against a Shadow Pokémon'}</div></button>
-  <button class="bc grey wide" data-b="t3" ${dis}><div class="lab">${o.run?'RUN':'CALL'}</div><div class="bv">${o.run?'Get away from this battle':'Snap a Pokémon out of Hyper Mode'}</div></button></div>`}
+  <button class="bc grey wide" data-b="t3" ${dis}><div class="lab">${o.wild?'GIVE IN':o.run?'RUN':'CALL'}</div><div class="bv">${o.wild?'End this battle and walk away':o.run?'Get away from this battle':'Snap a Pokémon out of Hyper Mode'}</div></button></div>`}
  else if(BV==='moves'){const mv=(me&&me.moves||[]).map(mvA);
   body=`<div class="bgrid" style="grid-auto-rows:330px">${[0,1,2,3].map(k=>{const x=mv[k];if(!x)return `<button class="bc grey" disabled><div class="lab">—</div><div class="bv"></div></button>`;
    const sh=String(x[1]).toUpperCase().includes('SHADOW'),status=x[5]===0;const ms=status?[]:foes.map(f=>mult(x[1],f.row)).filter(v=>v!==null);const m=ms.length?Math.max(...ms):null;

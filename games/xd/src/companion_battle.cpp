@@ -31,6 +31,7 @@
 #include "savestate_features.h"
 
 extern "C" {
+int PortXD_UnownBattling(void);
 uint8_t fightFloor_GetFightKindNigeruFlag(void* floor); /* 1: this battle can be run from (the menu shows RUN) */
 int PortXD_UnownLetterOf(uint32_t rnd);
 uint32_t pokemonBiosGetRnd(void*);
@@ -420,6 +421,7 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
       /* the fourth button is RUN when the battle's kind allows running, else CALL (the menu's own byte here, 0x16, is the
          other way round, and showed RUN where the game showed CALL) */
       t += ",\"run\":" + std::to_string(fightFloor_GetFightKindNigeruFlag(nullptr) == 1 ? 1 : 0);
+      t += ",\"wild\":" + std::to_string(PortXD_UnownBattling());  // an Unown or legendary battle: no BAG, GIVE IN for RUN
     }
     t += ",\"ask\":" + std::to_string(ask) + ",\"ours\":[";
     for (uint16_t i = 0, n = 0; i < nOurs && i < 8; i++) {

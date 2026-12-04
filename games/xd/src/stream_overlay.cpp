@@ -1770,7 +1770,7 @@ void RewardsTick(int tick, bool quiet) {
     }
     char id[20] = {};
     long nonce = 0;
-    const bool parsed = std::sscanf(line.c_str(), "%16[a-z0-9],%ld", id, &nonce) == 2;
+    const bool parsed = std::sscanf(line.c_str(), "%16[A-Za-z0-9],%ld", id, &nonce) == 2;
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
     int k = -1, pick = 0;
     for (int i = 0; i < kClaimCount && parsed; i++)

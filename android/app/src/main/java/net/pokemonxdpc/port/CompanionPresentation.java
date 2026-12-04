@@ -130,7 +130,7 @@ final class CompanionPresentation extends Presentation {
         /** Achievement reward: "achievement id,nonce" (companion_claim.txt); the game puts the item in the Bag once the player stands in the field. */
         @JavascriptInterface
         public void claim(String line) {
-            if (line == null || !line.matches("[a-z0-9]{1,16},[0-9]{1,15}")) return;
+            if (line == null || !line.matches("[A-Za-z0-9]{1,16},[0-9]{1,15}")) return;  // ids like dex100P have capitals
             writeRequest("companion_claim.txt", line);
         }
 

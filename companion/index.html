@@ -1761,7 +1761,7 @@ let KEPT=false;window.XDKeep=(n,o)=>{if(n!==KEEPN||!o||KEPT)return;KEPT=true;let
  try{if(add)localStorage.setItem(K('xdach'),JSON.stringify(AGOT));if(o.t>+(localStorage.getItem(K('xdtrades'))||0))localStorage.setItem(K('xdtrades'),String(o.t|0))}catch(e){}
  for(const v of (o.v||[]))if(typeof v==='string'&&!VISITED.some(x=>norm(x)===norm(v)))VISITED.push(v);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}
  if(add)AFIRST=false;keepAch();if(PAGES[cur]==='p7')achv()};
-$('p7').addEventListener('click',e=>{const cl=e.target.closest('[data-claim]');if(cl){CLAIMN=Date.now();try{window.XDNative&&XDNative.claim&&XDNative.claim(cl.dataset.claim+','+CLAIMN)}catch(_){}toast2('Sending it to your game…',4000);return}const b=e.target.closest('[data-ac]');if(b){ACAT=SUB.ac=b.dataset.ac;subSave();achv()}});
+$('p7').addEventListener('click',e=>{const cl=e.target.closest('[data-claim]');if(cl){CLAIMN=Date.now();try{window.XDNative&&XDNative.claim&&XDNative.claim(cl.dataset.claim+','+CLAIMN)}catch(_){}toast2('Sending it to your game…',4000);const n=CLAIMN;setTimeout(()=>{if(CLAIMN===n)toast2('The game hasn’t answered yet. Stand still in the field with no menu open, and it will come.',6000)},20000);return}const b=e.target.closest('[data-ac]');if(b){ACAT=SUB.ac=b.dataset.ac;subSave();achv()}});
 setInterval(acheck,5000);
 $('bk9').onclick=()=>closeDex();
 function closeDex(){$('dexs').classList.remove('on');document.body.classList.remove('sum');$('title').textContent=TITLES[cur];$('hb').classList.toggle('on',cur!==0)}

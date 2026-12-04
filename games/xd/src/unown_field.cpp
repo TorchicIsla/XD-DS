@@ -10,6 +10,7 @@
    - Battle: the Poke Spot wild battle row (Cave), armed with the species, the level and a personality value that makes that
      letter (script_gifts.cpp).
    - Caught: the catch hook (script_events.cpp) tells us; the save extension "unown_field" keeps the 26 letters caught. */
+#include "orre_ds_data.h"
 #include "xd_challenges.h"
 #include "xd_save_ext.h"
 
@@ -80,30 +81,14 @@ float sScale = 1.5f;
    (PortXD_LegendHomes); the one unlocked and not yet caught in this room stands there. Latias and Latios share a home: Latios
    comes once Latias is caught. Spot index kLegend; the test kit's LEGEND SIZE multiplies the home's own size. */
 constexpr int kLegend = 100;
-struct Home {
-  int nat;
-  uint16_t room;
-  float x, y, z, face, size;
-  uint8_t level;
-};
-const Home kHomes[] = {  // Regirock, Groudon and Kyogre (x3, in the water) moved with the test kit on Dec 3
-    {377, 0x5A, -4.35f, 0.00f, -64.71f, -0.0011f, 1.0f, 45},      // Regirock: Rock Poké Spot
-    {378, 0x5C, 0.43f, 0.00f, 6.11f, 6.2322f, 1.0f, 45},        // Regice: Cave Poké Spot
-    {379, 0x40, 92.33f, 0.00f, -180.26f, 0.0004f, 1.0f, 45},    // Registeel: Cipher Key Lair
-    {380, 0x64, 0.86f, 66.05f, -203.08f, 0.0005f, 1.0f, 50},    // Latias: Phenac City
-    {381, 0x64, 0.86f, 66.05f, -203.08f, 0.0005f, 1.0f, 50},    // Latios: the same place, after Latias
-    {383, 0xAD, -3.71f, -0.29f, -66.81f, 0.3143f, 1.0f, 70},   // Groudon: by Kaminko's house
-    {382, 0x99, -17.31f, -58.00f, 40.40f, 1.5833f, 3.0f, 70},   // Kyogre: Gateon Port
-    {384, 0x3A, 0.17f, -14.50f, 101.83f, 6.2525f, 1.6f, 70},    // Rayquaza: Realgam Tower
-    {250, 0x84, 296.24f, 160.00f, -120.62f, 5.5704f, 1.0f, 70}, // Ho-Oh: Agate Village
-    {244, 0x77, 7.38f, 0.00f, 216.29f, 6.2601f, 1.0f, 50},      // Entei: Pyrite Town
-    {243, 0xA3, 63.01f, 0.00f, -15.63f, 0.1588f, 1.0f, 50},     // Raikou: Outskirt Stand
-    {245, 0x5B, 1.38f, 0.12f, -34.97f, 6.2258f, 1.0f, 50},      // Suicune: Oasis Poké Spot
-    {150, 0x0A, 150.19f, 0.00f, 76.56f, 4.7124f, 1.0f, 70},     // Mewtwo: Cipher Lab
-    {386, 0x53, -3.17f, 0.00f, 81.82f, 3.5304f, 1.0f, 70},      // Deoxys: Citadark Isle
-};
-constexpr int kHomeCount = static_cast<int>(sizeof kHomes / sizeof kHomes[0]);
-uint16_t sHomeRow[kHomeCount] = {};  // the game's row of each (stream_overlay.cpp)
+/* the homes are ORRE DS's data file's (legendary_homes; the built-in copy holds the places picked on the test kit; Regirock,
+   Groudon and Kyogre (x3, in the water) moved on Dec 3). The list and its order are fixed: the chains (stream_overlay.cpp)
+   and the saved "caught" marks count on it. */
+using Home = xd::orreds::Home;
+const std::vector<Home>& Homes() { return xd::orreds::Current().homes; }  // read on first use, never before the game starts
+constexpr int kHomeMax = 32;                                               // the caught and unlocked marks are 32 bits
+int HomeCount() { return std::min(static_cast<int>(Homes().size()), kHomeMax); }
+uint16_t sHomeRow[kHomeMax] = {};  // the game's row of each (stream_overlay.cpp)
 uint32_t sHomeLive = 0;              // unlocked now (stream_overlay.cpp)
 uint32_t sHomeCaught = 0;            // caught in its own battle, saved (only these count for the chains)
 struct Legend {
@@ -119,7 +104,7 @@ struct Preview {
   uint16_t row = 0, room = 0;
   float x = 0, y = 0, z = 0, face = 0;
 } sPreview;
-float LegendK() { return sPreview.row == 0 && sLegend.home >= 0 ? kHomes[sLegend.home].size * sLegendScale : sLegendScale; }
+float LegendK() { return sPreview.row == 0 && sLegend.home >= 0 ? Homes()[sLegend.home].size * sLegendScale : sLegendScale; }
 int ShownSpot();
 float LegendK();
 float ScaleOf(int spot) { return spot == kLegend ? LegendK() : sScale; }
@@ -210,10 +195,10 @@ struct HomesExt {
 } sHomesExt;
 /* this room's legendary: unlocked, not caught, in kHomes order (so Latias before Latios) */
 void LegendForRoom(int32_t room) {
-  for (int i = 0; i < kHomeCount; i++) {
-    if (!((sHomeLive >> i) & 1) || ((sHomeCaught >> i) & 1) || sHomeRow[i] == 0 || kHomes[i].room != static_cast<uint16_t>(room)) continue;
+  for (int i = 0; i < HomeCount(); i++) {
+    if (!((sHomeLive >> i) & 1) || ((sHomeCaught >> i) & 1) || sHomeRow[i] == 0 || Homes()[i].room != static_cast<uint16_t>(room)) continue;
     if (sLegend.home != i) sLegend.caught = false;
-    sLegend.row = sHomeRow[i], sLegend.room = kHomes[i].room, sLegend.level = kHomes[i].level, sLegend.home = i;
+    sLegend.row = sHomeRow[i], sLegend.room = Homes()[i].room, sLegend.level = Homes()[i].level, sLegend.home = i;
     return;
   }
   sLegend.row = 0, sLegend.room = 0, sLegend.home = -1, sLegend.caught = false;
@@ -405,7 +390,7 @@ bool PlaceFor(int i) {
   }
   if (i == kLegend) {
     if (sLegend.home < 0) return false;
-    const Home& h = kHomes[sLegend.home];
+    const Home& h = Homes()[sLegend.home];
     S.at = UfVec{h.x, h.y, h.z}, S.face = UfVec{0.f, h.face, 0.f};
     return true;
   }
@@ -492,7 +477,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
       /* its battle field, looked up here on the game's own thread: the lookup reads every battle's teams, too much for the
          small stack of the battle thread (build 14 did it there; the thread never came back, so the legendary only cried,
          and stopped being solid or answering A) */
-      sLegendField = sLegend.home >= 0 ? FieldOfLegend(kHomes[sLegend.home].nat) : -1;
+      sLegendField = sLegend.home >= 0 ? FieldOfLegend(Homes()[sLegend.home].nat) : -1;
       S.spot = kLegend;
       Start(&SpawnThread);
       return;
@@ -582,12 +567,12 @@ extern "C" void PortXD_UnownOnCaught(void* pokemon) {
 }
 
 /* the homes (stream_overlay.cpp, each time it reads the rewards): the game's row of each home's species and which are unlocked */
-extern "C" int PortXD_LegendHomeCount(void) { return kHomeCount; }
-extern "C" int PortXD_LegendHomeNat(int i) { return i >= 0 && i < kHomeCount ? kHomes[i].nat : 0; }
-extern "C" int PortXD_LegendHomeRoom(int i) { return i >= 0 && i < kHomeCount ? kHomes[i].room : 0; }
+extern "C" int PortXD_LegendHomeCount(void) { return HomeCount(); }
+extern "C" int PortXD_LegendHomeNat(int i) { return i >= 0 && i < HomeCount() ? Homes()[i].nat : 0; }
+extern "C" int PortXD_LegendHomeRoom(int i) { return i >= 0 && i < HomeCount() ? Homes()[i].room : 0; }
 extern "C" void PortXD_LegendHomes(const uint16_t* rows, uint32_t live) {
   if (live != sHomeLive) std::fprintf(stderr, "[legend] unlocked: 0x%X (caught 0x%X)\n", static_cast<unsigned>(live), static_cast<unsigned>(sHomeCaught));
-  for (int i = 0; i < kHomeCount; i++) sHomeRow[i] = rows[i];
+  for (int i = 0; i < HomeCount(); i++) sHomeRow[i] = rows[i];
   sHomeLive = live;
 }
 extern "C" uint32_t PortXD_LegendHomesCaught(void) { return sHomeCaught; }

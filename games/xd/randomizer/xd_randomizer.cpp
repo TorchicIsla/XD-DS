@@ -2932,9 +2932,10 @@ bool GenerateEditorShadows(const em::DataCatalog& catalog, const em::EntryReader
    randomizer, which use the same rows and teams). Each one goes into a boss's team: into an empty place, made from a
    story_pokemon entry no trainer or Shadow row uses; in place of a named member (its own entry, when no one else uses it);
    or the member itself becomes a Shadow Pokemon. Shadow rows are the free ones of the game's table, then the spare rows
-   past 127 (saved in the "shadow" section). Trainers are the story deck's numbers, from the test kit's boss-team export. */
-bool GenerateOrreDsShadows(const em::DataCatalog& catalog, const em::EntryReader& read, const std::set<uint32_t>& taken, er::ModOutput& out,
-                           std::string& error, OrreDsHard* hard) {
+   past 127 (saved in the "shadow" section). Trainers are the story deck's numbers, from the test kit's boss-team export.
+   Who goes where is ORRE DS's data file (games/xd/data/orre_ds.json: new_members, greevil). */
+bool GenerateOrreDsShadows(const em::DataCatalog& catalog, const em::EntryReader& read, const std::set<uint32_t>& taken, const xd::orreds::Data& data,
+                           er::ModOutput& out, std::string& error, OrreDsHard* hard) {
   out = er::ModOutput{};
   Tables t(catalog, read);
   if (!t.Need("story_trainers", {"darkPokemonFlags", "pokemonDataID"}, error) || !t.Need("story_pokemon", {"pokemonID", "level", "wazaID", "holdItem"}, error) ||
@@ -2943,36 +2944,9 @@ bool GenerateOrreDsShadows(const em::DataCatalog& catalog, const em::EntryReader
       !t.Need("darkPokemonList", {"pokemonID"}, error)) {
     return false;
   }
-  enum class How { Add, Replace, Become };
-  struct Member {
-    uint32_t trainer, species, level;
-    bool shadow;
-    How how;
-    uint32_t old;  // Replace / Become: the member's species
-    const char* who;
-  };
-  // species rows: 1-251 as the national Pokedex, Hoenn in the game's own order (Slakoth 364, Vigoroth 365, Plusle 353 ...)
-  static const Member kMembers[] = {
-      {17, 364, 13, false, How::Add, 0, "Naps"},
-      {28, 353, 12, false, How::Add, 0, "Eagun"},
-      {61, 326, 22, true, How::Add, 0, "Lovrina (Cipher Lab)"},
-      {72, 33, 22, true, How::Add, 0, "Miror B. (Poke Spot)"},
-      {87, 227, 25, true, How::Add, 0, "Exol"},
-      {104, 376, 28, true, How::Add, 0, "Snattle (Phenac)"},
-      {124, 137, 27, true, How::Add, 0, "Chobin"},
-      {125, 137, 27, true, How::Add, 0, "Chobin"},
-      {127, 137, 27, true, How::Add, 0, "Chobin"},
-      {128, 171, 28, true, How::Add, 0, "Smarton"},
-      {147, 379, 31, true, How::Add, 0, "Zook"},
-      {134, 365, 29, true, How::Add, 0, "Miror B. (Outskirt)"},
-      {145, 142, 33, true, How::Add, 0, "Gonzap"},
-      {165, 391, 37, true, How::Replace, 342, "Gorigan (Key Lair)"},
-      {173, 329, 39, true, How::Add, 0, "Lovrina (Citadark)"},
-      {191, 389, 44, true, How::Replace, 195, "Snattle (Citadark)"},
-      {194, 372, 45, true, How::Replace, 217, "Gorigan (Citadark)"},
-      {193, 230, 46, true, How::Become, 230, "Ardos"},
-      {196, 149, 50, true, How::Replace, 302, "Eldes"},
-  };
+  using How = xd::orreds::How;
+  using Member = xd::orreds::Member;
+  const std::vector<Member>& kMembers = data.members;
   const uint32_t trainers = t.Count("story_trainers"), entries = t.Count("story_pokemon"), shadowRows = t.Count("darkpokemon_shadow");
   const uint32_t listRows = std::min(t.Count("darkPokemonList"), shadowRows);
   std::map<uint32_t, int> uses;      // story_pokemon entry -> team places using it
@@ -3091,31 +3065,33 @@ bool GenerateOrreDsShadows(const em::DataCatalog& catalog, const em::EntryReader
   }
   /* Greevil (story trainers 199, his Lugia fight, and 200, his team): the three birds join Lugia; his team gets Shadow
      Metagross, Heracross and Mantine in their places */
-  if (trainers > 200) {
-    static const uint32_t kBirds[] = {146, 144, 145};
-    static const Member kTeam[] = {{200, 400, 50, true, How::Add, 0, "Greevil"}, {200, 214, 48, true, How::Add, 0, "Greevil"}, {200, 226, 48, true, How::Add, 0, "Greevil"}};
+  const xd::orreds::Greevil& greevil = data.greevil;
+  const uint32_t lugiaFight = greevil.lugiaFight, team = greevil.team;
+  if (trainers > std::max(lugiaFight, team) && !greevil.birds.empty() && greevil.birds.size() == greevil.places.size()) {
+    const std::vector<uint32_t>& kBirds = greevil.birds;
+    const std::vector<Member>& kTeam = greevil.places;
     int moved = 0;
-    for (int b = 0; b < 3; b++) {
+    for (size_t b = 0; b < kBirds.size(); b++) {
       int from = -1;
       for (uint32_t k = 0; k < 6 && from < 0; k++) {
-        const uint32_t id = slotNow(200, k);
-        if ((flags(200) & (1u << k)) != 0 && id < listRows && t.Get("darkPokemonList", id, "pokemonID") == kBirds[b]) from = static_cast<int>(k);
+        const uint32_t id = slotNow(team, k);
+        if ((flags(team) & (1u << k)) != 0 && id < listRows && t.Get("darkPokemonList", id, "pokemonID") == kBirds[b]) from = static_cast<int>(k);
       }
       int to = -1;
       for (uint32_t k = 0; k < 6 && to < 0; k++)
-        if (slotNow(199, k) == 0) to = static_cast<int>(k);
+        if (slotNow(lugiaFight, k) == 0) to = static_cast<int>(k);
       if (from < 0 || to < 0 || unusedAt >= unused.size() || rowAt >= freeRows.size()) {
         out.spoiler.push_back("left out: Greevil's birds stay in his team (no place, entry or row)");
         break;
       }
-      const uint32_t bird = slotNow(200, from);
-      slotOf[{199, static_cast<uint32_t>(to)}] = bird;
-      flagsOf[199] = flags(199) | (1u << to);
+      const uint32_t bird = slotNow(team, from);
+      slotOf[{lugiaFight, static_cast<uint32_t>(to)}] = bird;
+      flagsOf[lugiaFight] = flags(lugiaFight) | (1u << to);
       const Member& n = kTeam[b];
       const uint32_t entry = unused[unusedAt++];
       writeEntry(entry, n.species, n.level);
       const uint32_t row = shadowRowFor(n.species, n.level, entry);
-      slotOf[{200, static_cast<uint32_t>(from)}] = row;
+      slotOf[{team, static_cast<uint32_t>(from)}] = row;
       out.spoiler.push_back("Greevil: " + t.Name("species", kBirds[b]) + " joins Lugia; Shadow " + t.Name("species", n.species) + " Lv " + std::to_string(n.level) +
                             " in its place (Shadow row " + std::to_string(row) + ")");
       moved++;
@@ -3156,7 +3132,7 @@ bool GenerateOrreDsShadows(const em::DataCatalog& catalog, const em::EntryReader
     std::map<uint32_t, uint32_t> best;  // entry -> its Hard level (the lowest when trainers share it)
     std::set<uint32_t> bosses;
     for (const Member& m : kMembers) bosses.insert(m.trainer);
-    bosses.insert(199), bosses.insert(200);
+    bosses.insert(greevil.lugiaFight), bosses.insert(greevil.team);
     for (uint32_t tr = 1; tr < trainers; tr++) {
       struct Slot { uint32_t entry, level; bool shadow; };
       std::vector<Slot> team;

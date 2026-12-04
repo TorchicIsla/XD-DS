@@ -252,7 +252,7 @@ bool MakeLater(const engine::mods::DataCatalog& catalog, const engine::mods::Ent
     engine::randomizer::ModOutput mod;
     std::string why;
     xd::randomizer::OrreDsHard hard;
-    if (xd::randomizer::GenerateOrreDsShadows(catalog, read, taken, mod, why, &hard)) {
+    if (xd::randomizer::GenerateOrreDsShadows(catalog, read, taken, xd::orreds::Current(), mod, why, &hard)) {
       xd::orreds::SetHard(hard.entries, hard.levels, hard.items);
       const std::vector<xd::randomizer::ExtraShadowRow> extra = xd::randomizer::TakeExtraShadowRows(mod);
       for (const auto& r : extra) taken.insert(r.row);

@@ -5,6 +5,7 @@
 #include <randomizer.h>
 #include <xd_shadow_orders.h>
 #include "xd_learnsets.h"
+#include "orre_ds_data.h"
 
 #include <filesystem>
 #include <functional>
@@ -140,13 +141,14 @@ struct ExtraShadowRow {
   uint8_t deck[0x18] = {};
 };
 std::vector<ExtraShadowRow> TakeExtraShadowRows(engine::randomizer::ModOutput& mod);
-/* ORRE DS (0.5.9): the dual-screen build's new team members, and Challenge mode's levels and items (xd_randomizer.cpp) */
+/* ORRE DS (0.5.9): the dual-screen build's new team members, and Challenge mode's levels and items (xd_randomizer.cpp).
+   The members come from ORRE DS's data file (orre_ds_data.h: new_members and greevil). */
 struct OrreDsHard {
   uint32_t entries = 0;                                    // story_pokemon entries (to know the story deck is the one loaded)
   std::vector<std::pair<uint32_t, uint32_t>> levels, items;  // entry -> Hard level / held item
 };
 bool GenerateOrreDsShadows(const engine::mods::DataCatalog& catalog, const engine::mods::EntryReader& read, const std::set<uint32_t>& taken,
-                           engine::randomizer::ModOutput& out, std::string& error, OrreDsHard* hard = nullptr);
+                           const xd::orreds::Data& data, engine::randomizer::ModOutput& out, std::string& error, OrreDsHard* hard = nullptr);
 
 bool GenerateEditorShadows(const engine::mods::DataCatalog& catalog, const engine::mods::EntryReader& read, const std::vector<xd::save::ShadowOrder>& orders,
                            const std::set<uint32_t>& taken, engine::randomizer::ModOutput& out, std::string& error, std::vector<std::string>* skipped = nullptr);

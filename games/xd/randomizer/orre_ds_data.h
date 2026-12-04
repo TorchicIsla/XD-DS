@@ -1,0 +1,82 @@
+/* ORRE DS: the dual-screen build's own content, read from a JSON file instead of tables in the code.
+
+   The built-in copy is games/xd/data/orre_ds.json (built into the program). A file orre_ds.json in the game's data
+   folder changes parts of it on the device (src/orre_ds_data_load.cpp reads it at start-up). Species are written by
+   name; here they are kept both as the national Pokedex number and as the game's own row. */
+#ifndef XD_ORRE_DS_DATA_H
+#define XD_ORRE_DS_DATA_H
+
+#include <cstdint>
+#include <map>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace xd::orreds {
+
+enum class How { Add, Replace, Become };
+
+struct Member {
+  uint32_t trainer = 0;
+  uint32_t species = 0;  // the game's row
+  uint32_t level = 0;
+  bool shadow = false;
+  How how = How::Add;
+  uint32_t old = 0;  // Replace: the member it takes the place of (the game's row); Become: the species itself
+  std::string who;
+};
+
+struct Greevil {
+  uint32_t lugiaFight = 199, team = 200;
+  std::vector<uint32_t> birds;  // the game's rows, in order
+  std::vector<Member> places;   // the new Shadow Pokemon in the birds' places, in the same order
+};
+
+struct Home {
+  int nat = 0;  // national Pokedex number
+  uint16_t room = 0;
+  float x = 0, y = 0, z = 0, face = 0, size = 1;
+  uint8_t level = 0;
+};
+
+/* the Day Care's breeding row of one species (day_care.cpp's BreedRow) */
+struct Breed {
+  int8_t g1 = 0, g2 = 0, gender = 0, cycles = 0;
+  int16_t base = 0;
+};
+/* a change to one species' row: only the parts given (has*) */
+struct BreedChange {
+  bool hasGroups = false, hasGender = false, hasCycles = false, hasBase = false;
+  Breed value;
+};
+
+struct Data {
+  std::vector<Member> members;
+  Greevil greevil;
+  std::map<uint32_t, uint8_t> catchRates;  // the game's row -> the lowest snag rate
+  std::vector<Home> homes;
+  std::map<int, BreedChange> dayCare;      // national number -> change
+  std::vector<std::string> notes;          // what was refused or left out, for the log
+};
+
+/* the built-in file's text (games/xd/data/orre_ds.json) */
+std::string_view BuiltInText();
+
+/* Reads a whole file into out (the built-in one). False with error when the file cannot be used at all. */
+bool Parse(std::string_view text, Data& out, std::string& error);
+
+/* Changes base with a file of changes: each part the file has replaces (new_members, greevil) or changes (catch_rates,
+   legendary_homes by species, day_care) that part of base. A part with a mistake is left as it was, with a note in
+   base.notes. False with error only when the text is not JSON at all. */
+bool ApplyChanges(std::string_view text, Data& base, std::string& error);
+
+/* The data the game uses: the built-in file with the device's orre_ds.json applied, read once on the first call
+   (src/orre_ds_data_load.cpp, in the game only). */
+const Data& Current();
+
+/* a species name -> national number (0: unknown). Capitals, spaces and signs do not count. */
+int NationalOf(std::string_view name);
+
+}  // namespace xd::orreds
+
+#endif

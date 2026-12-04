@@ -286,12 +286,16 @@ void Drive() {
   /* phase 1: look for the cursor place whose value is the one wanted (the menu updates it each frame) */
   if (++sPend.frames < 3) return;
   sPend.frames = 0;
+  static std::string seen;
+  if (sPend.cursor == 0) seen.clear();
+  seen += (seen.empty() ? "" : " ") + std::to_string(sPend.cursor) + "=" + std::to_string(w->cursor88);
   if (w->cursor88 == sPend.want) {
     sPend.phase = 2;
     w->done = 1;
     return;
   }
   if (++sPend.cursor > 7) {
+    std::fprintf(stderr, "[companion battle] wanted menu value %d; the menu's places held: %s\n", sPend.want, seen.c_str());
     Done(false, "That isn't on the game's menu right now.");
     return;
   }

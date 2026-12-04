@@ -112,12 +112,14 @@ extern u32 pokemon_pkx_data_number;
 /* Dec 3 2026 (0.5.9): the companion's Pokemon pictures are drawn into the main layer's translucent list, a fixed ring of
    256 KB. Waiting for room was not enough: the game still overflowed it while a picture was made (the intro, a summary,
    right after loading a save). The layers' lists get their size from this hook when the game makes them at start-up:
-   the big translucent lists (256 KB or more, the main layer's) are made twice as large, 256 KB more of the game's heap. */
+   the main layer's translucent list is made twice as large (320 KB more of the game's heap). */
 extern "C" u32 (*PortXD_LayerFifoSize)(s32 layerId, s32 pass, u32 gcSize);
 namespace {
 u32 LayerFifoSize(s32 layerId, s32 pass, u32 gcSize) {
-  const u32 size = pass == 1 && gcSize >= 0x40000 ? gcSize * 2 : gcSize;
-  std::fprintf(stderr, "[render icon] layer %d pass %d: drawing list %u bytes%s\n", static_cast<int>(layerId), static_cast<int>(pass), size,
+  /* only the "main" layer (id 2, the one the game's overflow message names): doubling every big list (build 9) also grew
+     the summary screen's layers each time it rebuilt them, about 1.3 MB of the game's heap, and the summary froze */
+  const u32 size = pass == 1 && layerId == 2 ? gcSize * 2 : gcSize;
+  if (size != gcSize) std::fprintf(stderr, "[render icon] layer %d pass %d: drawing list %u bytes%s\n", static_cast<int>(layerId), static_cast<int>(pass), size,
                size != gcSize ? " (made twice as large for the companion's pictures)" : "");
   return size;
 }
@@ -745,7 +747,7 @@ void OnRender(GSgfxLayer* layer, int pass) {
   GScameraLoadActiveCameraMatrix((int)layer->id);
   const uint32_t after = FifoUsed(fifo);
   const uint32_t cost = after >= before ? after - before : fifo.size - before + after;
-  if (sXluCost == 0) std::fprintf(stderr, "[render icon] %s: a picture used %u bytes of the layer's list (%u before it, %u in all)\n", job.name.c_str(), cost, before, fifo.size);
+  if (sXluCost == 0) std::fprintf(stderr, "[render icon] %s: a picture used %u bytes of layer %d's list (%u before it, %u in all)\n", job.name.c_str(), cost, static_cast<int>(layer->id), before, fifo.size);
   sXluCost = std::max(sXluCost, cost);
   sXluEnd = after, sXluFrame = sFrame;
   sDrawnThisFrame = true;

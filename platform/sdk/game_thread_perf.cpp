@@ -132,7 +132,10 @@ void Start() {
     cpu_set_t set;
     CPU_ZERO(&set);
     std::string list;
-    for (int c : fast) CPU_SET(c, &set), list += (list.empty() ? "" : ",") + std::to_string(c);
+    for (int c : fast) {
+      CPU_SET(c, &set);  // a do/while macro on Android: its own statement
+      list += (list.empty() ? "" : ",") + std::to_string(c);
+    }
     const bool ok = sched_setaffinity(0, sizeof set, &set) == 0;
     what += ok ? "cores " + list : "cores (refused)";
   } else {

@@ -13,6 +13,9 @@ import java.nio.charset.StandardCharsets;
  *   gbaart/back/<row>.png, <row>s.png    back sprites (64 x 64)
  *   gbaart/ribbon_<n>.png                the 32 ribbons (32 x 32), in the order of the Gen 3 ribbon list
  *   gbaart/curtain.png                   the contest stage's curtain panel
+ *   gbaart/crowd.png, crowd2.png         the audience (two frames: still and cheering), 128 x 24, repeated across the stage
+ *   gbaart/rail.png, spot.png            the railing in front of them (32 x 16) and half the floor's spotlight (40 x 16)
+ *   gbaart/judge.png                     the judge at his desk (64 x 64)
  *   contestdata.js                       every move's contest category, effect and combos; the 48 contest effects
  *   gbaart.js                            what was made (the page locks CONTESTS until it says the data is there)
  * Rows are the game's own species rows (Gen 3 order, the same as XD's). The picture and palette tables are found by
@@ -52,7 +55,9 @@ final class GbaArt {
         }
         try { ribbons(d, dir); } catch (RuntimeException ignored) { } // the page draws plain ribbons without them
         try { curtain(d, dir); } catch (RuntimeException ignored) { } // and a plain curtain
-        return status(sprites > 300, contest, note);
+        String floor = null;
+        try { floor = stage(d, dir); } catch (RuntimeException ignored) { } // and the drawn crowd and judge
+        return status(sprites > 300, contest, note).replace("\"v\":1", "\"v\":2" + (floor != null ? ",\"stage\":1,\"floor\":\"" + floor + "\"" : ""));
     }
 
     private static String status(boolean sprites, boolean contest, String note) {
@@ -301,6 +306,41 @@ final class GbaArt {
             if (icon > 11 || p > 4) return;
             png(new File(dir, "ribbon_" + n + ".png"), tiles(g, icon * 512, 16, 4, pal, p * 16), 32, 32);
         }
+    }
+
+    /** a region of a tileset laid out 16 tiles wide (as the ROM keeps the contest audience), x0/y0/w/h in tiles */
+    private static int[] region(byte[] g, int tx0, int ty0, int tw, int th, int[] pal, int palBase) {
+        int w = tw * 8;
+        int[] px = new int[w * th * 8];
+        for (int ty = 0; ty < th; ty++)
+            for (int tx = 0; tx < tw; tx++) {
+                int t = (ty0 + ty) * 16 + tx0 + tx;
+                for (int y = 0; y < 8; y++)
+                    for (int x = 0; x < 8; x++) {
+                        int b = g[t * 32 + y * 4 + x / 2] & 0xFF, v = (x & 1) != 0 ? b >> 4 : b & 15;
+                        px[(ty * 8 + y) * w + tx * 8 + x] = pal[palBase + v];
+                    }
+            }
+        return px;
+    }
+
+    /** the appeal stage: the audience tiles (gContestAudienceGfx) in the contest's palette 1, and the judge's sprite with
+     *  his own palette (checked where they sit in the English Emerald); returns the floor's colour as #rrggbb */
+    private static String stage(byte[] d, File dir) {
+        byte[] g = lz(d, 0xC1850C), p = lz(d, 0xC16E90), j = lz(d, 0xC1C3E4), jp = lz(d, 0xC1C6B8);
+        if (g == null || p == null || g.length != 0x2000 || p.length != 0x200) return null;
+        int[] pal = palette(p, 0, 256, false);
+        png(new File(dir, "crowd.png"), region(g, 0, 0, 16, 3, pal, 16), 128, 24);
+        png(new File(dir, "crowd2.png"), region(g, 0, 8, 16, 3, pal, 16), 128, 24);
+        png(new File(dir, "rail.png"), region(g, 0, 3, 4, 2, pal, 16), 32, 16);
+        int[] spot = region(g, 4, 3, 5, 2, pal, 16); // the left half of the spotlight under the judge's desk
+        for (int y = 8; y < 16; y++) for (int x = 0; x < 8; x++) spot[y * 40 + x] = spot[40 + 1]; // its corner tile is the next floor band: plain floor
+        png(new File(dir, "spot.png"), spot, 40, 16);
+        if (j != null && jp != null && j.length == 0x800 && jp.length == 0x20) {
+            png(new File(dir, "judge.png"), tiles(j, 0, 64, 8, palette(jp, 0, 16, true), 0), 64, 64);
+        }
+        int c = spot[40 + 1]; // its left edge: plain floor
+        return String.format(java.util.Locale.ROOT, "#%06x", c & 0xFFFFFF);
     }
 
     private static void curtain(byte[] d, File dir) {

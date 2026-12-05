@@ -71,6 +71,16 @@ body{display:grid;place-items:center}
 .res .nm{flex:1;font-size:32px;font-weight:800}.res .nm small{display:block;font-size:20px;color:#a9adb8}
 .res .sc{font-size:30px;font-weight:900}
 .rib{width:128px;height:128px;image-rendering:pixelated}
+/* the stage from the player's Emerald ROM (gbaart/: crowd, railing, spotlight, judge), at 6x the GBA's pixels; the drawn
+   stage above stays as the stand-in when they aren't there */
+.rom .crowd,.rom .rail,.rom .judge>*:not(.bub){display:none}
+.rc{display:none;position:absolute;left:0;right:0;image-rendering:pixelated}.rom .rc{display:block}
+.rc.cw{top:0;height:144px;background:url(gbaart/crowd.png) repeat-x 0 0/768px 144px}.rc.cw.b{background-image:url(gbaart/crowd2.png)}
+.rc.rl{top:144px;height:96px;background:url(gbaart/rail.png) repeat-x 0 0/192px 96px}
+.rc.fl{top:240px;bottom:0;background:#528b31}
+.rc.sp{top:300px;width:240px;height:96px;left:calc(21% + 192px - 240px);right:auto;background:url(gbaart/spot.png) 0 0/240px 96px}.rc.sp.m{left:calc(21% + 192px);transform:scaleX(-1)}
+.rc.jd{top:24px;left:21%;right:auto;width:384px;height:384px}
+.rom .judge .bub{left:330px;top:-10px}
 .scan{position:absolute;inset:0;pointer-events:none;z-index:6;background:repeating-linear-gradient(180deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px)}
 .glass{position:absolute;inset:0;pointer-events:none;z-index:6;background:linear-gradient(125deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 28%);box-shadow:inset 0 0 90px rgba(0,0,0,.55)}
 .bot{height:76px;flex:none;display:flex;align-items:center;gap:20px;padding:0 40px}
@@ -91,7 +101,8 @@ body{display:grid;place-items:center}
  </div>
  <div class="screen">
   <div class="crowd" id="crowd"></div><div class="rail"></div><div class="floor"></div>
-  <div class="judge"><div class="hd"></div><div class="bd"></div><div class="desk">JUDGE</div><div class="bub" id="bub">♥</div></div>
+  <div class="rc fl" id="rfl"></div><div class="rc cw" id="rcw"></div><div class="rc rl"></div><div class="rc sp"></div><div class="rc sp m"></div><img class="rc jd" id="rjd" alt="">
+  <div class="judge" style="z-index:1"><div class="hd"></div><div class="bd"></div><div class="desk">JUDGE</div><div class="bub" id="bub">♥</div></div>
   <div class="beam"></div>
   <div class="curt l" id="cl"></div><div class="curt r" id="cr"></div>
   <div class="board" id="board"></div>
@@ -112,6 +123,9 @@ function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$('tv').style.
 addEventListener('resize',fit);fit();
 /* the curtain from the player's ROM; a plain red one when it isn't there */
 const cu=new Image();cu.onload=()=>{for(const id of ['cl','cr'])$(id).style.backgroundImage='url(gbaart/curtain.png)'};cu.src='gbaart/curtain.png';
+/* the crowd and the judge from the player's ROM: used once the judge's picture loads */
+const jd=new Image();jd.onload=()=>{$('rjd').src=jd.src;document.querySelector('.screen').classList.add('rom')};jd.src='gbaart/judge.png';
+let cheer=false;setInterval(()=>{if(cheer)$('rcw').classList.toggle('b');else $('rcw').classList.remove('b')},350);
 const front=(row,sh)=>`gbaart/front/${row}${sh?'s':''}.png`,back=(row,sh)=>`gbaart/back/${row}${sh?'s':''}.png`;
 let lastNow=-1,lastKey='';
 window.XDTv=s=>{
@@ -119,7 +133,8 @@ window.XDTv=s=>{
  $('cat').textContent=(CATS[s.cat]||'')+' CONTEST';
  $('sub').textContent=(RANKS[s.rank]||'')+' RANK'+(s.round?` · ROUND ${s.round} OF ${s.of||5}`:'');
  [...$('lamps').children].forEach((l,i)=>l.classList.toggle('on',i<(s.crowd|0)));
- $('crowd').classList.toggle('go',(s.crowd|0)>=3||s.phase==='results');
+ $('crowd').classList.toggle('go',(s.crowd|0)>=3||s.phase==='results');cheer=(s.crowd|0)>=3||s.phase==='results'||(s.add|0)>=6;
+ if(s.floor)$('rfl').style.background=s.floor;
  const ent=s.ent||[];
  $('board').innerHTML=ent.map((e,i)=>`<div class="ent ${i===s.now?'now':''} ${e.me?'me':''} ${e.out?'out':''}"><span class="ic"><img src="${front(e.row,e.sh)}" alt=""></span><span class="nm">${esc(e.name)}</span><span class="hp">♥ ${e.hearts|0}</span></div>`).join('');
  const t=$('title'),r=$('results');

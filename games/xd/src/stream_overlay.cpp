@@ -2985,6 +2985,87 @@ void DayCareTick(int tick, bool quiet) {
   static std::string last;
   if (t != last && WriteWhole(sFolder / "daycare.js", t)) last = t;
 }
+/* ---- 0.5.9: fishing (the companion's MINIGAMES tab): a fish the player keeps (companion_fish.txt "nat,level,nonce") joins
+   the party or PC through the gift path once the player stands still in the field; 5 a day (fish_today.txt keeps the count
+   by local day), off on XG. fish.js gives the page the count and the answer. Only the species and levels the page's spots
+   can give are accepted. */
+namespace {
+struct FishKind {
+  u16 nat;
+  u8 lo, hi;
+};
+const FishKind kFish[] = {
+    {129, 10, 18}, {72, 12, 20},  {320, 16, 24}, {170, 15, 22}, {370, 14, 22}, {222, 18, 24},  // Gateon Port
+    {118, 14, 24}, {60, 12, 20},  {183, 14, 22}, {339, 16, 24}, {349, 15, 20},                 // Agate Village
+    {54, 14, 22},  {270, 12, 20}, {283, 12, 20}, {120, 18, 24},                                // Phenac City
+    {98, 14, 22},  {90, 16, 24},  {116, 15, 23}, {131, 25, 30},                                // Pokemon HQ Lab
+    {73, 35, 42},  {319, 36, 44}, {130, 38, 45}, {171, 36, 42}, {321, 38, 45}, {230, 38, 44},  // Citadark Isle
+};
+constexpr int kFishPerDay = 5;
+}  // namespace
+void FishTick(int tick, bool quiet) {
+  if (!sWorld.ok || floordata == nullptr) return;
+  static bool loaded = false;
+  static int day = 0, count = 0;
+  static std::string result, wait;  // wait: why a kept fish is still waiting (kept until it is given)
+  if (!loaded) {
+    loaded = true;
+    std::ifstream f(sFolder / "fish_today.txt");
+    if (!(f >> day >> count)) day = 0, count = 0;
+  }
+  std::error_code ec;
+  const fs::path req = sFolder / "companion_fish.txt";
+  if (tick % 15 == 8) {
+    const int today = LocalDay();
+    if (today != day) day = today, count = 0;
+  }
+  if (tick % 15 == 8 && !fs::exists(req, ec)) wait.clear();
+  else if (tick % 15 == 8) {
+    std::string line;
+    {
+      std::ifstream f(req);
+      std::getline(f, line);
+    }
+    int nat = 0, level = 0;
+    long nonce = 0;
+    const bool parsed = std::sscanf(line.c_str(), "%d,%d,%ld", &nat, &level, &nonce) == 3;
+    bool known = false;
+    for (const FishKind& k : kFish)
+      if (k.nat == nat && level >= k.lo && level <= k.hi) known = true;
+    const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+    std::string msg;
+    bool ok = false, done = true;
+    if (!parsed || !known) msg = "That fish could not be read.";
+    else if (sWorld.xg) msg = "Fishing is off on Pokémon XG.";
+    else if (count >= kFishPerDay) msg = "That's all the fish you can keep today. Come back tomorrow!";
+    else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
+    else {
+      const auto it = sWorld.rowOf.find(nat);
+      const int32_t r = it == sWorld.rowOf.end() ? -3 : PortXD_GiftPokemon(it->second, level, 0, 0, 0, 0, 0);
+      ok = r >= 0 || r == -1;
+      if (ok) {
+        count++;
+        WriteWhole(sFolder / "fish_today.txt", std::to_string(day) + " " + std::to_string(count) + "\n");
+      }
+      msg = r >= 0 ? "It joined your party. Save your game to keep it."
+            : r == -1 ? "Your party is full, so it went to your PC. Save your game to keep it."
+            : r == -2 ? "There's no room in your party or your PC. Make some room, then keep it again."
+                      : "The game could not make this Pokémon.";
+      std::fprintf(stderr, "[fish] No.%d Lv%d: %s (%d)\n", nat, level, ok ? "given" : "not given", r);
+    }
+    if (done) {
+      wait.clear();
+      fs::remove(req, ec);
+      result = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+    }
+  }
+  if (tick % 30 != 13) return;
+  const std::string t = std::string("window.XDFish&&XDFish({\"on\":") + (sWorld.xg ? "0" : "1") + ",\"day\":" + std::to_string(day) +
+                        ",\"count\":" + std::to_string(count) + ",\"max\":" + std::to_string(kFishPerDay) +
+                        ",\"res\":" + (result.empty() ? "null" : result) + ",\"wait\":" + JsonString(wait) + "});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "fish.js", t)) last = t;
+}
 /* ---- 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js) ----
    Fast travel is the world map's own jump: floorLink(floor, 0), the place's main entrance, and the world map's visited mark.
    The world map's table is only in memory while the world map is on screen, so its floors and flags are kept from the
@@ -3213,6 +3294,7 @@ void CompanionLive(int tick) {
   IconsTick();              // the box icons from the disc, a few per frame until all are written
   SlotTick(tick);
   DayCareTick(tick, quiet); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
+  FishTick(tick, quiet);    // 0.5.9: fishing, the companion's MINIGAMES tab (companion_fish.txt, fish.js)
   ActTick(tick, quiet);     // 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js)
   SpotsTick(tick);          // 0.5.9: the POKé SPOTS page (spots.js)
   RoomMapTick(tick, quiet); // the room map (rooms/<id>.js, here.js)

@@ -4,6 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.9
 ### New
+- **MINIGAMES tab:** the Day Care rail button is now MINIGAMES, with FISHING and DAY CARE inside (the Day Care works as before). **Fishing:** at Gateon Port, Agate Village, Phenac City, the Pokémon HQ Lab and Citadark Isle, cast, wait for a bite, tap REEL, then hold REEL to pull and ease off before the line snaps. Each spot has six Pokémon, one of them rare, and a log of what you've found. Keep up to 5 a day: a kept one joins your party (or your PC when the party is full) the next time you stand still in the field. Off on Pokémon XG.
 - **Fast travel:** look at a place on MAP (or tap it on Home's world map) and press ✈ FAST TRAVEL to go straight to its main entrance, the way the world map takes you. Only places the in-game world map has unlocked, only while you stand in the field, and not during the story's Citadark Isle part. Open the world map in the game once so the companion knows its places.
 - **PURIFY NOW:** when a Shadow Pokémon in your party has a fully open heart, the Purify page shows it with a PURIFY NOW button: the Relic Stone's own purification plays where you stand.
 - **POKé SPOTS on MAP:** who is at the Rock, Oasis and Cave spots, their levels, snacks left, how many steps until they leave, when the next visitor may come, and when the last one arrived. The game counts steps, not time.

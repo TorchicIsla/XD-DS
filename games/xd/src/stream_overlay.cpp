@@ -3246,14 +3246,14 @@ void StepPalTick(int tick, bool quiet) {
 /* Contests: the companion runs the contest (its rules and the moves' contest data come from the player's Emerald ROM) and
    shows it on the top screen over the game. "begin <pid>" waits for the field, then opens an empty menu page: the game
    holds still while it is open. "end <pid> <category> <rank> <place>" gives the ribbon to the winner (the rank must be the
-   next one for that category, as in the GBA games) and closes the page. Pressing two of the controller's buttons within
-   two seconds while the page is open stops the contest (nothing is given). contest.js tells the page. */
+   next one for that category, as in the GBA games) and closes the page. Holding the controller's buttons down for three
+   seconds while the page is open stops the contest (nothing is given). contest.js tells the page. */
 bool ContestOpenPage();
 struct ContestState {
   bool live = false, closeNow = false;
   u32 pid = 0;
   std::string result, wait;
-  int frames = 0, lastPress = -1000;
+  int frames = 0, lastPress = -1;  // lastPress: the frame the buttons went down (-1: none held)
 };
 ContestState sContest;
 void ContestWrite() {
@@ -3306,6 +3306,7 @@ void ContestRequest(bool quiet) {
     sContest.closeNow = sContest.live;
   } else if (std::sscanf(line.c_str(), "cancel,%llu", &nonce) == 1) {
     msg = "The contest stopped.";
+    if (sContest.live) std::fprintf(stderr, "[contest] stopped from the companion\n");
     sContest.closeNow = sContest.live;
   } else {
     msg = "That request could not be read.";
@@ -3319,16 +3320,23 @@ void ContestRequest(bool quiet) {
 bool ContestPageFrame(void*, const PortMenuInput* in) {
   ContestState& C = sContest;
   C.frames++;
-  if (in != nullptr && in->pressed != 0) {  // two presses within two seconds: stop
-    if (C.frames - C.lastPress < 120) C.closeNow = true;
-    C.lastPress = C.frames;
+  /* a way out from the controller if the companion is gone: any buttons held down for three seconds. (Two presses within two
+     seconds stopped contests in build 22: players press A out of habit while the TV plays.) */
+  if (in != nullptr && in->held != 0) {
+    if (C.lastPress < 0) C.lastPress = C.frames;
+    if (C.frames - C.lastPress >= 180 && !C.closeNow) {
+      C.closeNow = true;
+      std::fprintf(stderr, "[contest] buttons held for 3 seconds: the contest stops\n");
+    }
+  } else {
+    C.lastPress = -1;
   }
   if (C.frames % 15 == 4) ContestRequest(true);
   if (C.frames % 30 == 11) ContestWrite();
   return !C.closeNow;
 }
 void ContestPageOpen(void*) {
-  sContest.frames = 0, sContest.lastPress = -1000, sContest.closeNow = false;
+  sContest.frames = 0, sContest.lastPress = -1, sContest.closeNow = false;
   std::fprintf(stderr, "[contest] the game is paused for the contest\n");
 }
 void ContestPageClose(void*) {

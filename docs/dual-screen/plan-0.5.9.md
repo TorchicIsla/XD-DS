@@ -84,7 +84,7 @@ Placed from the real boss teams (test kit export, Dec 3): "free" = empty team pl
 | Snattle, Phenac Stadium (580) | 1 | Shadow Absol | 28 |
 | Chobin, the robot (680, all three fights) | 2+ | Shadow Porygon | 27 |
 | Smarton, S.S. Libra (730) | 2 | Shadow Lanturn | 28 |
-| Zook (751, rematch 810) | 1 | Shadow Seviper (his Zangoose's rival) | 31 |
+| Zook (751, rematch 810) | 1 | his Seviper **becomes** Shadow Seviper (his Zangoose's rival; Dec 5: no second Seviper) | 31 |
 | Miror B., Outskirt (770) | 1 | Shadow Vigoroth | 29 |
 | Gonzap, Snagem (800) | 1 | Shadow Aerodactyl | 33 |
 | Gorigan, Key Lair (860) | 0 | Shadow Armaldo **in place of** his Sealeo | 37 |

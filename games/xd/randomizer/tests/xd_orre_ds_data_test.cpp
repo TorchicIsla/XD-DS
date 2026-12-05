@@ -33,7 +33,7 @@ static const OldMember kOldMembers[] = {
     {125, 137, 27, true, od::How::Add, 0, "Chobin"},
     {127, 137, 27, true, od::How::Add, 0, "Chobin"},
     {128, 171, 28, true, od::How::Add, 0, "Smarton"},
-    {147, 379, 31, true, od::How::Add, 0, "Zook"},
+    {147, 379, 31, true, od::How::Become, 379, "Zook"},  // 0.5.9: his own Seviper becomes Shadow (was a second, added Seviper)
     {134, 365, 29, true, od::How::Add, 0, "Miror B. (Outskirt)"},
     {145, 142, 33, true, od::How::Add, 0, "Gonzap"},
     {165, 391, 37, true, od::How::Replace, 342, "Gorigan (Key Lair)"},
@@ -82,8 +82,9 @@ int main() {
   for (size_t i = 0; greevil && i < 3; i++) greevil = d.greevil.birds[i] == kOldBirds[i] && Same(d.greevil.places[i], kOldGreevil[i]);
   check(greevil, "greevil: Moltres, Articuno, Zapdos to the Lugia fight; Shadow Metagross 50, Heracross 48, Mantine 48 in their places");
 
-  check(d.catchRates.size() == 4 && d.catchRates.at(144) == 45 && d.catchRates.at(145) == 45 && d.catchRates.at(146) == 45 && d.catchRates.at(249) == 30,
-        "catch_rates: the birds 45, Lugia 30 (and nothing else)");
+  check(d.catchRates.size() == 5 && d.catchRates.at(144) == 45 && d.catchRates.at(145) == 45 && d.catchRates.at(146) == 45 && d.catchRates.at(249) == 30 &&
+            d.catchRates.at(400) == 45,
+        "catch_rates: the birds 45, Lugia 30, Metagross 45 (and nothing else)");
 
   constexpr size_t kHomes = sizeof kOldHomes / sizeof kOldHomes[0];
   bool homes = d.homes.size() == kHomes;
@@ -103,7 +104,7 @@ int main() {
     check(od::ApplyChanges(text, c, error), "a file of changes reads");
     check(c.members.size() == d.members.size() && c.greevil.birds == d.greevil.birds, "parts it does not name stay as built in");
     check(c.catchRates.at(249) == 60 && c.catchRates.at(od::NationalOf("Absol") == 359 ? xd::learnsets::GameRow(359) : 0) == 90 && c.catchRates.at(145) == 45 &&
-              c.catchRates.size() == 5,
+              c.catchRates.size() == 6,
           "catch_rates: Lugia 60, Absol 90 added (its game row), the bad name and the rate past 255 refused, Zapdos kept");
     od::Home kyogre = d.homes[6];
     kyogre.size = 2.5f, kyogre.level = 65;

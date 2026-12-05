@@ -26,7 +26,7 @@
     {"who": "Chobin", "trainer": 125, "species": "Porygon", "level": 27, "shadow": true, "how": "add"},
     {"who": "Chobin", "trainer": 127, "species": "Porygon", "level": 27, "shadow": true, "how": "add"},
     {"who": "Smarton", "trainer": 128, "species": "Lanturn", "level": 28, "shadow": true, "how": "add"},
-    {"who": "Zook", "trainer": 147, "species": "Seviper", "level": 31, "shadow": true, "how": "add"},
+    {"who": "Zook", "trainer": 147, "species": "Seviper", "level": 31, "shadow": true, "how": "become"},
     {"who": "Miror B. (Outskirt)", "trainer": 134, "species": "Vigoroth", "level": 29, "shadow": true, "how": "add"},
     {"who": "Gonzap", "trainer": 145, "species": "Aerodactyl", "level": 33, "shadow": true, "how": "add"},
     {"who": "Gorigan (Key Lair)", "trainer": 165, "species": "Armaldo", "level": 37, "shadow": true, "how": "replace", "in_place_of": "Sealeo"},
@@ -49,12 +49,13 @@
     ]
   },
 
-  "_catch_rates": "Shadow Pokemon snag rates (the original game uses 3 for these). A rate here only ever makes the catch easier, never harder.",
+  "_catch_rates": "Shadow Pokemon snag rates (the disc has 25 for the three birds and 3 for Lugia; Metagross, from its own rate of 3, would get 25). A rate here only ever makes the catch easier, never harder.",
   "catch_rates": {
     "Articuno": 45,
     "Zapdos": 45,
     "Moltres": 45,
-    "Lugia": 30
+    "Lugia": 30,
+    "Metagross": 45
   },
 
   "_legendary_homes": [

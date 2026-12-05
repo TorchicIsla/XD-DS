@@ -652,7 +652,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .wmap{background:#05070c}.wmap .orre2 .lbl{font-size:13px}.rmap .rmz{z-index:3}
 .rmap .rmw8{position:absolute;inset:0;display:grid;place-items:center;color:#8890a6;font:700 22px/1.4 var(--f);text-align:center;padding:40px}
 .rmf{display:flex;gap:12px;margin-top:14px}.rmf div{flex:1;height:64px;border-radius:12px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:12px;padding:0 16px;font:700 17px/1.15 var(--f);color:#ccd}
-.rmf b{font:900 28px var(--f);color:#fff}
+.rmf b{flex:none;font:900 28px var(--f);color:#fff}
 /* purify: all sets, then one */
 .pg9{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:16px;height:calc(100% - 60px)}
 .pg9 .ps{position:relative;border:0;border-radius:16px;padding:14px;color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
@@ -851,8 +851,8 @@ function lettersTab(m){const u=data.unown||{},sp=u.spots||[],mask=u.mask|0,got={
  const tile=l=>{const lk=(l==='!'||l==='?')&&n<26,cls=[got[l]?'f':here(l)?'h':'',lk?'lk':'',l===me?'me':'',l===uSel?'sel':''].join(' ');
   return `<button class="ul ${cls}" data-ul="${l==='?'?'q':l==='!'?'x':l}">${l}</button>`};
  const L=uSel,lk=(L==='!'||L==='?');
- const hint=lk?(n<26?['Not yet','Comes as a Mystery Gift once you have all 26 letters.']:['Mystery Gift','Look for it on the companion’s Mystery Gift.']):
-  got[L]?['Caught',`Found in ${at[L]||'Orre'}.`]:at[L]?[`Somewhere in ${at[L]}`,here(L)?'You’re in this area now: look around!':'Go there and look around.']:['—',''];
+ const hint=lk?(n<26?['Not yet','Comes as a Mystery Gift once you have all 26 letters.']:['Mystery Gift','Look for it on the companion\'s Mystery Gift.']):
+  got[L]?['Caught',`Found in ${at[L]||'Orre'}.`]:at[L]?[`Somewhere in ${at[L]}`,here(L)?'You\'re in this area now: look around!':'Go there and look around.']:['—',''];
  return `<div class="urh"><b>UNOWN REPORT</b><span>${n} / 26 found${n<26?' · ! and ? at 26':''}</span></div><div class="ubar"><i style="width:${n/26*100}%"></i></div>
  <div class="ugrid">${[...UL].map(tile).join('')}</div>
  <div class="ulook"><span class="ubig ${got[L]?'f':''}">${L}</span><div><small>WHERE TO LOOK</small><b>${esc(hint[0])}</b><span>${esc(hint[1])}</span></div>
@@ -1079,7 +1079,7 @@ $('ph').onclick=e=>{const wz=e.target.closest('[data-wz]');if(wz){const k=wz.dat
    here.js: where the player is). Drawn once per room, then the view follows the player. ---- */
 let RM=null,RMROOM='',RMC=null,HERE=null,RMZ=1,RMFIT=false;
 const RMSAND=new Set(['64','65','77','A3','A4','A5','A9','AA','AB','AC','AD','5A','5B','5C','2E','39','3A','3B','3C','3D']);
-function roomMapHtml(h){return `<div class="rmap"${h?` style="flex:none;height:${h}px"`:''}><canvas></canvas><div class="rmz"><button data-rz="in">+</button><button data-rz="out">−</button><button data-rz="fit">⤢</button></div>${RMC?'':`<div class="rmw8">${HERE?'Drawing this room’s map…<br>stand still for a moment.':'Waiting for the game…'}</div>`}</div>`}
+function roomMapHtml(h){return `<div class="rmap"${h?` style="flex:none;height:${h}px"`:''}><canvas></canvas><div class="rmz"><button data-rz="in">+</button><button data-rz="out">−</button><button data-rz="fit">⤢</button></div>${RMC?'':`<div class="rmw8">${HERE?'Drawing this room\'s map…<br>stand still for a moment.':'Waiting for the game…'}</div>`}</div>`}
 function loadRoom(id){const o=document.getElementById('rmf');if(o)o.remove();const sc=document.createElement('script');sc.id='rmf';sc.src='rooms/'+id+'.js?t='+Date.now();sc.onerror=()=>{setTimeout(()=>{if(RMROOM===id&&!RM)loadRoom(id)},4000)};document.head.append(sc)}
 window.XDHere=o=>{if(!o||!o.room)return;HERE=o;if(o.room!==RMROOM){RMROOM=o.room;RM=null;RMC=null;loadRoom(o.room);if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()}roomMapDraw()};
 window.XDRoomMap=o=>{if(!o||o.room!==RMROOM||!o.g)return;const bin=Uint8Array.from(atob(o.g),c=>c.charCodeAt(0));
@@ -1127,7 +1127,7 @@ function daycare(){const el=$('pd');if(!el)return;
  const nm=r=>r?(nameOf(r)||('No.'+r)):'';const P=DC.p||[];
  const par=(m,side)=>m?`<div class="par" style="${side}:31%">${bicon(m.row,false,FD+m.row+'_small.png')}<span>${esc(nm(m.row).toUpperCase())} <span style="color:#ffd84a">Lv${m.lv}</span> ${m.sex===0?'<span class="bl">♂</span>':m.sex===1?'<span class="pk">♀</span>':''}</span></div>`:`<div class="par" style="${side}:31%;opacity:.6"><span style="width:84px;height:84px;border:3px dashed rgba(255,255,255,.5);border-radius:14px;display:block"></span><span>EMPTY</span></div>`;
  const eg=DC.egg,ready=eg&&eg.steps>=eg.need;
- const along=P.length<2?'Leave two Pokémon here to see if they get along':DC.chance>=70?'Very well: an egg comes quite often':DC.chance>=50?'Pretty well: an egg every few hundred steps, now and then':DC.chance>=20?'Not very well: an egg only once in a while':'They don’t get along: no eggs';
+ const along=P.length<2?'Leave two Pokémon here to see if they get along':DC.chance>=70?'Very well: an egg comes quite often':DC.chance>=50?'Pretty well: an egg every few hundred steps, now and then':DC.chance>=20?'Not very well: an egg only once in a while':'They don\'t get along: no eggs';
  const res=DC.res&&DCN&&DC.res.n===DCN?DC.res:null,busy=DCN&&!res;
  const sendable=data.party.map((m,i)=>({m,i})).filter(o=>!o.m.shadow&&o.m.name!=='EGG');
  el.innerHTML=`<div class="dc8"><div class="rmw" style="flex:1"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#5bbf6a,#1f7a3a)">DAY CARE</span><b class="tx">${P.length?P.map(m=>esc(nm(m.row))).join(' + '):'Nobody yet'}</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.walked|0} steps walked</span></div>
@@ -1135,7 +1135,7 @@ function daycare(){const el=$('pd');if(!el)return;
   <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?`Hatches into <b style="color:#ffd84a">${esc(nm(eg.row).toUpperCase())}</b> · Lv5<div class="bar"><i style="width:${Math.min(100,eg.steps/eg.need*100)}%"></i></div>${ready?'<b style="color:#7ad35a">READY</b>':''}`:'No egg yet: walk around with them here'}</div></div></div>
   ${res?`<div class="dcres ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="dcres">${esc(DC.wait||'Sending it to your game…')}</div>`:''}
   <div class="dcb"><button class="r" data-dc="hatch" ${ready?'':'disabled'}>HATCH ▶</button><button data-dc="take" ${P.length?'':'disabled'}>TAKE BACK</button><button data-dcsend="1" ${P.length<2?'':'disabled'}>${DCSEND?'CLOSE ▴':'SEND ONE…'}</button></div>
-  ${DCSEND?`<div class="rmw" style="padding:14px"><div class="rmh" style="margin-bottom:10px"><span class="lab8" style="background:linear-gradient(180deg,#3d7fd6,#1d4a8c)">SEND FROM YOUR PARTY</span></div><div class="dcs">${data.party.map((m,i)=>`<button data-dc="send ${i}" ${!m.shadow&&m.name!=='EGG'&&data.party.length>1?'':'disabled'}><span class="f">${bicon(m.row,m.shiny,m.pic)||pic(m)}</span>${esc(m.name)}<small>Lv${m.level}</small></button>`).join('')}</div><div style="font:600 15px var(--f);color:#9aa3b8;margin-top:8px">Shadow Pokémon and eggs can’t stay. Keep at least one Pokémon with you.</div></div>`:''}</div>`}
+  ${DCSEND?`<div class="rmw" style="padding:14px"><div class="rmh" style="margin-bottom:10px"><span class="lab8" style="background:linear-gradient(180deg,#3d7fd6,#1d4a8c)">SEND FROM YOUR PARTY</span></div><div class="dcs">${data.party.map((m,i)=>`<button data-dc="send ${i}" ${!m.shadow&&m.name!=='EGG'&&data.party.length>1?'':'disabled'}><span class="f">${bicon(m.row,m.shiny,m.pic)||pic(m)}</span>${esc(m.name)}<small>Lv${m.level}</small></button>`).join('')}</div><div style="font:600 15px var(--f);color:#9aa3b8;margin-top:8px">Shadow Pokémon and eggs can't stay. Keep at least one Pokémon with you.</div></div>`:''}</div>`}
 $('pd').onclick=e=>{const b=e.target.closest('[data-dc]');if(b&&!b.disabled){DCSEND=false;dcAsk(b.dataset.dc);return}if(e.target.closest('[data-dcsend]')){DCSEND=!DCSEND;daycare()}};
 /* the tip bar: tips, and every third turn the achievements you are close to */
 function almost(){const out=[];for(const x of (typeof ACH!=='undefined'?ACH:[])){if(AGOT[x.id]||(x.when&&!x.when()))continue;let v=null;try{v=x.src()}catch(e){}const n=aneed(x);
@@ -1319,8 +1319,8 @@ function gen3(){const el=$('p4');if(!el)return;
  /* 0.5.9: trading opens after the first visit to Gateon Port (travel.js says; the game refuses a trade before it too) */
  if(TRV&&!TRV.gateon){el.innerHTML=`<div class="memo" style="height:100%"><div class="tab tx">GEN 3 TRADE</div><div class="box"><div class="tlock"><div class="ic">🔒</div><h3 class="tx">TRADING OPENS AT GATEON PORT</h3><p class="tx">Visit Gateon Port once and trading with Ruby, Sapphire, Emerald, FireRed and LeafGreen opens here, long before the story ends.</p><div class="tst">Gateon Port: not visited yet</div></div></div></div>`;return}
  const native=!!window.XDNative&&!!window.XDNative.gba;
- if(!GBA||!GBA.have||GBA.err&&!GBA.gp){el.innerHTML=`<div style="display:block"><div class="g3top"><div class="g3save"><span class="gb"></span><div>${GBA&&GBA.have?'This save can’t be read':'No GBA save picked'}<small class="${GBA&&GBA.err?'err':''}">${GBA&&GBA.err?esc(GBA.err):'Ruby, Sapphire, Emerald, FireRed or LeafGreen (.sav from your GBA emulator)'}</small></div></div><button class="g3btn" data-g3a="pick">CHOOSE SAVE</button></div>
-  <div class="memo" style="height:600px"><div class="tab tx">HOW IT WORKS</div><div class="box tx" style="font:600 24px/1.55 var(--f);color:#ccc">1. Choose your GBA save (it is copied; your file isn’t touched).<br>2. Pick one of your Pokémon and one from the GBA party.<br>3. Stand still in the field and tap TRADE THESE TWO.<br>4. Save your XD game to keep it, then SAVE GBA COPY to put the traded GBA save back on your phone.<br><br><span style="color:#888">The GBA save is backed up before every trade. Not saving XD undoes the XD side.</span></div></div></div>`;return}
+ if(!GBA||!GBA.have||GBA.err&&!GBA.gp){el.innerHTML=`<div style="display:block"><div class="g3top"><div class="g3save"><span class="gb"></span><div>${GBA&&GBA.have?'This save can\'t be read':'No GBA save picked'}<small class="${GBA&&GBA.err?'err':''}">${GBA&&GBA.err?esc(GBA.err):'Ruby, Sapphire, Emerald, FireRed or LeafGreen (.sav from your GBA emulator)'}</small></div></div><button class="g3btn" data-g3a="pick">CHOOSE SAVE</button></div>
+  <div class="memo" style="height:600px"><div class="tab tx">HOW IT WORKS</div><div class="box tx" style="font:600 24px/1.55 var(--f);color:#ccc">1. Choose your GBA save (it is copied; your file isn't touched).<br>2. Pick one of your Pokémon and one from the GBA party.<br>3. Stand still in the field and tap TRADE THESE TWO.<br>4. Save your XD game to keep it, then SAVE GBA COPY to put the traded GBA save back on your phone.<br><br><span style="color:#888">The GBA save is backed up before every trade. Not saving XD undoes the XD side.</span></div></div></div>`;return}
  const ready=G3.px&&G3.pg&&!G3.n;
  const note=G3.n?(GBA.wait?esc(GBA.wait):'Trading…'):G3.msg?esc(G3.msg):G3.px&&G3.pg?'Both picked. Stand still in the field, then trade.':'Pick one Pokémon on each side.';
  el.innerHTML=`<div style="display:block"><div class="g3top"><div class="g3save"><span class="gb"></span><div>${esc((GBA.game||'GBA').toUpperCase())}${GBA.trainer?' · '+esc(GBA.trainer):''}<small>${esc(GBA.file||'')}</small></div></div><button class="g3btn" data-g3a="pick">CHOOSE SAVE</button></div>
@@ -1369,9 +1369,9 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  const T1=`${KIT&&KIT.on?`${gh('TESTING')}<div class="setr"><div>Test kit<small>The developer menu is on. Story points, unlocks and Pokémon for testing, on a spare save.</small></div><button class="g3btn" data-kit="1">OPEN</button></div>`:''}${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
  <div class="setr"><div>Text size<small>Larger text for descriptions, tips and lists.</small></div><div class="seg3"><button class="${SET.big?'':'on'}" data-big="0">NORMAL</button><button class="${SET.big?'on':''}" data-big="1">LARGE</button></div></div>
  ${row('lite','Lighter companion','Saves battery: the bottom screen checks the game less often and makes Pokémon pictures more slowly. No 3D models made in the background.')}
- ${gh('BATTLE')}${row('hidebm','Hide the battle menu on the top screen','While this page is open, the game’s FIGHT / POKéMON menu isn’t drawn. The controller still works.')}
+ ${gh('BATTLE')}${row('hidebm','Hide the battle menu on the top screen','While this page is open, the game\'s FIGHT / POKéMON menu isn\'t drawn. The controller still works.')}
  ${SET.hidebm?row('bsign','Sign on the top screen','“Choose on the bottom screen” while you choose; it slides down after 3 seconds.'):''}
- ${gh('3D MODELS')}${row('premake','Make every Pokémon’s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
+ ${gh('3D MODELS')}${row('premake','Make every Pokémon\'s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
  ${row('autoplay','Play idle animations right away','Models move without tapping ▶ PLAY. Each takes a moment the first time.')}`;
  const devNext=KIT?!!KIT.next:false,devNow=KIT?!!KIT.on:false;
  const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
@@ -1381,18 +1381,18 @@ ${gh('ORRE DS DATA')}<div class="setr"><div>Data file<small>${dataText()}</small
 
  ${gh('YOUR DATA')}<div class="setr"><div>Backup<small>${esc(BKMSG||'Settings, achievements, places visited and trades, in one file you can keep or move to another device.')}</small></div><div class="two2"><button class="g3btn" data-bk="save">BACKUP</button><button class="g3btn" data-bk="load">RESTORE</button></div></div>`;
  const T4=`${gh('LEGENDARIES &amp; MORE')}<div class="setr"><div>Extras beyond the original game<small>Each can be turned off; what you have caught and found is kept either way.</small></div></div>
- ${row('legends','Legendaries around Orre','Duking’s rumors lead to legendaries standing in their own places around Orre, one after another.')}
- ${row('pdamail','Duking’s P★DA mail','Each rumor also arrives as real mail in the game’s P★DA.')}
+ ${row('legends','Legendaries around Orre','Duking\'s rumors lead to legendaries standing in their own places around Orre, one after another.')}
+ ${row('pdamail','Duking\'s P★DA mail','Each rumor also arrives as real mail in the game\'s P★DA.')}
  ${row('daycare','Day Care','Leave two Pokémon from the companion; eggs come as you walk, and hatch here.')}
- <div class="setr"><div>Unown around Orre<small>26 Unown hidden in rooms across the region. Turned on and off in the game’s own Settings ▸ Enhanced.</small></div></div>
- ${gh('GBA GAME IN THE SLOT')}${row('slot','GBA game in the slot','Like a GBA game in the slot: each Poké Spot gets two Pokémon from the game whose ROM you picked above (Ruby, Sapphire, Emerald, FireRed or LeafGreen), ones Pokémon XD doesn’t give. New every day; rare ones now and then. It also lets rumors reach you.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}
+ <div class="setr"><div>Unown around Orre<small>26 Unown hidden in rooms across the region. Turned on and off in the game's own Settings ▸ Enhanced.</small></div></div>
+ ${gh('GBA GAME IN THE SLOT')}${row('slot','GBA game in the slot','Like a GBA game in the slot: each Poké Spot gets two Pokémon from the game whose ROM you picked above (Ruby, Sapphire, Emerald, FireRed or LeafGreen), ones Pokémon XD doesn\'t give. New every day; rare ones now and then. It also lets rumors reach you.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}
  ${hardRow(gh)}
  ${gh('SHINY POKéMON')}${row('shinyoff','No shiny lock','Shadow Pokémon, gifts and Poké Spot visitors can be shiny too.')}
  <div class="setr"><div>Shiny odds<small>How often a new Pokémon is shiny. Day Care eggs are always 1 in 512.</small></div><div class="seg3"><button class="${SET.odds512?'':'on'}" data-odds="0">1 IN 8192</button><button class="${SET.odds512?'on':''}" data-odds="1">1 IN 512</button></div></div>`;
  const T3=`${gh('APP ICON')}<div class="setr"><div>Home-screen icon<small>The launcher may take a few seconds to show it. On some phones the home-screen shortcut has to be added again.</small></div></div>
  <div class="icons">${ICONS.map(i=>`<button class="ico ${SET.icon===i[0]?'on':''}" data-icon="${i[0]}"><img src="${i[2]}" alt=""><span>${i[1].toUpperCase()}</span></button>`).join('')}</div>
- ${gh('ABOUT')}<div class="setr"><div>What’s new in v${VER}<small>This version’s changes.</small></div><button class="g3btn" data-sheet="new">OPEN</button></div>
- <div class="setr"><div>Credits &amp; notice<small>Who made what this is built on, and what is and isn’t included.</small></div><button class="g3btn" data-sheet="credits">OPEN</button></div>
+ ${gh('ABOUT')}<div class="setr"><div>What's new in v${VER}<small>This version's changes.</small></div><button class="g3btn" data-sheet="new">OPEN</button></div>
+ <div class="setr"><div>Credits &amp; notice<small>Who made what this is built on, and what is and isn't included.</small></div><button class="g3btn" data-sheet="credits">OPEN</button></div>
  <div class="verl"><span>ORRE DS v${VER}${BLD?' · build '+BLD:''} · companion page 22</span><span>Status screen: tap the ball 3 times</span></div>`;
  $('p5').innerHTML=`<div class="ptw"><div class="mtabs">${[['companion','COMPANION'],['enhanced','ENHANCED'],['data','DATA'],['about','ABOUT']].map(t=>`<button class="${stab===t[0]?'on':''}" data-stab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',stab==='data'?T2:stab==='about'?T3:stab==='enhanced'?T4:T1,'mtabbed')}</div>`}
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}const df=e.target.closest('[data-dfile]');if(df){try{XDNative.gba(df.dataset.dfile)}catch(_){}return}
@@ -1419,7 +1419,7 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  const B=(attr,label,sub,on)=>`<button ${attr} class="${on?'on':''}">${label}${sub?`<small>${sub}</small>`:''}</button>`;
  const sp=DEX?Object.values(DEX).filter(d=>d.n>0).sort((a,b)=>a.n-b.n||a.i-b.i):[];if(!KITROW&&sp.length)KITROW=sp[0].i;
  const gift=KIT.gift|0,it=(KIT.items||[]),ic=KIT.icons||{};
- const body=`<div class="kw">This changes the save that is loaded now. Use a spare save, and don’t save over your real one. Story jumps, Pokémon and gifts happen when you stand still in the field.</div>
+ const body=`<div class="kw">This changes the save that is loaded now. Use a spare save, and don't save over your real one. Story jumps, Pokémon and gifts happen when you stand still in the field.</div>
  ${KITTAB==='story'?`<div class="kh">STORY POINT · now ${KIT.story|0}</div><div class="kb">${KSTORY.map(k=>B(`data-ks="${k[1]}"`,k[0],k[2]?'rumor: '+k[2]:'',(KIT.story|0)>=+k[1])).join('')}</div>
  <div class="kh">UNLOCKS</div><div class="kb">${B('data-kv="mt100"','Mt. Battle 100','Jirachi')}${B('data-kv="caughtxd"','Catch all XD gives','Mew')}${['jirachi','mew','celebi','wailmer'].map((g,k)=>B(`data-kv="forcegift ${g}"`,'Force '+g.toUpperCase(),'this session',(gift>>k)&1)).join('')}${gift?B('data-kv="forcegift off"','Gifts: off'):''}</div>`:''}
  ${KITTAB==='add'?`<div class="kh">ADD A POKéMON · to your party (or PC)</div>
@@ -1580,7 +1580,7 @@ function backup(what){if(!window.XDNative||!XDNative.backup){BKMSG='Not availabl
  else{try{XDNative.backup('')}catch(e){perr('restore: '+e.message)}BKMSG='Choose a backup file…'}
  BKW=Date.now();settings();const poll=()=>{if(Date.now()-BKW>180000)return;load('backup.js','bkf');setTimeout(poll,2000)};setTimeout(poll,1500)}
 window.XDBackup=o=>{if(!o||o.t===BKT||o.t<BKW)return;BKT=o.t;BKW=0;
- if(!o.ok){BKMSG=o.msg||'That didn’t work.'}
+ if(!o.ok){BKMSG=o.msg||'That didn\'t work.'}
  else if(o.what==='saved'){BKMSG='Backup saved.'}
  else if(o.what==='restore'&&o.data&&o.data.data){const d=o.data.data;let n=0;for(const k in d)if(/^xd/.test(k)&&typeof d[k]==='string'){try{localStorage.setItem(k,d[k]);n++}catch(e){}}
   try{localStorage.setItem('xdseen',VER)}catch(e){}BKMSG='Restored '+n+' items. Reloading…';settings();setTimeout(()=>location.reload(),1200);return}
@@ -1598,7 +1598,7 @@ const CREDITS=`<h4>ORRE DS</h4><p>A fan project: the Android build of the Pokém
 <h4>NOTICE</h4><p>Pokémon and all related names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. This project is not affiliated with or endorsed by them. You need your own legally obtained copy of the game.</p>`;
 function sheet(what){const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!what)return;
  const body=what==='new'?(NOTES?md(NOTES):'<p>The notes for this version come with the app.</p>'):CREDITS;
- st.insertAdjacentHTML('beforeend',`<div class="sheet"><h2>${what==='new'?'WHAT’S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">ORRE DS v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
+ st.insertAdjacentHTML('beforeend',`<div class="sheet"><h2>${what==='new'?'WHAT\'S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">ORRE DS v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
  if(what==='new')try{localStorage.setItem('xdseen',VER)}catch(e){}}
 $('stage').addEventListener('click',e=>{if(e.target.closest('[data-shok]'))sheet(null)});
 /* ---- controller: Select + the D-pad moves a highlight on the bottom screen, Select + A taps it ---- */
@@ -1672,7 +1672,7 @@ function mailSheet(){const L=mails();if(!L.length)return;const st=$('stage');let
 function giftSheet(id){GIFTID=id;const g=giftOf(id),G=GIFT[id];const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!g||!G)return;
  const res=REW.res&&GIFTN&&REW.res.n===GIFTN?REW.res:null,busy=GIFTN&&!res;
  const note=res?`<p class="gres ${res.ok?'ok':''}">${esc(res.msg)}</p>`:busy?`<p class="gres">${esc(REW.wait||'Sending it to your game…')}</p>`:g.got?'<p class="gres ok">This save already received it.</p>':'';
- st.insertAdjacentHTML('beforeend',`<div class="sheet mg fit ${G.col}"><h2>MYSTERY GIFT</h2><div class="sub">${id==='wailmer'?'A GIFT FROM DUKING':'ACHIEVEMENT REWARD'}</div><div class="body tx"><div class="gift"><div class="face">${bicon(g.row,false,FD+g.row+'_small.png')}</div><div><div class="no">No. ${g.nat}</div><div class="nm">${G.name}</div><div class="types">${G.types.map(t=>`<span style="background:${t[1]}">${t[0]}</span>`).join('')}</div><div class="lv">Lv ${g.level} · ${G.kind}</div></div></div><div class="unlock"><b>UNLOCKED BY</b>${esc(G.why)}</div><div class="ginfo"><div><b>⇣</b>To your party, or your PC if it’s full</div><div><b>1×</b>One per save file</div><div><b>✎</b>Save your game afterwards to keep it</div></div>${note}</div><div class="yn"><button data-shok="1">${res||g.got?'CLOSE':'LATER'}</button>${g.ready&&!g.got&&!busy?`<button class="y" data-gift="${id}">RECEIVE</button>`:''}</div></div>`)}
+ st.insertAdjacentHTML('beforeend',`<div class="sheet mg fit ${G.col}"><h2>MYSTERY GIFT</h2><div class="sub">${id==='wailmer'?'A GIFT FROM DUKING':'ACHIEVEMENT REWARD'}</div><div class="body tx"><div class="gift"><div class="face">${bicon(g.row,false,FD+g.row+'_small.png')}</div><div><div class="no">No. ${g.nat}</div><div class="nm">${G.name}</div><div class="types">${G.types.map(t=>`<span style="background:${t[1]}">${t[0]}</span>`).join('')}</div><div class="lv">Lv ${g.level} · ${G.kind}</div></div></div><div class="unlock"><b>UNLOCKED BY</b>${esc(G.why)}</div><div class="ginfo"><div><b>⇣</b>To your party, or your PC if it's full</div><div><b>1×</b>One per save file</div><div><b>✎</b>Save your game afterwards to keep it</div></div>${note}</div><div class="yn"><button data-shok="1">${res||g.got?'CLOSE':'LATER'}</button>${g.ready&&!g.got&&!busy?`<button class="y" data-gift="${id}">RECEIVE</button>`:''}</div></div>`)}
 $('stage').addEventListener('click',e=>{const gb=e.target.closest('[data-gift]');if(gb){GIFTN=Date.now();try{window.XDNative&&XDNative.gift&&XDNative.gift(gb.dataset.gift+','+GIFTN)}catch(_){}giftSheet(gb.dataset.gift);return}
  if(e.target.closest('[data-mspot]')){sheet(null);mapAll=true;mapSpots=false;viewPlace=null;show(2);return}
  const go=e.target.closest('[data-gopen]');if(go){GIFTN=0;giftSheet(go.dataset.gopen);return}
@@ -1701,7 +1701,7 @@ const CHAP=[
  ['The missing ship','A ship that vanished turns up somewhere unexpected. Get on board.'],
  ['Back where it started','Someone is still lurking close to home. Go back and deal with them.'],
  ['An old gang','A gang of Pokémon thieves has plans of its own. Pay them a visit.'],
- ['The secret base','The trail leads to the organization’s base. Break in.'],
+ ['The secret base','The trail leads to the organization\'s base. Break in.'],
  ['The island stronghold','You have reached their island fortress. Fight your way through.'],
  ['The inner circle','Their top people stand between you and the leader.'],
  ['The final battle','Only the leader is left.'],
@@ -1739,7 +1739,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  const shadowNow=()=>PUR?(data.party||[]).filter(m=>m.shadow).length+(PUR.boxes||[]).length+(PUR.stages||[]).filter(x=>x.shadow).length:null;
  const pur=()=>{if(GP(3)!==null)return GP(3);if(PUR&&PUR.snag)return PUR.snag.filter(x=>x[3]).length;const s=snag(),n=shadowNow();return s===null||n===null?null:Math.max(0,s-n)};
  const seen=()=>DEX?SEEN.size:null,caught=()=>DEX?CAUGHT.size:null,lv=()=>data.party&&data.party.length?Math.max(...data.party.map(m=>m.level||0)):null;
- [[1,'First Snag','Snag your first Shadow Pokémon.'],[5,'Snag Squad','Snag 5 Shadow Pokémon.'],[10,'Snag Machine','Snag 10 Shadow Pokémon.'],[25,'Shadow Hunter','Snag 25 Shadow Pokémon.'],[50,'Cipher’s Nightmare','Snag 50 Shadow Pokémon.']]
+ [[1,'First Snag','Snag your first Shadow Pokémon.'],[5,'Snag Squad','Snag 5 Shadow Pokémon.'],[10,'Snag Machine','Snag 10 Shadow Pokémon.'],[25,'Shadow Hunter','Snag 25 Shadow Pokémon.'],[50,'Cipher\'s Nightmare','Snag 50 Shadow Pokémon.']]
   .forEach(([n,t,d])=>a('snag'+n,'SNAG',n>1?n:'◆',t,d,n,snag,1));
  a('snag83','SNAG','◆','Snagged Them All',()=>more()?`Snag all ${SHN()} Shadow Pokémon in the story (${OPTS.base} + ${SHN()-OPTS.base} more).`:`Snag all ${SHN()} Shadow Pokémon.`,SHN,snag,1,()=>more()?'MORE SHADOWS':'');
  [[1,'Open Heart','Purify a Shadow Pokémon.'],[5,'Healer','Purify 5 Shadow Pokémon.'],[10,'Relic Keeper','Purify 10 Shadow Pokémon.'],[25,'Heart Mender','Purify 25 Shadow Pokémon.']]
@@ -1759,13 +1759,13 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('trade1','TRADE','⇄','Link Cable','Trade with a Gen 3 game.',1,()=>+(localStorage.getItem(K('xdtrades'))||0));a('trade5','TRADE','⇄','Pen Pals','Trade 5 times with Gen 3 games.',5,()=>+(localStorage.getItem(K('xdtrades'))||0));
  /* the story: bosses beaten, in order (story.js steps) */
  const steps=()=>STORY&&STORY.steps?STORY.steps.filter(x=>x[0]).length:null,stepsAll=()=>STORY&&STORY.steps&&STORY.steps.length?STORY.steps.length:14;
- [[1,'A Rough Start','Deal with the trouble at the lab where it all begins.'],[3,'On the Trail','Beat 3 of the story’s bosses.'],[7,'Halfway There','Beat 7 of the story’s bosses.'],[11,'Deep Cover','Beat 11 of the story’s bosses.']]
+ [[1,'A Rough Start','Deal with the trouble at the lab where it all begins.'],[3,'On the Trail','Beat 3 of the story\'s bosses.'],[7,'Halfway There','Beat 7 of the story\'s bosses.'],[11,'Deep Cover','Beat 11 of the story\'s bosses.']]
   .forEach(([n,t,d])=>a('story'+n,'STORY','▲',t,d,n,steps));
  a('storyend','STORY','★','Hero of Orre','Finish the story.',stepsAll,steps);
  /* battles and the post-game */
  [[10,'Battle Ready','Win 10 different trainer battles.'],[50,'Seasoned Trainer','Win 50 different trainer battles.'],[150,'Battle Master','Win 150 different trainer battles.'],[200,'Battle Hardened','Win 200 different trainer battles.']].forEach(([n,t,d])=>a('win'+n,'BATTLE','⚔',t,d,n,()=>GP(13)));
  a('colo1','BATTLE','◆','Colosseum Champion','Win your first Colosseum challenge.',1,()=>GP(9));
- a('colo2','BATTLE','◆','Tower Champion','Win the tower’s Colosseum challenge.',1,()=>GP(10));
+ a('colo2','BATTLE','◆','Tower Champion','Win the tower\'s Colosseum challenge.',1,()=>GP(10));
  a('colo3','BATTLE','◆','Champion of Orre','Win the Orre Colosseum.',1,()=>GP(11));
  a('mtb','BATTLE','100','Mountain Climber','Win 100 battles in a row on the mountain.',1,()=>GP(12));
  a('cds','BATTLE','◎','Sim Master','Clear every Battle CD.',()=>GP(5)||50,()=>GP(4));
@@ -1812,7 +1812,7 @@ let CLAIMN=0,CLAIMT=0,CLAIMQ=[],CLAIMID='';
 /* one claim at a time: the game reads a single request file, so a second CLAIM tapped while the first waits used to replace it
    (and the first never came). Later ones wait here and go once the game has answered. */
 function claimSend(){if(CLAIMN||!CLAIMQ.length)return;CLAIMID=CLAIMQ.shift();CLAIMN=Date.now();try{window.XDNative&&XDNative.claim&&XDNative.claim(CLAIMID+','+CLAIMN)}catch(_){}
- const n=CLAIMN;setTimeout(()=>{if(CLAIMN===n)toast2('The game hasn’t answered yet. Stand still in the field with no menu open, and it will come.',6000)},20000)}
+ const n=CLAIMN;setTimeout(()=>{if(CLAIMN===n)toast2('The game hasn\'t answered yet. Stand still in the field with no menu open, and it will come.',6000)},20000)}
 function toast2(msg,ms){const st=$('stage');let el=st.querySelector('.toast2');if(!el){el=document.createElement('div');el.className='toast2 tx';st.appendChild(el)}el.textContent=msg;clearTimeout(CLAIMT);CLAIMT=setTimeout(()=>el.remove(),ms||4500)}
 function claimCheck(){if(!CLAIMN||!REW)return;const c=REW.claim;if(c&&c.n===CLAIMN){CLAIMN=0;toast2(c.msg+(CLAIMQ.length?` (${CLAIMQ.length} more on the way)`:''),5000);if(PAGES[cur]==='p7')achv();setTimeout(claimSend,1500)}else if(REW.wait)toast2(REW.wait,4000)}
 /* a copy of the achievements (with trades and places visited) in the companion folder: back if this browser's storage is cleared */

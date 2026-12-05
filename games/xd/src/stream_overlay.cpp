@@ -227,13 +227,6 @@ struct PCBOX {
   Pokemon* getPokemon(signed char, signed char);
 };
 
-struct DarkPokemon {
-  bool isRelive() const;
-};
-extern "C" {
-DarkPokemon* darkPokemonGetDarkPokemon(uint32_t id);
-void pokemonBiosSetFriend(void* pokemon, uint16_t value);
-}
 #include <port_menu.h>
 
 namespace xd::stream {
@@ -3097,13 +3090,8 @@ bool RecShiny(const u8* r) {
   return ((pid >> 16) ^ (pid & 0xFFFF) ^ (ot >> 16) ^ (ot & 0xFFFF)) < 8;
 }
 bool RecEgg(const u8* r) { return (r[0x1D] & 0x80) != 0; }
-/* a Shadow Pokemon not yet purified (its Shadow record says so) */
-bool RecShadow(const u8* r) {
-  const u16 id = RecU16(r, 0xBA);
-  if (id == 0) return false;
-  const DarkPokemon* dp = darkPokemonGetDarkPokemon(id);
-  return dp != nullptr && !dp->isRelive();
-}
+/* a Shadow Pokemon not yet purified (the same test the party page uses) */
+bool RecShadow(const u8* r) { return pokemonIsDarkPokemon(const_cast<u8*>(r)) != 0; }
 /* the party slot holding this personality value (not an egg), or -1 */
 int SlotOfPid(u32 pid) {
   if (pid == 0) return -1;
@@ -3192,7 +3180,10 @@ void StepPalTick(int tick, bool quiet) {
             P.toFriend = 0;
             u8* r = PartyRec(slot);
             const u16 fr = RecU16(r, 0x06);
-            if (fr < 255) pokemonBiosSetFriend(r, static_cast<u16>(fr + 1));
+            if (fr < 255) {
+              const u16 up = static_cast<u16>(fr + 1);
+              std::memcpy(r + 0x06, &up, 2);  // the record's friendship, like the contest ribbons below
+            }
           }
           if (++P.toFind >= 500) {
             P.toFind = 0;

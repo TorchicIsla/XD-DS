@@ -229,6 +229,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         ws.setAllowFileAccessFromFileURLs(true);      // gbaart/ and font/ beside the page
         ws.setAllowUniversalAccessFromFileURLs(true);
         ws.setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+        ws.setMediaPlaybackRequiresUserGesture(false); // the contest's music starts by itself
         w.setFocusable(false);                        // the controller stays with the game's window
         w.setFocusableInTouchMode(false);
         w.setOnTouchListener((v, e) -> true);

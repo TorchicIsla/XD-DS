@@ -228,6 +228,9 @@ struct PCBOX {
 };
 
 #include <port_menu.h>
+#include <port_audio.h>
+#include <audio_stream.h>
+#include <audio_codec.h>
 
 namespace xd::stream {
 
@@ -3248,6 +3251,104 @@ void StepPalTick(int tick, bool quiet) {
    holds still while it is open. "end <pid> <category> <rank> <place>" gives the ribbon to the winner (the rank must be the
    next one for that category, as in the GBA games) and closes the page. Holding the controller's buttons down for three
    seconds while the page is open stops the contest (nothing is given). contest.js tells the page. */
+/* Contest music (0.6.0): XD's own tracks, read from the player's disc and written once as WAV files into music/ for the
+   contest's top-screen page (contest_tv.html plays them; the game's own sound is turned down while a contest runs).
+   Battle Bingo's battle theme for the rounds; the "stage" result jingles for 1st to 4th place. Nothing of the game in the app. */
+constexpr int kMusicVersion = 1;
+const char* const kContestTracks[][2] = {{"stm_bgm_B_bingo.fsys", "contest_round"},      {"stm_bgm_bingo.fsys", "contest_intro"},
+                                         {"stm_bgm_stage_perfect.fsys", "contest_1st"},  {"stm_bgm_stage_verygood.fsys", "contest_2nd"},
+                                         {"stm_bgm_stage_good.fsys", "contest_3rd"},     {"stm_bgm_stage_bad.fsys", "contest_4th"}};
+constexpr int kContestTrackCount = static_cast<int>(sizeof kContestTracks / sizeof kContestTracks[0]);
+struct MusicState {
+  int step = -1;  // -1: check the marker; 0..n-1: read that archive; n: decoding; n+1: done
+  std::vector<std::vector<uint8_t>> archives;
+  std::atomic<int> made{-1};  // set by the worker when it is done
+};
+MusicState sMusic;
+bool WriteWav(const fs::path& to, const engine::audio::Pcm& pcm) {
+  const int ch = pcm.Channels();
+  const size_t frames = pcm.Frames();
+  if (ch < 1 || frames == 0) return false;
+  const uint32_t data = static_cast<uint32_t>(frames * static_cast<size_t>(ch) * 2), rate = static_cast<uint32_t>(pcm.rate);
+  std::string out;
+  out.reserve(44 + data);
+  auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; i++) out.push_back(static_cast<char>(v >> (8 * i))); };
+  auto u16 = [&](uint16_t v) { out.push_back(static_cast<char>(v)), out.push_back(static_cast<char>(v >> 8)); };
+  out += "RIFF", u32(36 + data), out += "WAVEfmt ", u32(16), u16(1), u16(static_cast<uint16_t>(ch)), u32(rate), u32(rate * static_cast<uint32_t>(ch) * 2),
+      u16(static_cast<uint16_t>(ch * 2)), u16(16), out += "data", u32(data);
+  for (size_t i = 0; i < frames; i++)
+    for (int k = 0; k < ch; k++) u16(static_cast<uint16_t>(static_cast<int16_t>(std::lround(std::clamp(pcm.ch[k][i], -1.f, 1.f) * 32767.f))));
+  return WriteWhole(to, out);
+}
+int DecodeContestMusic(const fs::path& dir, const std::vector<std::vector<uint8_t>>& archives) {
+  int made = 0;
+  for (int t = 0; t < kContestTrackCount; t++) {
+    const std::vector<uint8_t>& b = archives[static_cast<size_t>(t)];
+    FsysArchive a{};
+    if (b.empty() || !Fsys_Open(b.data(), b.size(), &a)) continue;
+    int hi = -1, bi = -1;
+    for (uint32_t i = 0; i < a.count; i++) {
+      FsysEntry e{};
+      if (!Fsys_Entry(&a, i, &e)) continue;
+      if (e.type == 20 && hi < 0) hi = static_cast<int>(i);
+      if (e.type == 21 && bi < 0) bi = static_cast<int>(i);
+    }
+    if (hi < 0 || bi < 0) continue;
+    auto get = [&](int i) {
+      uint32_t n = 0;
+      uint8_t* p = Fsys_Extract(&a, static_cast<uint32_t>(i), &n);
+      std::vector<uint8_t> v(p, p + (p != nullptr ? n : 0));
+      std::free(p);
+      return v;
+    };
+    engine::audio::Pcm pcm;
+    engine::audio::LoopPoints loop;
+    engine::audio::StreamInfo info;
+    std::string error;
+    if (engine::audio::DecodeStream(get(hi), get(bi), pcm, loop, info, error) && WriteWav(dir / (std::string(kContestTracks[t][1]) + ".wav"), pcm)) made++;
+    else std::fprintf(stderr, "[contest] music %s: %s\n", kContestTracks[t][0], error.c_str());
+  }
+  return made;
+}
+void ContestMusicTick(bool quiet) {
+  MusicState& M = sMusic;
+  const fs::path dir = sFolder / "music";
+  if (M.step == -1) {
+    std::ifstream f(dir / "contest.txt");
+    int v = 0;
+    M.step = (f >> v) && v == kMusicVersion ? kContestTrackCount + 1 : 0;
+    return;
+  }
+  if (M.step < kContestTrackCount) {
+    if (!quiet) return;  // the disc is read while the game stands still in the field
+    M.archives.push_back(xd::kit2::DiscFile(kContestTracks[M.step][0]));
+    M.step++;
+    if (M.step == kContestTrackCount) {
+      std::error_code ec;
+      fs::create_directories(dir, ec);
+      std::thread([dir, archives = std::move(M.archives)]() {
+        const int made = DecodeContestMusic(dir, archives);
+        if (made == kContestTrackCount) WriteWhole(dir / "contest.txt", std::to_string(kMusicVersion) + "\n");
+        std::fprintf(stderr, "[contest] music: %d of %d tracks made from the disc\n", made, kContestTrackCount);
+        sMusic.made = made;
+      }).detach();
+      M.archives.clear();
+    }
+    return;
+  }
+  if (M.step == kContestTrackCount && M.made.load() >= 0) M.step = kContestTrackCount + 1;
+}
+/* the game's own sound, turned down while a contest is on the top screen (its music would play under the TV's) */
+float GameVolume() {
+  const es::Registry& reg = es::Global();
+  return reg.Find("audio.master_volume") != es::kNoSetting ? static_cast<float>(reg.Int("audio.master_volume").Get()) / 100.f : 1.f;
+}
+float MusicVolume() {
+  const es::Registry& reg = es::Global();
+  float v = GameVolume();
+  if (reg.Find("audio.music_volume") != es::kNoSetting) v *= static_cast<float>(reg.Int("audio.music_volume").Get()) / 100.f;
+  return v;
+}
 bool ContestOpenPage();
 struct ContestState {
   bool live = false, closeNow = false;
@@ -3258,7 +3359,7 @@ struct ContestState {
 ContestState sContest;
 void ContestWrite() {
   const std::string t = std::string("window.XDContest&&XDContest({\"live\":") + (sContest.live ? "1" : "0") + ",\"pid\":" +
-                        std::to_string(sContest.pid) + ",\"on\":" + (sWorld.xg ? "0" : "1") + ",\"party\":" + PartyJson() + ",\"res\":" +
+                        std::to_string(sContest.pid) + ",\"on\":" + (sWorld.xg ? "0" : "1") + ",\"vol\":" + std::to_string(std::lround(MusicVolume() * 100.f)) + ",\"party\":" + PartyJson() + ",\"res\":" +
                         (sContest.result.empty() ? "null" : sContest.result) + ",\"wait\":" + JsonString(sContest.wait) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "contest.js", t)) last = t;
@@ -3337,10 +3438,12 @@ bool ContestPageFrame(void*, const PortMenuInput* in) {
 }
 void ContestPageOpen(void*) {
   sContest.frames = 0, sContest.lastPress = -1, sContest.closeNow = false;
+  PortAudio_SetVolume(0.f);  // the TV plays the contest's music; the game's own sound waits
   std::fprintf(stderr, "[contest] the game is paused for the contest\n");
 }
 void ContestPageClose(void*) {
   sContest.live = false, sContest.closeNow = false;
+  PortAudio_SetVolume(GameVolume());
   ContestWrite();
   std::fprintf(stderr, "[contest] the contest is over; the game goes on\n");
 }
@@ -3348,6 +3451,7 @@ const PortMenuPage kContestPage{"contest", ContestPageOpen, ContestPageFrame, Co
 bool ContestOpenPage() { return PortMenu_Open(&kContestPage); }
 void ContestTick(int tick, bool quiet) {
   if (!sWorld.ok || floordata == nullptr || sContest.live) return;  // while it runs, the page's frames do the work
+  if (tick % 30 == 19) ContestMusicTick(quiet);
   if (tick % 15 == 6) ContestRequest(quiet);
   if (tick % 30 == 25) ContestWrite();
 }

@@ -1432,7 +1432,7 @@ function conStart(){const m=CON.mon,c=CON.cat,r=CON.rank;
  Object.assign(CON,{phase:'live',ent,round:0,crowd:0,order:[0,1,2,3].sort(()=>Math.random()-.5),busy:true,log:''});
  conShow({phase:'intro',msg:'',now:-1});contests();
  setTimeout(()=>{CON.round=1;CON.busy=false;conShow({phase:'appeal',msg:`Round 1! ${ent[CON.order[0]].name} is up first.`,now:-1});contests()},3200)}
-function conShow(x){CON.tv=Object.assign({floor:GART&&GART.floor||'',cat:CON.cat,rank:CON.rank,round:CON.round,of:5,crowd:CON.crowd,ent:CON.ent.map(e=>({name:e.name,trainer:e.trainer,row:e.row,sh:e.sh,hearts:e.hearts,me:e.me,out:e.out}))},x);tv(CON.tv)}
+function conShow(x){CON.tv=Object.assign({vol:CONG&&CONG.vol!=null?CONG.vol:100,floor:GART&&GART.floor||'',cat:CON.cat,rank:CON.rank,round:CON.round,of:5,crowd:CON.crowd,ent:CON.ent.map(e=>({name:e.name,trainer:e.trainer,row:e.row,sh:e.sh,hearts:e.hearts,me:e.me,out:e.out}))},x);tv(CON.tv)}
 /* the move a rival picks: what looks best, with some luck (less luck at higher ranks) */
 function aiPick(e){let best=0,bs=-1e9;for(const id of e.moves){const d=cmv(id);if(!d)continue;const ef=cef(d[1]);let s=ef[1]+(d[0]===CON.cat?1.5:0)+ef[2]*.5;
   const p=e.last&&cmv(e.last);if(p&&p[2]&&d[3].includes(p[2]))s+=ef[1];if(e.last===id&&d[1]!==3)s-=10;s+=Math.random()*[5,3.5,2,1][CON.rank];if(s>bs){bs=s;best=id}}return best||e.moves[0]}

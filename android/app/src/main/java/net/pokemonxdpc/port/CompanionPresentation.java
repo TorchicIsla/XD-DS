@@ -159,6 +159,31 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_act.txt", line);
         }
 
+        /** 0.6.0: Step Pal: "pick <pid>|collect|stop,nonce" (companion_steppal.txt); collecting waits for the field. */
+        @JavascriptInterface
+        public void steppal(String line) {
+            if (line == null || !line.matches("(pick [0-9]{1,10}|collect|stop),[0-9]{1,15}")) return;
+            writeRequest("companion_steppal.txt", line);
+        }
+
+        /** 0.6.0: contests: "begin <pid>|end <pid> <category 0-4> <rank 0-3> <place 1-4>|cancel,nonce" (companion_contest.txt).
+           begin pauses the game once the player stands in the field; end gives the ribbon (if won) and lets the game go on. */
+        @JavascriptInterface
+        public void contest(String line) {
+            if (line == null || !line.matches("(begin [0-9]{1,10}|end [0-9]{1,10} [0-4] [0-3] [1-4]|cancel),[0-9]{1,15}")) return;
+            writeRequest("companion_contest.txt", line);
+        }
+
+        /** 0.6.0: the contest on the top screen: one moment of it as a JSON object, or "off" to take the TV away. */
+        @JavascriptInterface
+        public void tv(String json) {
+            if (!(outer instanceof XdActivity) || json == null || json.length() > 32768) return;
+            if ("off".equals(json)) { ((XdActivity) outer).tv(null); return; }
+            String clean;
+            try { clean = new org.json.JSONObject(json).toString(); } catch (Exception e) { return; }
+            ((XdActivity) outer).tv(clean);
+        }
+
         /** Test kit (only acted on with the developer menu on): "nonce verb args" (companion_kit.txt). */
         @JavascriptInterface
         public void kit(String line) {

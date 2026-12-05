@@ -18,7 +18,7 @@ ext.borealisAndroid = [
     assets        : [
         [from: new File(repoDir, 'third_party/fonts/inter'), into: 'fonts', includes: ['*.ttf']],
         [from: new File(repoDir, 'third_party/fonts/noto'), into: 'fonts', includes: ['*.ttf']],
-        [from: new File(repoDir, 'companion'), into: 'companion', includes: ['index.html']], // not sample.js: sample data is for the browser preview only
+        [from: new File(repoDir, 'companion'), into: 'companion', includes: ['index.html', 'contest_tv.html']], // not sample.js: sample data is for the browser preview only
     ],
     proguardRules : file('proguard-rules.pro'),
 ]

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoenn TV</title>
+<!-- ORRE DS 0.6.0: the contest on the top screen ("Hoenn TV"). The app lays this page over the game while a contest runs;
+     the companion on the bottom screen runs the contest and sends each moment here (XDTv). Pictures come from the
+     player's own Emerald ROM (gbaart/, written when they pick it) and the game's own letters from their disc (font/). -->
+<style>
+@font-face{font-family:XD1;src:url(font/xd1.ttf)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{display:grid;place-items:center}
+#tv{width:1920px;height:1080px;flex:none;transform-origin:50% 50%;font-family:XD1,system-ui,sans-serif;color:#fff;position:relative;overflow:hidden;
+ padding:0 40px;border-radius:44px;display:flex;flex-direction:column;
+ background:linear-gradient(180deg,#5a6068 0%,#3a3f46 40%,#25282d 100%);box-shadow:inset 0 0 0 4px #1a1c20,inset 0 0 0 8px #6c737b,inset 0 0 0 11px #2bb3c4}
+.rv{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8dde2,#6a7078 55%,#2a2d32)}
+.top{height:84px;flex:none;display:flex;align-items:center;gap:22px;padding:0 34px}
+.plate{padding:6px 16px;border-radius:6px;background:linear-gradient(180deg,#c9ced4,#8a9098);color:#1a1c20;font-size:18px;font-weight:900;letter-spacing:3px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.3);white-space:nowrap}
+.read{flex:1;display:flex;align-items:center;gap:18px;height:50px;padding:0 22px;border-radius:10px;background:#06141c;box-shadow:inset 0 0 0 2px #2bb3c4,inset 0 0 18px rgba(43,179,196,.35);min-width:0}
+.live{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:900;letter-spacing:2px;color:#ff5a50}
+.live i{width:12px;height:12px;border-radius:50%;background:#ff3a30;box-shadow:0 0 10px #ff3a30;animation:blink 1.2s steps(1) infinite}
+#cat{font-size:30px;font-style:italic;font-weight:900;letter-spacing:2px;color:#8ee8f2;white-space:nowrap}
+#sub{font-size:20px;font-weight:800;color:#8ee8f2;opacity:.8;white-space:nowrap}
+.lamps{display:flex;gap:8px}.lamps span{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5a4a2a,#2a2214);box-shadow:0 0 0 3px #1a1c20;transition:.3s}
+.lamps span.on{background:radial-gradient(circle at 40% 35%,#fff6c0,#ffc21a 45%,#a86a00);box-shadow:0 0 0 3px #1a1c20,0 0 14px #ffc21a}
+.screen{position:relative;flex:1;border-radius:34px;overflow:hidden;box-shadow:0 0 0 6px #111,0 0 0 9px #6c737b}
+/* the stage: the crowd behind a railing, the judge's desk, a green floor (drawn here); the curtains are Emerald's own */
+.crowd{position:absolute;left:0;right:0;top:0;height:34%;background:
+ radial-gradient(circle 15px at 26px 22px,#f0c9a0 96%,transparent),radial-gradient(ellipse 22px 26px at 26px 60px,#6a5a9a 96%,transparent),
+ radial-gradient(circle 15px at 78px 34px,#d9a878 96%,transparent),radial-gradient(ellipse 22px 26px at 78px 72px,#a8484a 96%,transparent),
+ linear-gradient(180deg,#3a3250,#2a2440);background-size:104px 92px,104px 92px,104px 92px,104px 92px,auto;animation:cheer 1.4s steps(2) infinite paused}
+.crowd.go{animation-play-state:running}
+.rail{position:absolute;left:0;right:0;top:30%;height:7%;background:repeating-linear-gradient(90deg,#f4f0e4 0 150px,#c8b48a 150px 158px);box-shadow:inset 0 -6px 0 #b07a3a,0 6px 0 rgba(0,0,0,.25)}
+.floor{position:absolute;left:0;right:0;top:37%;bottom:0;background:radial-gradient(ellipse 30% 18% at 30% 30%,rgba(255,255,255,.18),transparent 70%),linear-gradient(180deg,#4f9a3e,#3f8a30 60%,#33722a)}
+.judge{position:absolute;left:21%;top:8%;width:300px;height:330px}
+.judge .hd{position:absolute;left:100px;top:0;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle at 45% 40%,#f3d2b0,#d4a27c);box-shadow:inset 0 -14px 0 #c9c9cf}
+.judge .bd{position:absolute;left:60px;top:84px;width:180px;height:120px;border-radius:60px 60px 0 0;background:linear-gradient(180deg,#3f6a3a,#2a4a28)}
+.judge .desk{position:absolute;left:0;top:150px;width:300px;height:170px;border-radius:10px;background:linear-gradient(180deg,#f2f2f6,#c9ccd6);box-shadow:inset 0 0 0 8px #e3b530,0 10px 0 rgba(0,0,0,.25);display:grid;place-items:center;color:#3a3d48;font-size:26px;font-weight:900;letter-spacing:4px}
+.judge .bub{position:absolute;left:210px;top:-30px;width:90px;height:90px;border-radius:50%;background:#fff;color:#e8483c;display:grid;place-items:center;font-size:54px;box-shadow:0 4px 0 rgba(0,0,0,.25);opacity:0;transform:scale(.4);transition:.25s}
+.judge .bub.on{opacity:1;transform:scale(1)}
+.beam{position:absolute;left:12%;top:-10%;width:50%;height:120%;background:radial-gradient(ellipse 45% 55% at 50% 100%,rgba(255,250,210,.22),transparent 70%);animation:sweep 5s ease-in-out infinite;transform-origin:50% 0}
+.curt{position:absolute;top:0;width:330px;height:100%;background:#c8141c no-repeat right top;background-size:auto 100%;image-rendering:pixelated;box-shadow:10px 0 22px rgba(0,0,0,.45);z-index:3}
+.curt.l{left:0}.curt.r{right:0;transform:scaleX(-1)}
+#mon{position:absolute;right:15%;bottom:-70px;z-index:2;transition:transform .6s ease-out,opacity .4s}
+#mon.out{transform:translateX(420px);opacity:0}
+#mon img{display:block;width:470px;height:470px;image-rendering:pixelated;transform:scaleX(-1)}
+#hearts{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:60px;font-weight:900;color:#ff5a7a;text-shadow:3px 3px 0 #111;white-space:nowrap;opacity:0}
+#hearts.go{animation:pop 2s ease-out forwards}#hearts.bad{color:#9aa0b2}
+/* who is on: four slots along the top of the screen */
+.board{position:absolute;right:360px;top:18px;display:flex;flex-direction:column;gap:8px;z-index:4}
+.ent{display:flex;align-items:center;gap:12px;width:430px;height:64px;padding:0 14px 0 6px;border-radius:12px;background:rgba(10,12,20,.78);box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.ent.now{box-shadow:inset 0 0 0 3px #ffd84a,0 0 16px rgba(255,216,74,.5)}.ent.me .nm{color:#8ee8f2}.ent.out{opacity:.5}
+.ent .ic{width:56px;height:56px;overflow:hidden;flex:none}.ent .ic img{display:block;width:100%;image-rendering:pixelated}
+.ent .nm{flex:1;min-width:0;font-size:22px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent .hp{font-size:24px;font-weight:900;color:#ff7a92;white-space:nowrap}
+#box{position:absolute;left:41%;bottom:30px;transform:translateX(-50%);width:760px;min-height:76px;padding:16px 26px;border-radius:12px;background:rgba(248,248,252,.95);
+ box-shadow:inset 0 0 0 4px #d8402a,inset 0 0 0 7px #fff,0 6px 0 rgba(0,0,0,.35);color:#22242c;font-size:28px;font-weight:800;line-height:1.3;z-index:4}
+#box small{display:block;font-size:22px;color:#5a5e6c;margin-top:4px}
+/* the title card and the results */
+.card{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:rgba(6,10,18,.72)}
+.card[hidden]{display:none}
+.card h1{margin:0;font-size:84px;font-style:italic;font-weight:900;letter-spacing:4px;text-shadow:0 5px 0 #000}
+.card h2{margin:0;font-size:34px;font-weight:800;color:#8ee8f2;letter-spacing:3px}
+.res{display:flex;flex-direction:column;gap:12px;width:980px}
+.res .r{display:flex;align-items:center;gap:20px;height:96px;padding:0 26px;border-radius:16px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
+.res .r.me{box-shadow:inset 0 0 0 3px #8ee8f2}.res .r.p1{background:linear-gradient(90deg,rgba(255,216,74,.35),rgba(255,216,74,.06))}
+.res .pl{width:70px;font-size:44px;font-weight:900;color:#ffd84a}
+.res .ic{width:80px;height:80px;overflow:hidden}.res .ic img{display:block;width:100%;image-rendering:pixelated}
+.res .nm{flex:1;font-size:32px;font-weight:800}.res .nm small{display:block;font-size:20px;color:#a9adb8}
+.res .sc{font-size:30px;font-weight:900}
+.rib{width:128px;height:128px;image-rendering:pixelated}
+.scan{position:absolute;inset:0;pointer-events:none;z-index:6;background:repeating-linear-gradient(180deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px)}
+.glass{position:absolute;inset:0;pointer-events:none;z-index:6;background:linear-gradient(125deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 28%);box-shadow:inset 0 0 90px rgba(0,0,0,.55)}
+.bot{height:76px;flex:none;display:flex;align-items:center;gap:20px;padding:0 40px}
+.dial{width:46px;height:46px;border-radius:50%;background:conic-gradient(#8a9098,#c9ced4,#6a7078,#c9ced4,#8a9098);box-shadow:0 0 0 4px #1a1c20}
+.grill{flex:1;height:22px;border-radius:11px;background:repeating-linear-gradient(90deg,#15171a 0 8px,#3a3f46 8px 14px)}
+@keyframes blink{50%{opacity:.25}}@keyframes sweep{50%{transform:rotate(6deg)}}@keyframes cheer{50%{background-position-y:-6px}}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,14px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-90px) scale(1)}}
+</style>
+</head>
+<body>
+<div id="tv">
+ <span class="rv" style="left:22px;top:22px"></span><span class="rv" style="right:22px;top:22px"></span><span class="rv" style="left:22px;bottom:22px"></span><span class="rv" style="right:22px;bottom:22px"></span>
+ <div class="top">
+  <span class="plate">HOENN TV · CH 3</span>
+  <span class="read"><span class="live"><i></i>LIVE</span><span id="cat">CONTEST</span><span id="sub"></span></span>
+  <span class="plate" style="background:none;color:#c9ced4;box-shadow:none;padding:0">CROWD</span>
+  <span class="lamps" id="lamps"><span></span><span></span><span></span><span></span><span></span></span>
+ </div>
+ <div class="screen">
+  <div class="crowd" id="crowd"></div><div class="rail"></div><div class="floor"></div>
+  <div class="judge"><div class="hd"></div><div class="bd"></div><div class="desk">JUDGE</div><div class="bub" id="bub">♥</div></div>
+  <div class="beam"></div>
+  <div class="curt l" id="cl"></div><div class="curt r" id="cr"></div>
+  <div class="board" id="board"></div>
+  <div id="mon" class="out"><div id="hearts"></div><img id="monimg" alt=""></div>
+  <div id="box">Welcome to the contest!</div>
+  <div class="card" id="title" hidden><h2 id="t2"></h2><h1 id="t1"></h1></div>
+  <div class="card" id="results" hidden><h1>RESULTS</h1><div class="res" id="res"></div><img class="rib" id="rib" alt="" hidden></div>
+  <div class="scan"></div><div class="glass"></div>
+ </div>
+ <div class="bot"><span class="dial"></span><span class="dial"></span><span class="grill"></span><span class="plate" style="font-style:italic;font-size:20px;letter-spacing:4px">ORRE · P★DA LINK</span><span class="grill"></span><span style="width:14px;height:14px;border-radius:50%;background:#7ad35a;box-shadow:0 0 10px #7ad35a"></span></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const CATS=['COOL','BEAUTY','CUTE','SMART','TOUGH'],RANKS=['NORMAL','SUPER','HYPER','MASTER'];
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$('tv').style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+/* the curtain from the player's ROM; a plain red one when it isn't there */
+const cu=new Image();cu.onload=()=>{for(const id of ['cl','cr'])$(id).style.backgroundImage='url(gbaart/curtain.png)'};cu.src='gbaart/curtain.png';
+const front=(row,sh)=>`gbaart/front/${row}${sh?'s':''}.png`,back=(row,sh)=>`gbaart/back/${row}${sh?'s':''}.png`;
+let lastNow=-1,lastKey='';
+window.XDTv=s=>{
+ if(!s)return;
+ $('cat').textContent=(CATS[s.cat]||'')+' CONTEST';
+ $('sub').textContent=(RANKS[s.rank]||'')+' RANK'+(s.round?` · ROUND ${s.round} OF ${s.of||5}`:'');
+ [...$('lamps').children].forEach((l,i)=>l.classList.toggle('on',i<(s.crowd|0)));
+ $('crowd').classList.toggle('go',(s.crowd|0)>=3||s.phase==='results');
+ const ent=s.ent||[];
+ $('board').innerHTML=ent.map((e,i)=>`<div class="ent ${i===s.now?'now':''} ${e.me?'me':''} ${e.out?'out':''}"><span class="ic"><img src="${front(e.row,e.sh)}" alt=""></span><span class="nm">${esc(e.name)}</span><span class="hp">♥ ${e.hearts|0}</span></div>`).join('');
+ const t=$('title'),r=$('results');
+ t.hidden=s.phase!=="intro";r.hidden=s.phase!=="results";$("board").style.display=s.phase==="appeal"?"":"none";
+ if(s.phase==='intro'){$('t2').textContent='HOENN TV PRESENTS · '+(RANKS[s.rank]||'')+' RANK';$('t1').textContent=(CATS[s.cat]||'')+' CONTEST'}
+ if(s.phase==='results'){
+  $('res').innerHTML=(s.places||[]).map(p=>{const e=ent[p.i]||{};return `<div class="r ${e.me?'me':''} ${p.place===1?'p1':''}"><span class="pl">${p.place}</span><span class="ic"><img src="${front(e.row,e.sh)}" alt=""></span><span class="nm">${esc(e.name)}<small>${esc(e.trainer||'')}</small></span><span class="sc">${p.total}</span></div>`}).join('');
+  const rb=$('rib');if(s.ribbon!=null){rb.src=`gbaart/ribbon_${s.ribbon}.png`;rb.hidden=false}else rb.hidden=true;
+ }
+ const m=$('mon');
+ if(s.now!=null&&s.now>=0&&ent[s.now]){
+  const e=ent[s.now];
+  if(s.now!==lastNow){m.classList.add('out');setTimeout(()=>{$('monimg').src=back(e.row,e.sh);m.classList.remove('out')},lastNow<0?0:350);lastNow=s.now}
+ }else{m.classList.add('out');lastNow=-1}
+ const key=s.key||'';
+ if(key&&key!==lastKey){lastKey=key;
+  const h=$('hearts');h.className='';void h.offsetWidth;
+  if(s.add!=null){h.textContent=s.add>0?'♥'.repeat(Math.min(s.add,12)):'…';h.className='go'+(s.add>0?'':' bad')}
+  const b=$('bub');b.classList.toggle('on',(s.add|0)>=4);setTimeout(()=>b.classList.remove('on'),1400);
+ }
+ $('box').innerHTML=esc(s.msg||'')+(s.note?`<small>${esc(s.note)}</small>`:'');
+ $('box').style.display=s.msg?'':'none';
+};
+</script>
+</body>
+</html>

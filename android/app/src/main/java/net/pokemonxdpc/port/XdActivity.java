@@ -139,6 +139,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
 
     @Override
     protected void onDestroy() {
+        closeTv();
         handler.removeCallbacks(poll);
         if (displays != null) displays.unregisterDisplayListener(this);
         hide();
@@ -180,16 +181,81 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         }
     }
 
-    /** assets/companion/index.html -> <overlay folder>/companion.html (every start, so a new APK brings its new page). */
+    /** assets/companion/index.html -> <overlay folder>/companion.html (every start, so a new APK brings its new page); also
+     *  the contest's top-screen page, contest_tv.html. */
     private boolean copyPage(File to) {
-        try (InputStream in = getAssets().open("companion/index.html"); OutputStream out = new FileOutputStream(to)) {
+        copyAsset("companion/contest_tv.html", new File(to.getParentFile(), "contest_tv.html"));
+        return copyAsset("companion/index.html", to);
+    }
+
+    private boolean copyAsset(String name, File to) {
+        try (InputStream in = getAssets().open(name); OutputStream out = new FileOutputStream(to)) {
             byte[] buf = new byte[16384];
             for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
             return true;
         } catch (Exception e) {
-            Log.e(TAG, "copying the companion page failed", e);
+            Log.e(TAG, "copying " + name + " failed", e);
             return false;
         }
+    }
+
+    /* ---- 0.6.0: contests on the top screen. While a contest runs the game is paused (games/xd/src/stream_overlay.cpp opens
+       an empty menu page) and this lays contest_tv.html over the game's picture; the companion runs the contest and sends
+       each moment here ("Hoenn TV"). The page takes no touches or buttons: the controls are on the bottom screen. ---- */
+    private android.webkit.WebView tv;
+    private String tvLast;
+    private boolean tvReady;
+
+    /** a moment of the contest as JSON (already checked by the bridge), or null to take the TV away */
+    void tv(final String json) {
+        runOnUiThread(() -> {
+            if (json == null) { closeTv(); return; }
+            tvLast = json;
+            if (tv == null) openTv();
+            else if (tvReady) tv.evaluateJavascript("window.XDTv&&XDTv(" + json + ")", null);
+        });
+    }
+
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private void openTv() {
+        String dir = null;
+        try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+        if (dir == null || !new File(dir, "contest_tv.html").exists()) return;
+        android.webkit.WebView w = new android.webkit.WebView(this);
+        w.setBackgroundColor(android.graphics.Color.BLACK);
+        android.webkit.WebSettings ws = w.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setAllowFileAccess(true);
+        ws.setAllowFileAccessFromFileURLs(true);      // gbaart/ and font/ beside the page
+        ws.setAllowUniversalAccessFromFileURLs(true);
+        ws.setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+        w.setFocusable(false);                        // the controller stays with the game's window
+        w.setFocusableInTouchMode(false);
+        w.setOnTouchListener((v, e) -> true);
+        tvReady = false;
+        w.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public void onPageFinished(android.webkit.WebView view, String url) {
+                tvReady = true;
+                if (tv == view && tvLast != null) view.evaluateJavascript("window.XDTv&&XDTv(" + tvLast + ")", null);
+            }
+        });
+        addContentView(w, new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        tv = w;
+        w.loadUrl("file://" + new File(dir, "contest_tv.html").getAbsolutePath());
+        Log.i(TAG, "contest: the TV is on the top screen");
+    }
+
+    private void closeTv() {
+        if (tv == null) return;
+        android.webkit.WebView w = tv;
+        tv = null;
+        tvLast = null;
+        try {
+            android.view.ViewParent parent = w.getParent();
+            if (parent instanceof android.view.ViewGroup) ((android.view.ViewGroup) parent).removeView(w);
+            w.destroy();
+        } catch (Exception ignored) { }
+        Log.i(TAG, "contest: the TV is off");
     }
 
     /* ---- Gen 3 trade: the GBA save comes from (and goes back to) the phone through Android's file picker ---- */
@@ -244,8 +310,11 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
                     buf.write(b, 0, n);
                     if (buf.size() > 0x2000000) throw new IllegalArgumentException("That file is too big to be a GBA ROM.");
                 }
-                String js = GbaDexEntries.read(buf.toByteArray());
+                byte[] rom = buf.toByteArray();
+                String js = GbaDexEntries.read(rom);
                 writeText(new File(folder, "entries.js"), js);
+                // 0.6.0: the MINIGAMES' Emerald sprites, ribbons, curtain and contest data (Emerald only; gbaart.js tells the page)
+                try { writeText(new File(folder, "gbaart.js"), GbaArt.write(rom, folder)); } catch (Exception e) { Log.w(TAG, "ROM art", e); }
                 status = "window.XDRom&&XDRom({\"ok\":1,\"t\":" + System.currentTimeMillis() + "});\n";
             } catch (Exception e) {
                 String m = e instanceof IllegalArgumentException ? e.getMessage() : "The ROM couldn't be read.";

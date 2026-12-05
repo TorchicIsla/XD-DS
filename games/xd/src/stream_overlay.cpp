@@ -227,6 +227,15 @@ struct PCBOX {
   Pokemon* getPokemon(signed char, signed char);
 };
 
+struct DarkPokemon {
+  bool isRelive() const;
+};
+extern "C" {
+DarkPokemon* darkPokemonGetDarkPokemon(uint32_t id);
+void pokemonBiosSetFriend(void* pokemon, uint16_t value);
+}
+#include <port_menu.h>
+
 namespace xd::stream {
 
 namespace {
@@ -3066,6 +3075,284 @@ void FishTick(int tick, bool quiet) {
   static std::string last;
   if (t != last && WriteWhole(sFolder / "fish.js", t)) last = t;
 }
+/* ---- 0.6.0: Step Pal and contests (the companion's MINIGAMES tab) ----
+   Party records are read the way the Gen 3 trade reads them (heroGetStatus 3, the save's record in the PC's byte order):
+   species row 0x00, friendship 0x06, sheen 0x12, egg flag 0x1D, OT 0x24, personality 0x28, moves 0x80, contest stats 0xAE
+   (cool, beauty, cute, smart, tough), contest ribbons 0xB3 (one byte a category: 0 none, 1-4 Normal to Master won),
+   Shadow id 0xBA. Nothing is written to the save itself: the player saves the game to keep what changed. */
+namespace {
+u8* PartyRec(int slot) { return reinterpret_cast<u8*>(heroGetStatus(nullptr, 3, static_cast<u16>(slot))); }
+u16 RecU16(const u8* r, size_t at) {
+  u16 v;
+  std::memcpy(&v, r + at, 2);
+  return v;
+}
+u32 RecU32(const u8* r, size_t at) {
+  u32 v;
+  std::memcpy(&v, r + at, 4);
+  return v;
+}
+bool RecShiny(const u8* r) {
+  const u32 pid = RecU32(r, 0x28), ot = RecU32(r, 0x24);
+  return ((pid >> 16) ^ (pid & 0xFFFF) ^ (ot >> 16) ^ (ot & 0xFFFF)) < 8;
+}
+bool RecEgg(const u8* r) { return (r[0x1D] & 0x80) != 0; }
+/* a Shadow Pokemon not yet purified (its Shadow record says so) */
+bool RecShadow(const u8* r) {
+  const u16 id = RecU16(r, 0xBA);
+  if (id == 0) return false;
+  const DarkPokemon* dp = darkPokemonGetDarkPokemon(id);
+  return dp != nullptr && !dp->isRelive();
+}
+/* the party slot holding this personality value (not an egg), or -1 */
+int SlotOfPid(u32 pid) {
+  if (pid == 0) return -1;
+  for (int s = 0; s < 6; s++) {
+    const u8* r = PartyRec(s);
+    if (r != nullptr && RecU16(r, 0x00) != 0 && !RecEgg(r) && RecU32(r, 0x28) == pid) return s;
+  }
+  return -1;
+}
+std::string PartyJson() {
+  std::string j = "[";
+  bool first = true;
+  for (int s = 0; s < 6; s++) {
+    const u8* r = PartyRec(s);
+    if (r == nullptr || RecU16(r, 0x00) == 0) continue;
+    char b[320];
+    std::snprintf(b, sizeof b,
+                  "%s{\"slot\":%d,\"pid\":%u,\"row\":%u,\"sh\":%d,\"egg\":%d,\"shadow\":%d,\"lv\":%u,\"friend\":%u,\"moves\":[%u,%u,%u,%u],"
+                  "\"cond\":[%u,%u,%u,%u,%u],\"sheen\":%u,\"rib\":[%u,%u,%u,%u,%u]}",
+                  first ? "" : ",", s, static_cast<unsigned>(RecU32(r, 0x28)), static_cast<unsigned>(RecU16(r, 0x00)), RecShiny(r) ? 1 : 0,
+                  RecEgg(r) ? 1 : 0, RecShadow(r) ? 1 : 0, static_cast<unsigned>(r[0x11]), static_cast<unsigned>(RecU16(r, 0x06)),
+                  static_cast<unsigned>(RecU16(r, 0x80)), static_cast<unsigned>(RecU16(r, 0x84)), static_cast<unsigned>(RecU16(r, 0x88)),
+                  static_cast<unsigned>(RecU16(r, 0x8C)), r[0xAE], r[0xAF], r[0xB0], r[0xB1], r[0xB2], r[0x12], r[0xB3] & 7, r[0xB4] & 7,
+                  r[0xB5] & 7, r[0xB6] & 7, r[0xB7] & 7);
+    j += b;
+    first = false;
+  }
+  return j + "]";
+}
+std::string ReadRequest(const fs::path& req) {
+  std::ifstream f(req);
+  std::string line;
+  std::getline(f, line);
+  return line;
+}
+
+/* Step Pal: one party Pokemon walks with the player. Steps are counted like the Day Care's (the hero's walked distance in
+   the field, 5 units a step). Every 128 steps the pal's friendship goes up by 1 (to 255); every 500 steps it may find an
+   item (3 at most wait to be collected; COLLECT puts them in the Bag once the player stands still in the field).
+   steppal.txt in the companion folder keeps "pid steps-together finds..." between runs. */
+const u16 kPalFinds[] = {13, 13, 13, 139, 139, 139, 4, 4, 14, 18, 17, 15, 22, 22, 138, 141, 142, 3, 3, 103, 106, 108, 2, 109, 110, 69, 68};
+struct PalState {
+  bool loaded = false, dirty = false;
+  u32 pid = 0, steps = 0, toFriend = 0, toFind = 0;
+  std::vector<u16> finds;
+  std::string result, wait;
+  int32_t room = -1;
+  float x = 0, z = 0, carry = 0;
+};
+PalState sPal;
+void PalSave() {
+  std::string t = std::to_string(sPal.pid) + " " + std::to_string(sPal.steps) + " " + std::to_string(sPal.toFriend) + " " + std::to_string(sPal.toFind);
+  for (u16 f : sPal.finds) t += " " + std::to_string(f);
+  WriteWhole(sFolder / "steppal.txt", t + "\n");
+  sPal.dirty = false;
+}
+void StepPalTick(int tick, bool quiet) {
+  if (!sWorld.ok || floordata == nullptr) return;
+  PalState& P = sPal;
+  if (!P.loaded) {
+    P.loaded = true;
+    std::ifstream f(sFolder / "steppal.txt");
+    unsigned v[4] = {};
+    if (f >> v[0] >> v[1] >> v[2] >> v[3]) {
+      P.pid = v[0], P.steps = v[1], P.toFriend = v[2], P.toFind = v[3];
+      unsigned item = 0;
+      while (P.finds.size() < 3 && f >> item) P.finds.push_back(static_cast<u16>(item));
+    }
+  }
+  const int slot = SlotOfPid(P.pid);
+  const int32_t room = GSfloorGetCurrent();
+  if (slot >= 0 && room != 0 && fightIsFight() == 0) {
+    struct { float x, y, z; } now{};
+    peopleGetPos(0, 0x64, &now);
+    if (room != P.room) {
+      P.room = room, P.x = now.x, P.z = now.z;
+    } else {
+      const float d = std::hypot(now.x - P.x, now.z - P.z);
+      P.x = now.x, P.z = now.z;
+      if (d > 0.01f && d <= 30.f) {  // not standing, not a jump (warp, cutscene)
+        P.carry += d / 5.f;
+        while (P.carry >= 1.f) {
+          P.carry -= 1.f;
+          P.steps++, P.dirty = true;
+          if (++P.toFriend >= 128) {
+            P.toFriend = 0;
+            u8* r = PartyRec(slot);
+            const u16 fr = RecU16(r, 0x06);
+            if (fr < 255) pokemonBiosSetFriend(r, static_cast<u16>(fr + 1));
+          }
+          if (++P.toFind >= 500) {
+            P.toFind = 0;
+            if (P.finds.size() < 3 && std::rand() % 100 < 60) P.finds.push_back(kPalFinds[static_cast<size_t>(std::rand()) % (sizeof kPalFinds / sizeof kPalFinds[0])]);
+          }
+        }
+      }
+    }
+  } else {
+    P.room = -1;
+  }
+  if (P.dirty && tick % 600 == 77) PalSave();
+  const fs::path req = sFolder / "companion_steppal.txt";
+  std::error_code ec;
+  if (tick % 15 == 9 && fs::exists(req, ec)) {
+    const std::string line = ReadRequest(req);
+    char verb[16] = {};
+    unsigned long long arg = 0, nonce = 0;
+    bool done = true, ok = false;
+    std::string msg;
+    if (std::sscanf(line.c_str(), "pick %llu,%llu", &arg, &nonce) == 2) {
+      if (SlotOfPid(static_cast<u32>(arg)) < 0) msg = "That Pokémon isn't in your party.";
+      else {
+        if (P.pid != static_cast<u32>(arg)) P.steps = 0, P.toFriend = 0, P.toFind = 0;
+        P.pid = static_cast<u32>(arg), ok = true, msg = "Off you go!";
+        PalSave();
+      }
+    } else if (std::sscanf(line.c_str(), "stop,%llu", &nonce) == 1) {
+      P.pid = 0, P.steps = 0, P.toFriend = 0, P.toFind = 0, ok = true, msg = "Your pal is resting.";
+      PalSave();
+    } else if (std::sscanf(line.c_str(), "%15[a-z],%llu", verb, &nonce) == 2 && std::strcmp(verb, "collect") == 0) {
+      const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+      if (P.finds.empty()) msg = "Nothing to collect yet.";
+      else if (!safe) done = false, P.wait = "Waiting for you to stand still in the field…";
+      else {
+        int given = 0;
+        while (!P.finds.empty() && heroItemAddItemDataId(nullptr, P.finds.front(), 1, -1) == 0) P.finds.erase(P.finds.begin()), given++;
+        ok = given > 0;
+        msg = P.finds.empty() ? "They went to your Bag." : "Your Bag is full: make some room, then collect the rest.";
+        PalSave();
+      }
+    } else {
+      msg = "That request could not be read.";
+    }
+    if (done) {
+      P.wait.clear();
+      fs::remove(req, ec);
+      P.result = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+    }
+  }
+  if (tick % 30 != 21) return;
+  std::string t = "window.XDStepPal&&XDStepPal({\"pid\":" + std::to_string(slot >= 0 ? P.pid : 0) + ",\"slot\":" + std::to_string(slot) +
+                  ",\"steps\":" + std::to_string(P.steps) + ",\"next\":" + std::to_string(500 - P.toFind) + ",\"finds\":[";
+  for (size_t i = 0; i < P.finds.size(); i++) t += (i ? "," : "") + std::to_string(P.finds[i]);
+  t += "],\"party\":" + PartyJson() + ",\"res\":" + (P.result.empty() ? "null" : P.result) + ",\"wait\":" + JsonString(P.wait) + "});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "steppal.js", t)) last = t;
+}
+
+/* Contests: the companion runs the contest (its rules and the moves' contest data come from the player's Emerald ROM) and
+   shows it on the top screen over the game. "begin <pid>" waits for the field, then opens an empty menu page: the game
+   holds still while it is open. "end <pid> <category> <rank> <place>" gives the ribbon to the winner (the rank must be the
+   next one for that category, as in the GBA games) and closes the page. Pressing two of the controller's buttons within
+   two seconds while the page is open stops the contest (nothing is given). contest.js tells the page. */
+bool ContestOpenPage();
+struct ContestState {
+  bool live = false, closeNow = false;
+  u32 pid = 0;
+  std::string result, wait;
+  int frames = 0, lastPress = -1000;
+};
+ContestState sContest;
+void ContestWrite() {
+  const std::string t = std::string("window.XDContest&&XDContest({\"live\":") + (sContest.live ? "1" : "0") + ",\"pid\":" +
+                        std::to_string(sContest.pid) + ",\"on\":" + (sWorld.xg ? "0" : "1") + ",\"party\":" + PartyJson() + ",\"res\":" +
+                        (sContest.result.empty() ? "null" : sContest.result) + ",\"wait\":" + JsonString(sContest.wait) + "});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "contest.js", t)) last = t;
+}
+/* the end of a contest: the ribbon, if won; returns the message */
+std::string ContestEnd(u32 pid, int cat, int rank, int place, bool& ok) {
+  ok = false;
+  const int slot = SlotOfPid(pid);
+  if (slot < 0) return "That Pokémon isn't in your party any more.";
+  if (place != 1) return "No ribbon this time. Keep trying!";
+  u8* r = PartyRec(slot);
+  const int have = r[0xB3 + cat] & 7;
+  if (rank > have) return "That rank isn't open yet: win the one before it first.";
+  if (rank < have) return "It already has this ribbon.";
+  r[0xB3 + cat] = static_cast<u8>((r[0xB3 + cat] & ~7) | (rank + 1));
+  ok = true;
+  std::fprintf(stderr, "[contest] ribbon: category %d rank %d to party slot %d\n", cat, rank, slot);
+  return "It won the ribbon! Save your game to keep it.";
+}
+void ContestRequest(bool quiet) {
+  const fs::path req = sFolder / "companion_contest.txt";
+  std::error_code ec;
+  if (!fs::exists(req, ec)) {
+    if (!sContest.live) sContest.wait.clear();
+    return;
+  }
+  const std::string line = ReadRequest(req);
+  unsigned long long pid = 0, nonce = 0;
+  int cat = 0, rank = 0, place = 0;
+  bool done = true, ok = false;
+  std::string msg;
+  if (std::sscanf(line.c_str(), "begin %llu,%llu", &pid, &nonce) == 2) {
+    const int slot = SlotOfPid(static_cast<u32>(pid));
+    const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+    if (sContest.live) ok = true, msg = "The contest is on.";
+    else if (sWorld.xg) msg = "Contests are off on Pokémon XG.";
+    else if (slot < 0) msg = "That Pokémon isn't in your party.";
+    else if (RecShadow(PartyRec(slot))) msg = "A Shadow Pokémon can't enter a contest. Purify it first.";
+    else if (!safe) done = false, sContest.wait = "Waiting for you to stand still in the field…";
+    else if (!ContestOpenPage()) done = false, sContest.wait = "Waiting for the game…";
+    else sContest.live = true, sContest.pid = static_cast<u32>(pid), ok = true, msg = "The contest is on.";
+  } else if (std::sscanf(line.c_str(), "end %llu %d %d %d,%llu", &pid, &cat, &rank, &place, &nonce) == 5 && cat >= 0 && cat < 5 && rank >= 0 &&
+             rank < 4 && place >= 1 && place <= 4) {
+    msg = sContest.live && sContest.pid == static_cast<u32>(pid) ? ContestEnd(static_cast<u32>(pid), cat, rank, place, ok) : "That contest isn't running.";
+    sContest.closeNow = sContest.live;
+  } else if (std::sscanf(line.c_str(), "cancel,%llu", &nonce) == 1) {
+    msg = "The contest stopped.";
+    sContest.closeNow = sContest.live;
+  } else {
+    msg = "That request could not be read.";
+  }
+  if (done) {
+    sContest.wait.clear();
+    fs::remove(req, ec);
+    sContest.result = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+  }
+}
+bool ContestPageFrame(void*, const PortMenuInput* in) {
+  ContestState& C = sContest;
+  C.frames++;
+  if (in != nullptr && in->pressed != 0) {  // two presses within two seconds: stop
+    if (C.frames - C.lastPress < 120) C.closeNow = true;
+    C.lastPress = C.frames;
+  }
+  if (C.frames % 15 == 4) ContestRequest(true);
+  if (C.frames % 30 == 11) ContestWrite();
+  return !C.closeNow;
+}
+void ContestPageOpen(void*) {
+  sContest.frames = 0, sContest.lastPress = -1000, sContest.closeNow = false;
+  std::fprintf(stderr, "[contest] the game is paused for the contest\n");
+}
+void ContestPageClose(void*) {
+  sContest.live = false, sContest.closeNow = false;
+  ContestWrite();
+  std::fprintf(stderr, "[contest] the contest is over; the game goes on\n");
+}
+const PortMenuPage kContestPage{"contest", ContestPageOpen, ContestPageFrame, ContestPageClose, nullptr};
+bool ContestOpenPage() { return PortMenu_Open(&kContestPage); }
+void ContestTick(int tick, bool quiet) {
+  if (!sWorld.ok || floordata == nullptr || sContest.live) return;  // while it runs, the page's frames do the work
+  if (tick % 15 == 6) ContestRequest(quiet);
+  if (tick % 30 == 25) ContestWrite();
+}
+}  // namespace
 /* ---- 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js) ----
    Fast travel is the world map's own jump: floorLink(floor, 0), the place's main entrance, and the world map's visited mark.
    The world map's table is only in memory while the world map is on screen, so its floors and flags are kept from the
@@ -3295,6 +3582,8 @@ void CompanionLive(int tick) {
   SlotTick(tick);
   DayCareTick(tick, quiet); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
   FishTick(tick, quiet);    // 0.5.9: fishing, the companion's MINIGAMES tab (companion_fish.txt, fish.js)
+  StepPalTick(tick, quiet); // 0.6.0: Step Pal (companion_steppal.txt, steppal.js)
+  ContestTick(tick, quiet); // 0.6.0: contests (companion_contest.txt, contest.js; the game pauses while one runs)
   ActTick(tick, quiet);     // 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js)
   SpotsTick(tick);          // 0.5.9: the POKé SPOTS page (spots.js)
   RoomMapTick(tick, quiet); // the room map (rooms/<id>.js, here.js)

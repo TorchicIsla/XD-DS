@@ -1,0 +1,324 @@
+package net.pokemonxdpc.port;
+
+import android.graphics.Bitmap;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * The MINIGAMES' Emerald pictures and contest data, read from the player's own Emerald ROM when they pick it (with the
+ * Pokédex entries, {@link GbaDexEntries}). Nothing from the ROM is shipped: this writes into the companion folder
+ *   gbaart/front/<row>.png, <row>s.png   front sprites, both frames (64 x 128), normal and shiny
+ *   gbaart/back/<row>.png, <row>s.png    back sprites (64 x 64)
+ *   gbaart/ribbon_<n>.png                the 32 ribbons (32 x 32), in the order of the Gen 3 ribbon list
+ *   gbaart/curtain.png                   the contest stage's curtain panel
+ *   contestdata.js                       every move's contest category, effect and combos; the 48 contest effects
+ *   gbaart.js                            what was made (the page locks CONTESTS until it says the data is there)
+ * Rows are the game's own species rows (Gen 3 order, the same as XD's). The picture and palette tables are found by
+ * their contents, so every Emerald works for them; the contest tables, ribbons and curtain are checked at the places they
+ * sit in the English Emerald (BPEE), and searched for by contents where that is possible.
+ */
+final class GbaArt {
+    private GbaArt() { }
+
+    static final int ROWS = 412;
+
+    /** Reads what it can; returns gbaart.js (never throws for a ROM that GbaDexEntries took). */
+    static String write(byte[] d, File folder) {
+        String code = new String(d, 0xAC, 4, StandardCharsets.US_ASCII);
+        if (!code.startsWith("BPE")) {
+            return status(false, false, "Contests and Emerald sprites need Pokémon Emerald (this ROM is " + GbaDexEntries.gameOf(code) + ").");
+        }
+        File dir = new File(folder, "gbaart");
+        new File(dir, "front").mkdirs();
+        new File(dir, "back").mkdirs();
+        int sprites = 0;
+        String note = "";
+        try {
+            sprites = sprites(d, dir);
+        } catch (RuntimeException e) {
+            note = "Sprites: " + e.getMessage();
+        }
+        boolean contest = false;
+        try {
+            String js = contestData(d);
+            writeFile(new File(folder, "contestdata.js"), js.getBytes(StandardCharsets.UTF_8));
+            contest = true;
+        } catch (RuntimeException e) {
+            note += (note.isEmpty() ? "" : " ") + "Contests: " + e.getMessage();
+        } catch (Exception e) {
+            note += (note.isEmpty() ? "" : " ") + "Contests: the data couldn't be written.";
+        }
+        try { ribbons(d, dir); } catch (RuntimeException ignored) { } // the page draws plain ribbons without them
+        try { curtain(d, dir); } catch (RuntimeException ignored) { } // and a plain curtain
+        return status(sprites > 300, contest, note);
+    }
+
+    private static String status(boolean sprites, boolean contest, String note) {
+        return "window.XDGbaArt&&XDGbaArt({\"sprites\":" + (sprites ? 1 : 0) + ",\"contest\":" + (contest ? 1 : 0) + ",\"v\":1,\"t\":"
+                + System.currentTimeMillis() + ",\"note\":\"" + note.replace("\\", "").replace("\"", "'") + "\"});\n";
+    }
+
+    /* ---- bytes ---- */
+
+    private static int u16(byte[] d, int at) { return (d[at] & 0xFF) | (d[at + 1] & 0xFF) << 8; }
+
+    /** a ROM pointer (0x08xxxxxx) at d[at] as a file offset, or -1 */
+    private static int ptr(byte[] d, int at) {
+        if (at < 0 || at + 4 > d.length) return -1;
+        int v = (d[at] & 0xFF) | (d[at + 1] & 0xFF) << 8 | (d[at + 2] & 0xFF) << 16 | (d[at + 3] & 0xFF) << 24;
+        int o = v - 0x08000000;
+        return v >= 0x08000000 && o < d.length ? o : -1;
+    }
+
+    private static int lzSize(byte[] d, int at) {
+        if (at < 0 || at + 4 > d.length || d[at] != 0x10) return -1;
+        return (d[at + 1] & 0xFF) | (d[at + 2] & 0xFF) << 8 | (d[at + 3] & 0xFF) << 16;
+    }
+
+    /** the GBA BIOS's LZ77 (type 0x10), or null */
+    static byte[] lz(byte[] d, int at) {
+        int n = lzSize(d, at);
+        if (n <= 0 || n > 0x40000) return null;
+        byte[] out = new byte[n];
+        int o = 0, p = at + 4;
+        try {
+            while (o < n) {
+                int f = d[p++] & 0xFF;
+                for (int k = 0; k < 8 && o < n; k++) {
+                    if ((f & (0x80 >> k)) != 0) {
+                        int b1 = d[p] & 0xFF, b2 = d[p + 1] & 0xFF;
+                        p += 2;
+                        int back = ((b1 & 15) << 8 | b2) + 1, len = (b1 >> 4) + 3;
+                        if (back > o) return null;
+                        for (int i = 0; i < len && o < n; i++, o++) out[o] = out[o - back];
+                    } else {
+                        out[o++] = d[p++];
+                    }
+                }
+            }
+        } catch (ArrayIndexOutOfBoundsException e) {
+            return null;
+        }
+        return out;
+    }
+
+    /** 16 BGR555 colours as ARGB; colour 0 clear when asked */
+    private static int[] palette(byte[] b, int at, int count, boolean clear0) {
+        int[] p = new int[count];
+        for (int i = 0; i < count; i++) {
+            int c = (b[at + 2 * i] & 0xFF) | (b[at + 2 * i + 1] & 0xFF) << 8;
+            int r = (c & 31) * 255 / 31, g = (c >> 5 & 31) * 255 / 31, bl = (c >> 10 & 31) * 255 / 31;
+            p[i] = (clear0 && i % 16 == 0) ? 0 : 0xFF000000 | r << 16 | g << 8 | bl;
+        }
+        return p;
+    }
+
+    /** 4bpp tiles laid out `cols` tiles wide, in tile order */
+    private static int[] tiles(byte[] g, int start, int count, int cols, int[] pal, int palBase) {
+        int rowsT = (count + cols - 1) / cols, w = cols * 8;
+        int[] px = new int[w * rowsT * 8];
+        for (int t = 0; t < count; t++)
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 8; x++) {
+                    int b = g[start + t * 32 + y * 4 + x / 2] & 0xFF, v = (x & 1) != 0 ? b >> 4 : b & 15;
+                    px[((t / cols) * 8 + y) * w + (t % cols) * 8 + x] = pal[palBase + v];
+                }
+        return px;
+    }
+
+    private static void png(File to, int[] px, int w, int h) {
+        Bitmap bm = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+        File tmp = new File(to.getPath() + ".part");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            bm.compress(Bitmap.CompressFormat.PNG, 100, out);
+        } catch (Exception e) {
+            return;
+        } finally {
+            bm.recycle();
+        }
+        tmp.renameTo(to);
+    }
+
+    static void writeFile(File to, byte[] bytes) throws java.io.IOException {
+        File tmp = new File(to.getPath() + ".part");
+        try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(bytes); }
+        if (!tmp.renameTo(to)) throw new java.io.IOException("rename");
+    }
+
+    /* ---- the Pokémon pictures ---- */
+
+    /** gMonFrontPicTable / gMonStillFrontPicTable / gMonBackPicTable: {pointer, size 0x800, tag = row}, in that order in the
+     *  ROM; the animated front pictures hold two frames, the other two tables one (the back pictures come after the still ones) */
+    private static int findPics(byte[] d, int frames, int from) {
+        for (int b = from; b + 8 * ROWS < d.length; b += 4) {
+            if (u16(d, b + 14) != 1) continue;
+            boolean ok = true;
+            for (int i = 1; i <= 12 && ok; i++) {
+                int at = b + 8 * i;
+                ok = u16(d, at + 4) == 0x800 && u16(d, at + 6) == i && lzSize(d, ptr(d, at)) == 0x800 * frames;
+            }
+            if (ok) return b;
+        }
+        throw new IllegalArgumentException("the sprite table wasn't found");
+    }
+
+    /** gMonPaletteTable / gMonShinyPaletteTable: {pointer, tag, 0}; tags are rows, or rows + 500 for the shiny ones */
+    private static int findPalettes(byte[] d, int tagAdd) {
+        for (int b = 0; b + 8 * ROWS < d.length; b += 4) {
+            if (u16(d, b + 12) != 1 + tagAdd) continue;
+            boolean ok = true;
+            for (int i = 1; i <= 12 && ok; i++) {
+                int at = b + 8 * i;
+                ok = u16(d, at + 4) == i + tagAdd && u16(d, at + 6) == 0 && lzSize(d, ptr(d, at)) == 0x20;
+            }
+            if (ok) return b;
+        }
+        throw new IllegalArgumentException("the palette table wasn't found");
+    }
+
+    private static int sprites(byte[] d, File dir) {
+        int front = findPics(d, 2, 0), still = findPics(d, 1, 0), back = findPics(d, 1, still + 8), pal = findPalettes(d, 0), shiny = findPalettes(d, 500);
+        int made = 0;
+        for (int r = 1; r < ROWS; r++) {
+            if (r >= 252 && r <= 276) continue; // unused rows (the Gen 3 gap)
+            byte[] p0 = lz(d, ptr(d, pal + 8 * r)), p1 = lz(d, ptr(d, shiny + 8 * r));
+            if (p0 == null || p1 == null || p0.length < 32 || p1.length < 32) continue;
+            int[] c0 = palette(p0, 0, 16, true), c1 = palette(p1, 0, 16, true);
+            byte[] f = lz(d, ptr(d, front + 8 * r)), b = lz(d, ptr(d, back + 8 * r));
+            if (f != null && f.length >= 0x1000) {
+                png(new File(dir, "front/" + r + ".png"), tiles(f, 0, 128, 8, c0, 0), 64, 128);
+                png(new File(dir, "front/" + r + "s.png"), tiles(f, 0, 128, 8, c1, 0), 64, 128);
+                made++;
+            }
+            if (b != null && b.length >= 0x800) {
+                png(new File(dir, "back/" + r + ".png"), tiles(b, 0, 64, 8, c0, 0), 64, 64);
+                png(new File(dir, "back/" + r + "s.png"), tiles(b, 0, 64, 8, c1, 0), 64, 64);
+            }
+        }
+        return made;
+    }
+
+    /* ---- contest data ---- */
+
+    /** gContestEffects: 48 x {type 0-6, appeal, jam, 0}; the first four appeal 40, 60, 80 and 30 (2-8 hearts x 10) */
+    static int findContestEffects(byte[] d) {
+        for (int b = 0; b + 4 * 48 < d.length; b += 4) {
+            if (d[b] != 0 || (d[b + 1] & 0xFF) != 40 || d[b + 2] != 0 || (d[b + 5] & 0xFF) != 60 || (d[b + 9] & 0xFF) != 80 || (d[b + 13] & 0xFF) != 30) continue;
+            boolean ok = true;
+            for (int i = 0; i < 48 && ok; i++) {
+                int t = d[b + 4 * i] & 0xFF, a = d[b + 4 * i + 1] & 0xFF, j = d[b + 4 * i + 2] & 0xFF;
+                ok = t <= 6 && a % 10 == 0 && a <= 80 && j % 10 == 0 && j <= 80 && d[b + 4 * i + 3] == 0;
+            }
+            if (ok) return b;
+        }
+        return -1;
+    }
+
+    /** gContestMoves: 355 x {effect, category (low 3 bits), combo starter id, combo moves[4], 0}; move 0 all zeros */
+    static int findContestMoves(byte[] d) {
+        outer:
+        for (int b = 0; b + 8 * 355 < d.length; b += 4) {
+            for (int i = 0; i < 8; i++) if (d[b + i] != 0) continue outer;
+            int[] cats = new int[5];
+            java.util.HashSet<Integer> effects = new java.util.HashSet<>();
+            for (int m = 1; m < 355; m++) {
+                int at = b + 8 * m;
+                if ((d[at] & 0xFF) >= 48 || (d[at + 1] & 7) > 4 || (d[at + 1] & 0xF8) != 0 || d[at + 7] != 0) continue outer;
+                cats[d[at + 1] & 7]++;
+                effects.add(d[at] & 0xFF);
+            }
+            // every category used often and most effects used (the evolution table, also 8-byte records, fails this)
+            boolean ok = effects.size() >= 30;
+            for (int c : cats) ok &= c >= 30;
+            if (ok) return b;
+        }
+        return -1;
+    }
+
+    /** the 48 effect descriptions: pointers to text; found by the first one ("A highly appealing move.") */
+    private static int findEffectText(byte[] d, int eff) {
+        for (int b = 0; b + 4 * 48 < d.length; b += 4) {
+            if ((d[b + 3] & 0xFF) != 0x08) continue;
+            int p = ptr(d, b);
+            if (p < 0 || !GbaDexEntries.text(d, p, 40).startsWith("A highly appealing move")) continue;
+            boolean ok = true;
+            for (int i = 1; i < 48 && ok; i++) ok = ptr(d, b + 4 * i) >= 0;
+            if (ok) return b;
+        }
+        return -1;
+    }
+
+    private static String json(String s) {
+        StringBuilder b = new StringBuilder("\"");
+        for (char c : s.toCharArray()) {
+            if (c == '"' || c == '\\') b.append('\\').append(c);
+            else if (c < 0x20) b.append(' ');
+            else b.append(c);
+        }
+        return b.append('"').toString();
+    }
+
+    private static String contestData(byte[] d) {
+        int eff = findContestEffects(d), moves = findContestMoves(d), names = GbaDexEntries.findMoveNames(d);
+        if (eff < 0 || moves < 0) throw new IllegalArgumentException("the contest tables weren't found");
+        int text = findEffectText(d, eff);
+        StringBuilder js = new StringBuilder(40000);
+        js.append("window.XDContestData&&XDContestData({\"v\":1,\"eff\":[");
+        for (int i = 0; i < 48; i++) {
+            int at = eff + 4 * i;
+            if (i > 0) js.append(',');
+            js.append('[').append(d[at] & 0xFF).append(',').append((d[at + 1] & 0xFF) / 10).append(',').append((d[at + 2] & 0xFF) / 10).append(',')
+              .append(json(text >= 0 ? GbaDexEntries.text(d, ptr(d, text + 4 * i), 120) : "")).append(']');
+        }
+        js.append("],\"moves\":[");
+        for (int m = 0; m < 355; m++) {
+            int at = moves + 8 * m;
+            if (m > 0) js.append(',');
+            js.append('[').append(d[at + 1] & 7).append(',').append(d[at] & 0xFF).append(',').append(d[at + 2] & 0xFF).append(",[");
+            boolean first = true;
+            for (int k = 3; k < 7; k++) {
+                if (d[at + k] == 0) continue;
+                if (!first) js.append(',');
+                js.append(d[at + k] & 0xFF);
+                first = false;
+            }
+            js.append("],").append(json(names >= 0 ? GbaDexEntries.text(d, names + 13 * m, 13) : "")).append(']');
+        }
+        return js.append("]});\n").toString();
+    }
+
+    /* ---- ribbons and the curtain (checked where they sit in the English Emerald) ---- */
+
+    private static void ribbons(byte[] d, File dir) {
+        final int icons = 0x624280, pals = 0x623FF8, map = 0x624BF8;
+        byte[] g = lz(d, icons);
+        if (g == null || g.length != 12 * 512 || ptr(d, 0x624C78) != icons || ptr(d, 0x624C80) != pals) return;
+        int[] pal = palette(d, pals, 80, true);
+        for (int n = 0; n < 32; n++) {
+            int icon = u16(d, map + 4 * n), p = u16(d, map + 4 * n + 2);
+            if (icon > 11 || p > 4) return;
+            png(new File(dir, "ribbon_" + n + ".png"), tiles(g, icon * 512, 16, 4, pal, p * 16), 32, 32);
+        }
+    }
+
+    private static void curtain(byte[] d, File dir) {
+        byte[] t = lz(d, 0xC17AB0), m = lz(d, 0xC17980), p = lz(d, 0xC16E90);
+        if (t == null || m == null || p == null || t.length != 0x2000 || m.length != 0x800 || p.length != 0x200) return;
+        int[] pal = palette(p, 0, 256, false);
+        final int x0 = 148, x1 = 240, h = 160, w = x1 - x0; // the right-hand panel of the 256 x 256 background
+        int[] px = new int[w * h];
+        for (int i = 0; i < m.length / 2; i++) {
+            int e = u16(m, 2 * i), tile = e & 0x3FF, pl = e >> 12, tx = (i % 32) * 8, ty = (i / 32) * 8;
+            if ((tile + 1) * 32 > t.length || ty >= h || tx + 8 <= x0 || tx >= x1) continue;
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 8; x++) {
+                    int b = t[tile * 32 + y * 4 + x / 2] & 0xFF, v = (x & 1) != 0 ? b >> 4 : b & 15;
+                    int X = tx + ((e >> 10 & 1) != 0 ? 7 - x : x), Y = ty + ((e >> 11 & 1) != 0 ? 7 - y : y);
+                    if (X >= x0 && X < x1 && Y < h) px[Y * w + X - x0] = pal[pl * 16 + v];
+                }
+        }
+        png(new File(dir, "curtain.png"), px, w, h);
+    }
+}

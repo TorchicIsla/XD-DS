@@ -1359,9 +1359,9 @@ const SlotGame kSlotGames[5] = {
     {"Ruby",
      {{327, 263, R_ + 255, 190, 307, 0, 0, 0}, {265, 311, 270, 191, 193, 72, 320, 0}, {313, 325, 198, 202, 74, 290, 0, 0}}},
     {"Sapphire",
-     {{206, 214, 225, 203, 0, 0, 0, 0}, {278, R_ + 258, 298, 222, 211, 0, 0, 0}, {360, 314, R_ + 351, 92, 109, 95, 0, 0}}},  // 0.5.9: Slakoth, Anorith, Skarmory, Whismur are Shadow Pokemon now; Relicanth comes with Wailord
+     {{206, 225, 203, 0, 0, 0, 0, 0}, {278, R_ + 258, 298, 222, 211, 0, 0, 0}, {360, 314, R_ + 351, 92, 109, 95, 0, 0}}},  // 0.5.9: Slakoth, Anorith, Skarmory, Whismur, Heracross (Greevil) are Shadow Pokemon now; Relicanth comes with Wailord
     {"Emerald",
-     {{331, 324, 185, 161, 0, 0, 0, 0}, {R_ + 252, 370, 226, 366, 0, 0, 0, 0}, {200, 215, 163, 0, 0, 0, 0, 0}}},  // 0.5.9: Absol, Feebas, Corphish, Chinchou, Beldum are Shadow Pokemon now
+     {{331, 324, 185, 161, 0, 0, 0, 0}, {R_ + 252, 370, 366, 0, 0, 0, 0, 0}, {200, 215, 163, 0, 0, 0, 0, 0}}},  // 0.5.9: Absol, Feebas, Corphish, Chinchou, Beldum, Mantine (Greevil) are Shadow Pokemon now
     {"FireRed",
      {{R_ + 4, R_ + 140, R_ + 138, 209, 39, 0, 0, 0}, {43, 25, R_ + 1, 79, 172, 0, 0, 0}, {35, 63, 238, 174, 132, 0, 0, 0}}},  // 0.5.9: Nidoran♂, Aerodactyl, Horsea, Porygon are Shadow Pokemon now; Jigglypuff to the Rock
     {"LeafGreen",

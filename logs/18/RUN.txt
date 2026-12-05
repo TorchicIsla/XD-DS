@@ -1,1 +1,1 @@
-run 18, commit 528d099093907920bf8152377508302a8747849e, outcome of the job: cancelled
+run 18, commit 528d099093907920bf8152377508302a8747849e, outcome of the job: success

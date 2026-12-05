@@ -660,6 +660,15 @@ extern "C" uintptr_t __wrap_fightFloorGetStatus(void* floor, int dataId, int sta
   }
   return __real_fightFloorGetStatus(floor, dataId, status, arg);
 }
+/* The fourth button's word: the menu with Items (online_battle.cpp's PortXD_MenuSetAction) says CALL there (text 0x42A0);
+   in our battles it runs, so it says RUN (an added text, added_rows.cpp). The decompilation's menu asks this hook for each
+   button's text (menuFight.cpp, PortXD_FightMenuLabel). */
+extern "C" uint32_t (*PortXD_FightMenuLabel)(uint32_t itemId, uint32_t msgId);
+static uint32_t UnownMenuLabel(uint32_t itemId, uint32_t msgId) {
+  if (S.inBattle && itemId == 0x136 && msgId == 0x42A0) return (0x7D0u << 20) | 0xBCF0u;
+  return msgId;
+}
+[[maybe_unused]] static const bool kMenuLabelHook = (PortXD_FightMenuLabel = &UnownMenuLabel, true);
 extern "C" void* __real_fightOutPokemonCreateFightAction(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t buff);
 extern "C" void* __wrap_fightOutPokemonCreateFightAction(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t buff) {
   if (S.inBattle && kind == 0xA) {

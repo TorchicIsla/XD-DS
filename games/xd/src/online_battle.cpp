@@ -2397,9 +2397,18 @@ uint8_t PortXD_MenuTimerOver(void) {
   if (StoryMenuOn() && (S.timing || S.startRequested)) return TimeIsUp() ? 1 : 0;
   return fightTimerCommandIsOver();
 }
+int PortXD_UnownBattling(void);  // unown_field.cpp: our Unown or legendary battle is on
 void PortXD_MenuSetAction(void* floor, void* fop, void* work) {
   fightFloorSetMenuFightAction(floor, fop, work);
   if (StoryMenuOn()) static_cast<uint8_t*>(work)[0x16] = S.rules.items == "none" ? 0 : 1;
+  /* Unown and legendary battles (build 20 still showed FIGHT, GIVE IN, POKEMON): the run flag they answer yes to makes the
+     game set this byte to 0, the forfeit menu with no Items slot (fightFloorSetMenuFightAction, then menuFight.cpp). 1 is the
+     menu with Items whose fourth button runs, as the story menu above uses. */
+  if (PortXD_UnownBattling()) {
+    static int told = 0;
+    if (told++ < 3) std::fprintf(stderr, "[unown] battle menu: the menu with Items and RUN\n");
+    static_cast<uint8_t*>(work)[0x16] = 1;
+  }
 }
 }
 

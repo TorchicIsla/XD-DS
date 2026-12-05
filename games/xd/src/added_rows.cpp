@@ -110,6 +110,7 @@ extern "C" void* PortXD_MsgOpen(void* bank) {
         static_cast<std::vector<std::pair<uint32_t, std::string>>*>(ctx)->emplace_back((xd::data::kAddedTextGroup << 20) | id, text);
       },
       &extra);
+  extra.emplace_back((xd::data::kAddedTextGroup << 20) | 0xBCF0u, "RUN");  // unown_field.cpp: the fourth battle button in Unown and legendary battles
   if (!sBankOpened && PortXD_PcTradeAvailable()) extra.emplace_back((xd::data::kAddedTextGroup << 20) | 0xFFE00u, "Trade with a friend online");
   if ((!sTexts.empty() || !extra.empty()) && !sBankOpened) {
     sBankOpened = true;

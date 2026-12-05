@@ -993,7 +993,9 @@ function places(){const out=[];const main=t=>String(t||'').split(',')[0].trim();
 function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){const d=DEX[k];for(const w of d.ws){if(!placeMatch(w[1],place))continue;
  const id=+k,rec=PUR&&PUR.snag?PUR.snag.filter(x=>x[0]===id):null,s=rec&&rec.length?(rec.some(x=>x[2])?'snag':rec.some(x=>x[1])||SEEN.has(id)?'seen':'no'):CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,at:w[1],name:s==='no'?'?????':d.name})}}return out}
 /* 0.5.9: the world map's own photo of a place (art/place_<id>.png, from the player's disc), by its name */
-const PHOTO=[['pyrite','1FB6'],['phenac','1FB5'],['agate','1FB7'],['gateon','1FB9'],['snagem','1FBA'],['libra','1FAD'],['realgam','1FAE'],['hq lab','1FB8']];
+/* checked against the disc's world map table (common_rel: each place's icon model and room) and the photos themselves:
+   1FBA is Outskirt Stand (its train), not Snagem; 1FB1 and 1FB4 (a "?" picture) are not matched to a place yet */
+const PHOTO=[['pyrite','1FB6'],['phenac','1FB5'],['agate','1FB7'],['gateon','1FB9'],['outskirt','1FBA'],['snagem','1FBB'],['kaminko','1FBC'],['libra','1FAD'],['realgam','1FAE'],['hq lab','1FB8'],['cipher lab','1FAB'],['mt. battle','1FAC'],['key lair','1FAF'],['rock pok','1FB0'],['oasis pok','1FB2'],['cave pok','1FB3']];
 const photoOf=p=>{const n=norm(p);const f=PHOTO.find(x=>n.includes(x[0]));return f?'art/place_'+f[1]+'.png':''};
 let mapCard='';
 function mapCardHtml(){if(!mapCard)return '';const p=mapCard,ph=photoOf(p),on=norm(p)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(p));

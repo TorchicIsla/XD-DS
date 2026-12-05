@@ -34,7 +34,7 @@
     {"who": "Snattle (Citadark)", "trainer": 191, "species": "Cradily", "level": 44, "shadow": true, "how": "replace", "in_place_of": "Quagsire"},
     {"who": "Gorigan (Citadark)", "trainer": 194, "species": "Exploud", "level": 45, "shadow": true, "how": "replace", "in_place_of": "Ursaring"},
     {"who": "Ardos", "trainer": 193, "species": "Kingdra", "level": 46, "shadow": true, "how": "become"},
-    {"who": "Eldes", "trainer": 196, "species": "Dragonite", "level": 50, "shadow": true, "how": "replace", "in_place_of": "Ninjask"}
+    {"who": "Eldes", "trainer": 196, "species": "Flygon", "level": 50, "shadow": true, "how": "become"}
   ],
 
   "_greevil": "The legendary birds leave Greevil's team (trainer 200) for his Lugia fight (trainer 199); the new Shadow Pokemon take their places, in order.",

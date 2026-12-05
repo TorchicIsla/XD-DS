@@ -41,7 +41,7 @@ static const OldMember kOldMembers[] = {
     {191, 389, 44, true, od::How::Replace, 195, "Snattle (Citadark)"},
     {194, 372, 45, true, od::How::Replace, 217, "Gorigan (Citadark)"},
     {193, 230, 46, true, od::How::Become, 230, "Ardos"},
-    {196, 149, 50, true, od::How::Replace, 302, "Eldes"},
+    {196, 334, 50, true, od::How::Become, 334, "Eldes"},  // 0.5.9: his own Flygon becomes Shadow (was Shadow Dragonite in place of Ninjask)
 };
 static const uint32_t kOldBirds[] = {146, 144, 145};
 static const OldMember kOldGreevil[] = {{200, 400, 50, true, od::How::Add, 0, "Greevil"}, {200, 214, 48, true, od::How::Add, 0, "Greevil"},

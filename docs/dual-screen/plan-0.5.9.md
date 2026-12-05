@@ -92,7 +92,7 @@ Placed from the real boss teams (test kit export, Dec 3): "free" = empty team pl
 | Snattle, Citadark (900) | 0 | Shadow Cradily **in place of** his Quagsire | 44 |
 | Gorigan, Citadark (940) | 0 | Shadow Exploud **in place of** his Ursaring | 45 |
 | Ardos (940) | 0 | his Kingdra **becomes** Shadow Kingdra | 46 |
-| Eldes (940) | 0 | Shadow Dragonite **in place of** his Ninjask | 50 |
+| Eldes (940) | 0 | his Flygon **becomes** Shadow Flygon (Dec 5: was Shadow Dragonite in place of his Ninjask) | 50 |
 | Greevil, team fight (960) | 3 once the birds move | Shadow Metagross, Shadow Heracross, Shadow Mantine | 50 / 48 / 48 |
 | Greevil, Lugia fight (960) | 5 | Moltres, Articuno, Zapdos move here from his team (Lv 50 as now) | — |
 
@@ -104,7 +104,7 @@ rares (Relic Forest and Phenac City keep their regulars).
 The full boss data (teams, moves, items, AI ids) is in the Dec 3 report; it is the base for Hard's moves and items.
 Shadow moves grow with the story: Shadow Rush early; Shadow Break / Shadow Wave mid; Shadow End / Shadow Storm late.
 Check: XD already has a Shadow in the Dratini family (that's why the rare Dratini visitor was removed in 0.5.8), so
-Shadow Dragonite doubles a family — the user asked for it; keep unless they change their mind.
+Dec 5: the user changed their mind; Eldes's own Flygon turns Shadow instead, so no new Shadow doubles one XD already has.
 
 ## Later: overworld Pokémon (visible, walk up to battle)
 Built like the legendary homes / Unown / the test kit's field Pokémon. Respawn later or on a new day. Towns and open
@@ -179,8 +179,8 @@ Keep them out of the legendary-home and Unown rooms.
    - Unown left LeafGreen Cave's guests: Unown around Orre is the way to get them (its letters list).
    - Relicanth left Sapphire Oasis's guests: our Relicanth visitor (needs your own Wailord) is part of the Regi chain.
    - Shadow Porygon (the robot) and the FireRed Cave rare Porygon: the spot one is gone.
-5. **Overlaps kept on purpose (noted):** Shadow Dragonite doubles a family XD already has as a Shadow Pokémon, and
-   Dratini is already the Champion of Orre reward. Wailmer is both Duking's gift and a Ruby Oasis guest. Day Care
+5. **Overlaps kept on purpose (noted):** (Shadow Dragonite, which doubled a family XD already has as a Shadow Pokémon,
+   is gone since Dec 5: Eldes's Flygon turns Shadow instead.) Dratini is already the Champion of Orre reward. Wailmer is both Duking's gift and a Ruby Oasis guest. Day Care
    Nidoran♀ eggs also give Nidoran♂, besides the Shadow Nidorino.
 6. **Placement:** Outskirt Stand, Gateon Port, Agate Village, Pyrite Town, Phenac City, Kaminko's house and Realgam
    Tower also hold legendary homes, and every overworld area has Unown rooms: overworld spawns must stand away from

@@ -704,7 +704,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 /* rewards: ACHIEVEMENTS | SPECIAL */
 .rt8{display:flex;gap:8px;margin-bottom:12px}.rt8 button{flex:1;height:60px;border:0;color:#fff;font:italic 900 20px var(--f);letter-spacing:1px;background:linear-gradient(180deg,#3b3f4c,#1d1f27);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 .rt8 button.on{background:linear-gradient(180deg,#ff5a50,#b5141a)}
-/* 0.6.0: the MINIGAMES home (four cards), STEP PAL and CONTESTS */
+/* 0.6.0: the MINIGAMES home (four cards), ORRE WALKER and CONTESTS */
 .spr2,.spr3{overflow:hidden;flex:none;image-rendering:pixelated}.spr2 img,.spr3 img{display:block;width:100%;image-rendering:pixelated}
 .spr2 img{animation:mfr2 .7s steps(1) infinite}.spr3 img{animation:mfr3 .9s steps(1) infinite}.spr2.still img,.spr3.still img{animation-play-state:paused}
 @keyframes mfr2{0%{transform:translateY(0)}50%{transform:translateY(-50%)}}@keyframes mfr3{0%{transform:translateY(0)}33.3%{transform:translateY(-33.333%)}66.6%{transform:translateY(-66.666%)}}
@@ -1224,7 +1224,7 @@ $('stage').addEventListener('click',e=>{const b=e.target.closest('[data-rz]');if
 /* ---- 0.5.9: MINIGAMES: FISHING | DAY CARE (one rail button, the Day Care inside it unchanged) ---- */
 let MG=['fish','dc','pal','con','home'].includes(SUB.mg)?SUB.mg:'home';
 function mgShell(){const el=$('pd');let b=$('mgb');
- if(!b){el.innerHTML=`<div class="mg8"><div class="rt8"><button data-mg="home">◀ ALL</button><button data-mg="fish">FISHING</button><button data-mg="con">CONTESTS</button><button data-mg="pal">STEP PAL</button><button data-mg="dc">DAY CARE</button></div><div class="mgbody" id="mgb"></div></div>`;b=$('mgb')}
+ if(!b){el.innerHTML=`<div class="mg8"><div class="rt8"><button data-mg="home">◀ ALL</button><button data-mg="fish">FISHING</button><button data-mg="con">CONTESTS</button><button data-mg="pal">ORRE WALKER</button><button data-mg="dc">DAY CARE</button></div><div class="mgbody" id="mgb"></div></div>`;b=$('mgb')}
  el.querySelectorAll('[data-mg]').forEach(x=>x.classList.toggle('on',x.dataset.mg===MG));const bar=el.querySelector('.rt8');if(bar)bar.style.display=MG==='home'||(MG==='con'&&typeof CON!=='undefined'&&['live','done'].includes(CON.phase))?'none':'';return b}
 function minigames(){if(MG==='dc')daycare();else if(MG==='pal')stepPal();else if(MG==='con')contests();else if(MG==='home')mgHome(mgShell());else fishing()}
 /* Fishing: the spot follows the place you are in (where.js); a bite, then hold REEL and ease off before the line snaps.
@@ -1327,9 +1327,9 @@ function daycare(){if(MG!=='dc')return;const el=mgShell();
   ${res?`<div class="dcres ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="dcres">${esc(DC.wait||'Sending it to your game…')}</div>`:''}
   <div class="dcb"><button class="r" data-dc="hatch" ${ready?'':'disabled'}>HATCH ▶</button><button data-dc="take" ${P.length?'':'disabled'}>TAKE BACK</button><button data-dcsend="1" ${P.length<2?'':'disabled'}>${DCSEND?'CLOSE ▴':'SEND ONE…'}</button></div>
   ${DCSEND?`<div class="rmw" style="padding:14px"><div class="rmh" style="margin-bottom:10px"><span class="lab8" style="background:linear-gradient(180deg,#3d7fd6,#1d4a8c)">SEND FROM YOUR PARTY</span></div><div class="dcs">${data.party.map((m,i)=>`<button data-dc="send ${i}" ${!m.shadow&&m.name!=='EGG'&&data.party.length>1?'':'disabled'}><span class="f">${bicon(m.row,m.shiny,m.pic)||pic(m)}</span>${esc(m.name)}<small>Lv${m.level}</small></button>`).join('')}</div><div style="font:600 15px var(--f);color:#9aa3b8;margin-top:8px">Shadow Pokémon and eggs can't stay. Keep at least one Pokémon with you.</div></div>`:''}</div>`}
-/* ---- 0.6.0: the MINIGAMES home, STEP PAL and CONTESTS ----
+/* ---- 0.6.0: the MINIGAMES home, ORRE WALKER and CONTESTS ----
    gbaart.js (written by the app when the player picks their Emerald ROM in ⚙ ▸ DATA) says whether the Emerald sprites and
-   the contest data (contestdata.js) are there; CONTESTS stay locked without them, and Step Pal falls back to XD's own box
+   the contest data (contestdata.js) are there; CONTESTS stay locked without them, and Orre Walker falls back to XD's own box
    icons. steppal.js / contest.js come from the game (stream_overlay.cpp). */
 let GART=null,CD=null,PAL=null,PALN=0,PALPICK=false,PALWALK=0,PALWT=0,CONG=null;
 const CATS=['COOL','BEAUTY','CUTE','SMART','TOUGH'],CATC=['#e8483c','#3d8fe0','#f07ab0','#4bb85a','#e8b23c'],RANKS=['NORMAL','SUPER','HYPER','MASTER'];
@@ -1356,15 +1356,15 @@ function mgHome(el){
  el.innerHTML=`<div class="mgh"><div class="mghd"><span>PICK A MINIGAME</span><small>Played here while you're in the field</small></div><div class="mgg">
   ${card('fish',fishPv,'FISHING','Cast at the water in five places. Keep up to 5 a day.')}
   ${card('con',conPv,'CONTESTS','Hoenn\'s contests, live on Hoenn TV. Win ribbons that go back to your GBA game.',lock)}
-  ${card('pal',palPv,'STEP PAL',pal?`${esc(nameOf(pal.row)||'Your pal')} walks with you, finds items and grows closer.`:'Pick a Pokémon to walk with you. It finds items and grows closer.')}
+  ${card('pal',palPv,'ORRE WALKER',pal?`${esc(nameOf(pal.row)||'Your pal')} walks with you, finds items and grows closer.`:'Pick a Pokémon to walk with you. It finds items and grows closer.')}
   ${card('dc',dcPv,'DAY CARE','Leave two Pokémon. Eggs come as you walk, and hatch here.')}</div></div>`}
 
-/* ---- STEP PAL ---- */
+/* ---- ORRE WALKER ---- */
 window.XDStepPal=o=>{if(!o)return;if(PAL&&o.pid&&o.pid===PAL.pid&&o.steps>PAL.steps){PALWALK=Date.now();clearTimeout(PALWT);PALWT=setTimeout(()=>{if(PAGES[cur]==='pd'&&MG==='pal')stepPal()},2600)}
  const k=JSON.stringify(o);if(k===JSON.stringify(PAL))return;PAL=o;if(PAGES[cur]==='pd'&&(MG==='pal'||MG==='home'))minigames()};
 function palAsk(cmd){PALN=Date.now();try{window.XDNative&&XDNative.steppal&&XDNative.steppal(cmd+','+PALN)}catch(_){}stepPal()}
 function stepPal(){if(MG!=='pal')return;const el=mgShell();
- if(!PAL){el.innerHTML=`<div class="fi8">${memo('STEP PAL','<div class="cmsg" style="color:#888">Waiting for the game…</div>')}</div>`;return}
+ if(!PAL){el.innerHTML=`<div class="fi8">${memo('ORRE WALKER','<div class="cmsg" style="color:#888">Waiting for the game…</div>')}</div>`;return}
  const party=(PAL.party||[]).filter(m=>!m.egg),mon=party.find(m=>m.pid===PAL.pid);
  const res=PAL.res&&PALN&&PAL.res.n===PALN?PAL.res:null,busy=PALN&&!res;
  const msg=res?`<div class="cmsg tx ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="cmsg tx">${esc(PAL.wait||'Sending it to your game…')}</div>`:'';
@@ -1733,12 +1733,12 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${SET.hidebm?row('bsign','Sign on the top screen','“Choose on the bottom screen” while you choose; it slides down after 3 seconds.'):''}
  ${gh('3D MODELS')}${row('premake','Make every Pokémon\'s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
  ${row('autoplay','Play idle animations right away','Models move without tapping ▶ PLAY. Each takes a moment the first time.')}
- ${gh('MINIGAMES')}<div class="setr"><div>Step Pal pictures<small>How your pal looks while it walks. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD ICONS uses the game's own animated box icons.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD icons are used.</b>'}</small></div><div class="seg3"><button class="${SET.palpic!=='xd'?'on':''}" data-palpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.palpic==='xd'?'on':''}" data-palpic="xd">XD ICONS</button></div></div>
+ ${gh('MINIGAMES')}<div class="setr"><div>Orre Walker pictures<small>How your pal looks while it walks. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD ICONS uses the game's own animated box icons.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD icons are used.</b>'}</small></div><div class="seg3"><button class="${SET.palpic!=='xd'?'on':''}" data-palpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.palpic==='xd'?'on':''}" data-palpic="xd">XD ICONS</button></div></div>
  <div class="setr"><div>Contests<small>${conReady()?'Ready: your Emerald ROM\'s contest data and pictures are in.':esc(conLockWhy())}</small></div><span style="padding:8px 14px;border-radius:8px;font:900 15px var(--f);letter-spacing:1px;${conReady()?'background:#1a3a20;color:#7ad35a':'background:#3a3020;color:#ffd84a'}">${conReady()?'ROM FOUND':'LOCKED'}</span></div>`;
  const devNext=KIT?!!KIT.next:false,devNow=KIT?!!KIT.on:false;
  const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
  const lnext=KIT?!!KIT.lnext:false,lnRow=`${gh('LAUNCHER')}<div class="setr"><div>Open the launcher next start<small>${lnext?'<b style="color:#ffd84a">The launcher opens the next time you start the app, then this turns off.</b>':'The app goes straight into the game. Turn this on to see the launcher once, for its settings, mods or updates. Holding a button while the app opens does the same.'}</small></div><button class="sw ${lnext?'on':''}" data-lnext="1" aria-pressed="${lnext}"></button></div>`;
- const T2=`${devRow}${lnRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries (and, from Emerald, the contests and the Step Pal sprites) and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
+ const T2=`${devRow}${lnRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries (and, from Emerald, the contests and the Orre Walker sprites) and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
 ${gh('ORRE DS DATA')}<div class="setr"><div>Data file<small>${dataText()}</small></div><div class="two2"><button class="g3btn" data-dfile="data">CHOOSE FILE</button><button class="g3btn" data-dfile="dataexport">SAVE A COPY</button></div></div>${DUSE&&DUSE.source!=='built-in'&&!(DFILE&&DFILE.what==='off'&&DFILE.ok)?`<div class="setr"><div>Back to the built-in values<small>Puts your file aside. The game uses the built-in values from its next start.</small></div><button class="g3btn" data-dfile="dataoff">BUILT-IN</button></div>`:''}
 
  ${gh('YOUR DATA')}<div class="setr"><div>Backup<small>${esc(BKMSG||'Settings, achievements, places visited and trades, in one file you can keep or move to another device.')}</small></div><div class="two2"><button class="g3btn" data-bk="save">BACKUP</button><button class="g3btn" data-bk="load">RESTORE</button></div></div>`;

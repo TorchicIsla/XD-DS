@@ -159,7 +159,7 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_act.txt", line);
         }
 
-        /** 0.6.0: Step Pal: "pick <pid>|collect|stop,nonce" (companion_steppal.txt); collecting waits for the field. */
+        /** 0.6.0: Orre Walker: "pick <pid>|collect|stop,nonce" (companion_steppal.txt); collecting waits for the field. */
         @JavascriptInterface
         public void steppal(String line) {
             if (line == null || !line.matches("(pick [0-9]{1,10}|collect|stop),[0-9]{1,15}")) return;

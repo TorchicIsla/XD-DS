@@ -3075,7 +3075,7 @@ void FishTick(int tick, bool quiet) {
   static std::string last;
   if (t != last && WriteWhole(sFolder / "fish.js", t)) last = t;
 }
-/* ---- 0.6.0: Step Pal and contests (the companion's MINIGAMES tab) ----
+/* ---- 0.6.0: Orre Walker and contests (the companion's MINIGAMES tab) ----
    Party records are read the way the Gen 3 trade reads them (heroGetStatus 3, the save's record in the PC's byte order):
    species row 0x00, friendship 0x06, sheen 0x12, egg flag 0x1D, OT 0x24, personality 0x28, moves 0x80, contest stats 0xAE
    (cool, beauty, cute, smart, tough), contest ribbons 0xB3 (one byte a category: 0 none, 1-4 Normal to Master won),
@@ -3140,7 +3140,7 @@ std::string ReadRequest(const fs::path& req) {
   return line;
 }
 
-/* Step Pal: one party Pokemon walks with the player. Steps are counted like the Day Care's (the hero's walked distance in
+/* Orre Walker: one party Pokemon walks with the player. Steps are counted like the Day Care's (the hero's walked distance in
    the field, 5 units a step). Every 128 steps the pal's friendship goes up by 1 (to 255); every 500 steps it may find an
    item (3 at most wait to be collected; COLLECT puts them in the Bag once the player stands still in the field).
    steppal.txt in the companion folder keeps "pid steps-together finds..." between runs. */
@@ -3582,7 +3582,7 @@ void CompanionLive(int tick) {
   SlotTick(tick);
   DayCareTick(tick, quiet); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
   FishTick(tick, quiet);    // 0.5.9: fishing, the companion's MINIGAMES tab (companion_fish.txt, fish.js)
-  StepPalTick(tick, quiet); // 0.6.0: Step Pal (companion_steppal.txt, steppal.js)
+  StepPalTick(tick, quiet); // 0.6.0: Orre Walker (companion_steppal.txt, steppal.js)
   ContestTick(tick, quiet); // 0.6.0: contests (companion_contest.txt, contest.js; the game pauses while one runs)
   ActTick(tick, quiet);     // 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js)
   SpotsTick(tick);          // 0.5.9: the POKé SPOTS page (spots.js)

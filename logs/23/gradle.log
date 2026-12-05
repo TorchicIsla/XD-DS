@@ -35,37 +35,32 @@ to this project's gradle.properties.
 > Task :app:checkReleaseDuplicateClasses
 > Task :app:javaPreCompileRelease
 > Task :app:checkReleaseAarMetadata
+> Task :app:mergeReleaseNativeLibs
 > Task :app:processReleaseNavigationResources
-> Task :app:generateReleaseResValues
+> Task :app:stripReleaseDebugSymbols
 > Task :app:compileReleaseNavigationResources
+> Task :app:generateReleaseResValues
 > Task :app:mapReleaseSourceSetPaths
 > Task :app:generateReleaseResources
-> Task :app:packageReleaseResources
-> Task :app:mergeReleaseNativeLibs
+> Task :app:extractReleaseNativeSymbolTables
 > Task :app:mergeReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:parseReleaseLocalResources
 > Task :app:createReleaseCompatibleScreenManifests
 > Task :app:extractDeepLinksRelease
-> Task :app:parseReleaseLocalResources
 
 > Task :app:processReleaseMainManifest
-/home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/android/app/src/main/AndroidManifest.xml:18:9-41 Warning:
+/home/runner/work/ORRe/ORRe/android/app/src/main/AndroidManifest.xml:19:9-41 Warning:
 	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
 The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
 
-> Task :app:stripReleaseDebugSymbols
+> Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:processReleaseManifest
 > Task :app:processReleaseManifestForPackage
 > Task :app:mergeReleaseArtProfile
 > Task :app:extractProguardFiles
 > Task :app:processReleaseJavaRes NO-SOURCE
-> Task :app:mergeReleaseStartupProfile
-> Task :app:mergeReleaseShaders
-> Task :app:compileReleaseShaders NO-SOURCE
-> Task :app:generateReleaseAssets UP-TO-DATE
-> Task :app:mergeReleaseAssets
 > Task :app:processReleaseResources
-> Task :app:extractReleaseNativeSymbolTables
-> Task :app:compressReleaseAssets
 > Task :app:mergeReleaseJavaResource
 
 > Task :app:compileReleaseJavaWithJavac
@@ -73,33 +68,38 @@ Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 
 > Task :app:mergeReleaseGeneratedProguardFiles
-> Task :app:extractReleaseVersionControlInfo
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
 > Task :app:expandReleaseArtProfileWildcards
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
 > Task :app:generateReleaseLintVitalReportModel
-> Task :app:mergeReleaseNativeDebugMetadata
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
 > Task :app:collectReleaseDependencies
 > Task :app:sdkReleaseDependencyData
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
-> Task :app:minifyReleaseWithR8
 > Task :app:convertShrunkResourcesToBinaryRelease
 > Task :app:optimizeReleaseResources
 > Task :app:compileReleaseArtProfile
-> Task :app:lintVitalAnalyzeRelease
-> Task :app:lintVitalReportRelease
-> Task :app:lintVitalRelease
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
 
-[Incubating] Problems report is available at: file:///home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/android/build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: file:///home/runner/work/ORRe/ORRe/android/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 58s
+BUILD SUCCESSFUL in 1m 50s
 50 actionable tasks: 50 executed
-total 20436
-drwxr-xr-x 3 runner runner     4096 Nov 30 02:31 .
-drwxr-xr-x 3 runner runner     4096 Nov 30 02:31 ..
--rw-r--r-- 1 runner runner 20906126 Nov 30 02:31 app-arm64-v8a-release.apk
-drwxr-xr-x 4 runner runner     4096 Nov 30 02:31 baselineProfiles
--rw-r--r-- 1 runner runner      853 Nov 30 02:31 output-metadata.json
+total 21492
+drwxr-xr-x 3 runner runner     4096 Dec  5 10:58 .
+drwxr-xr-x 3 runner runner     4096 Dec  5 10:58 ..
+-rw-r--r-- 1 runner runner 21987952 Dec  5 10:58 app-arm64-v8a-release.apk
+drwxr-xr-x 4 runner runner     4096 Dec  5 10:58 baselineProfiles
+-rw-r--r-- 1 runner runner      853 Dec  5 10:58 output-metadata.json

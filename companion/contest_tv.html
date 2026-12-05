@@ -11,8 +11,7 @@
 @font-face{font-family:XD1;src:url(font/xd1.ttf)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
-body{display:grid;place-items:center}
-#tv{width:1920px;height:1080px;flex:none;transform-origin:50% 50%;font-family:XD1,system-ui,sans-serif;color:#fff;position:relative;overflow:hidden;
+#tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:XD1,system-ui,sans-serif;color:#fff;position:relative;overflow:hidden;
  padding:0 40px;border-radius:44px;display:flex;flex-direction:column;
  background:linear-gradient(180deg,#5a6068 0%,#3a3f46 40%,#25282d 100%);box-shadow:inset 0 0 0 4px #1a1c20,inset 0 0 0 8px #6c737b,inset 0 0 0 11px #2bb3c4}
 .rv{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8dde2,#6a7078 55%,#2a2d32)}
@@ -119,7 +118,9 @@ body{display:grid;place-items:center}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const CATS=['COOL','BEAUTY','CUTE','SMART','TOUGH'],RANKS=['NORMAL','SUPER','HYPER','MASTER'];
-function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$('tv').style.transform=`scale(${s})`}
+/* the whole TV scaled to the top screen and centred (scaled from its top-left corner, so it never hangs off an edge) */
+function fit(){const w=innerWidth||screen.width,h=innerHeight||screen.height,s=Math.min(w/1920,h/1080);$('tv').style.transform=`translate(${(w-1920*s)/2}px,${(h-1080*s)/2}px) scale(${s})`}
+addEventListener('load',fit);setTimeout(fit,300);
 addEventListener('resize',fit);fit();
 /* the curtain from the player's ROM; a plain red one when it isn't there */
 const cu=new Image();cu.onload=()=>{for(const id of ['cl','cr'])$(id).style.backgroundImage='url(gbaart/curtain.png)'};cu.src='gbaart/curtain.png';

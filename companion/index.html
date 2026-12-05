@@ -385,6 +385,11 @@ body.sum .bk9{display:block}body.sum #rail{display:none}
 .zoomable .osq .dot,.zoomable .osq .lbl,.zoomable .osq .optr{scale:calc(1 / var(--z,1))}
 .zoomable .osq .optr{transform-origin:50% 100%}.zoomable .osq .lbl{transform-origin:0 0}
 .orre2 .lbl.up{transform:translate(-50%,calc(-100% - 10px))}
+.mcard{position:absolute;right:18px;top:18px;width:300px;z-index:3;background:linear-gradient(#2a2f3a,#1a1d24);border:3px solid #ff3b3b;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.8)}
+.mcard img{display:block;width:100%;height:200px;object-fit:cover}
+.mcard .mx{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:900 20px var(--f)}
+.mcard .mc9{padding:12px 14px}.mcard .mt9{font:900 italic 26px var(--f);color:#fff}.mcard .ms9{font:700 17px var(--f);color:#ffd84a;margin:4px 0 10px}
+.mcard .mb9{display:flex;flex-direction:column;gap:8px}.mcard .mo9{padding:10px;border:0;border-radius:10px;background:linear-gradient(#3b3f4c,#1d1f27);color:#fff;font:900 19px var(--f)}
 .osq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh * var(--a,1)));height:min(100cqh,calc(100cqw / var(--a,1)))}
 .omap{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
 .optr{position:absolute;width:64px;height:64px;margin:-64px 0 0 -32px;animation:bob2 1.2s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 4px 6px #000a)}
@@ -625,6 +630,11 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 #rail button.on{background:linear-gradient(180deg,#ff5a50,#b5141a);color:#fff;box-shadow:0 0 14px rgba(255,70,60,.5)}
 #rail button i{position:absolute;top:8px;right:16px;width:14px;height:14px;border-radius:50%;background:#ffd84a;box-shadow:0 0 8px #ffd84a;display:none}
 #rail button.dot i{display:block}
+/* 0.5.9: the rail in the P*DA's colours; each button on the P*DA's own panel bar (art/pda_bar.png, from the player's disc) */
+#rail{background:linear-gradient(180deg,#0b2a35,#06141c);border-right:3px solid #2bb3c4;box-shadow:inset -6px 0 14px rgba(0,0,0,.55),4px 0 14px rgba(0,0,0,.6)}
+#rail button{background:url(art/pda_bar.png) center/100% 100% no-repeat,linear-gradient(180deg,#123a48,#0a1f29);color:#8ee8f2;text-shadow:0 1px 2px #000}
+#rail button svg{filter:drop-shadow(0 0 4px rgba(43,214,232,.55))}
+#rail button.on{background:linear-gradient(180deg,#2bb3c4,#147b8a);color:#fff;box-shadow:0 0 0 3px #8ee8f2,0 0 16px #2bd6e8}
 #stage .panel{left:150px;right:22px;top:122px;bottom:20px}
 #stage .pages,#pl,#pr,#hb,#troph{display:none!important}
 /* home: party column + the room map */
@@ -651,6 +661,10 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .pg9 .ps .n9{position:absolute;left:14px;top:12px;font:900 15px var(--f);color:#b9a6e0}.pg9 .ps .r9{position:absolute;right:12px;top:10px;font:900 13px var(--f);background:#ffd84a;color:#222;padding:4px 9px;border-radius:12px}
 .pg9 .ps b{font:800 20px var(--f)}.pg9 .ps .bar9{width:90%;height:12px;border-radius:6px;background:#0b0d14;border:1px solid #6a4aa8;overflow:hidden}.pg9 .ps .bar9 i{display:block;height:100%;background:linear-gradient(90deg,#a040ff,#e6a0ff)}
 .pg9 .pf.big{width:110px;height:110px}
+/* 0.5.9: the menus' blue Poke Ball background behind the chamber (art/purify_bg.png, from the player's disc) */
+#p2{background:linear-gradient(rgba(13,16,48,.35),rgba(13,16,48,.15)),url(art/purify_bg.png) center/cover no-repeat;border-radius:16px}
+.pg9 .ps.empty .nm9{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font:700 15px var(--f);color:#b9a6e0}
+.pg9 .ps.empty .pf{width:54px;height:54px}
 .ph9{display:flex;align-items:center;gap:14px;margin-bottom:14px;font:700 18px var(--f);color:#b9a6e0}
 .ph9 .lab8{font:900 20px var(--f);letter-spacing:2px;padding:9px 28px 9px 16px;color:#fff;background:linear-gradient(180deg,#8a4ee0,#4d2290);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
 .ph9 button{height:50px;padding:0 26px;border:0;font:italic 900 19px var(--f);color:#fff;background:linear-gradient(180deg,#3b3f4c,#1d1f27);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
@@ -925,9 +939,15 @@ function places(){const out=[];const main=t=>String(t||'').split(',')[0].trim();
  for(const v of VISITED){const m=main(v);if(m&&!out.some(x=>norm(x)===norm(m)))out.push(m)}return out}
 function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){const d=DEX[k];for(const w of d.ws){if(!placeMatch(w[1],place))continue;
  const id=+k,rec=PUR&&PUR.snag?PUR.snag.filter(x=>x[0]===id):null,s=rec&&rec.length?(rec.some(x=>x[2])?'snag':rec.some(x=>x[1])||SEEN.has(id)?'seen':'no'):CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,at:w[1],name:s==='no'?'?????':d.name})}}return out}
+/* 0.5.9: the world map's own photo of a place (art/place_<id>.png, from the player's disc), by its name */
+const PHOTO=[['pyrite','1FB6'],['phenac','1FB5'],['agate','1FB7'],['gateon','1FB9'],['snagem','1FBA'],['libra','1FAD'],['realgam','1FAE'],['hq lab','1FB8']];
+const photoOf=p=>{const n=norm(p);const f=PHOTO.find(x=>n.includes(x[0]));return f?'art/place_'+f[1]+'.png':''};
+let mapCard='';
+function mapCardHtml(){if(!mapCard)return '';const p=mapCard,ph=photoOf(p),on=norm(p)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(p));
+ return `<div class="mcard">${ph?`<img src="${ph}" alt="" onerror="this.remove()">`:''}<button class="mx" data-mclose="1">✕</button><div class="mc9"><div class="tx mt9">${esc(p.toUpperCase())}</div><div class="ms9">${on?'You are here':v?'Visited':'Not visited yet'}</div><div class="mb9"><button class="mo9" data-mopen="${esc(p)}">OPEN</button>${on?'':ftBtn(p)}</div></div></div>`}
 function map(){
  if(mapAll){$('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">ORRE</h2><p class="tx">Every place · red: you are here · yellow: visited</p></div><button class="livechip off" id="golive">MY AREA</button></div>
-  <div class="frame" style="height:800px;position:relative;overflow:hidden"><div class="orre2 zoomable">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
+  <div class="frame" style="height:800px;position:relative;overflow:hidden">${mapCardHtml()}<div class="orre2 zoomable">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
   ${ORRE&&!OMAP?`<details style="margin-top:8px;font:600 16px monospace;color:#9f9"><summary style="font:700 18px var(--f);color:#5fe3ff">Raw map data (for checking)</summary><div style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:8px">${esc(ORRERAW)}\n${ORRE.slice(0,40).map(q=>`${q.i} floor ${q.floor} cam ${q.cam} sel ${q.sel} flag ${q.flag} | ${q.name} | ${q.place||''} | ${(q.p||[]).join(', ')}`).map(esc).join('\n')}</div></details>`:''}
   <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Pinch to zoom, drag to move, double-tap to reset.</div>`;requestAnimationFrame(()=>{zoomApply();declutter()});return}
  if(mapSpots){spotsView();return}
@@ -951,7 +971,9 @@ function map(){
  <div class="ar"><button data-all="1">ALL PLACES</button><button class="spots" data-spots="1">POKé SPOTS</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
  requestAnimationFrame(roomMapDraw);
 }
-$('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))return; /* a drag or pinch on the map is not a tap */if(e.target.closest('[data-all]')){mapAll=true;mapSpots=false;map();return}
+$('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))return; /* a drag or pinch on the map is not a tap */if(e.target.closest('[data-all]')){mapAll=true;mapSpots=false;mapCard='';map();return}
+ if(e.target.closest('[data-mclose]')){mapCard='';map();return}const mo=e.target.closest('[data-mopen]');if(mo){const p=mo.dataset.mopen;mapCard='';mapSpots=false;viewPlace=norm(p)===norm(PLACE)?null:p;mapAll=false;viewSub='';map();return}
+ if(mapAll){const mp=e.target.closest('.zoomable [data-place]');if(mp){mapCard=mp.dataset.place;map();return}}
  if(e.target.closest('[data-spots]')){mapSpots=true;mapAll=false;map();return}
  if(e.target.closest('[data-fthint]')){toast2('Fast travel learns its places from the game: open the world map once (leave any town), then come back here.',4500);return}
  const ft=e.target.closest('[data-ft]');if(ft){if(TRV&&TRV.why){toast2(TRV.why,3500);return}act('travel '+ft.dataset.ft);return}const sb=e.target.closest('[data-sub]');if(sb){viewSub=sb.dataset.sub;map();return}const b=e.target.closest('[data-place]');if(b){mapSpots=false;viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;mapAll=false;viewSub='';map();return}
@@ -975,7 +997,7 @@ function purify(){
  if(PURSEL<0||!st[PURSEL]){
   const rdy=(data.party||[]).filter(m=>m.shadow&&m.heart<=0.001&&m.name!=='EGG');
   const banner=rdy.length?`<div class="prdy"><div class="faces">${rdy.slice(0,2).map(m=>pface({name:m.name,row:m.species_id||m.row||0},'big')).join('')}</div><div class="t tx">${rdy.length} IN YOUR PARTY ${rdy.length===1?'IS':'ARE'} READY<small>${esc(rdy.map(m=>m.name).join(' and '))}: ${rdy.length===1?'heart':'hearts'} fully open. The Relic Stone's purification plays right where you stand.</small></div><button class="pnow" data-pnow="1">PURIFY NOW</button></div>`:'';
-  $('p2').innerHTML=`<div class="ph9"><span class="lab8">PURIFY CHAMBER</span>${st.length} sets · tap one to see it</div>${banner}<div class="pg9${rdy.length?' short':''}">${st.map((x,i)=>{const sh=x.shadow;if(!sh)return `<button class="ps empty" data-pset="${i}"><span class="n9">SET ${i+1}</span><span style="color:#6a5a88;font:800 18px var(--f)">empty</span></button>`;
+  $('p2').innerHTML=`<div class="ph9"><span class="lab8">PURIFY CHAMBER</span>${st.length} sets · tap one to see it</div>${banner}<div class="pg9${rdy.length?' short':''}">${st.map((x,i)=>{const sh=x.shadow;if(!sh){const nm=x.normal||[];return `<button class="ps empty" data-pset="${i}"><span class="n9">SET ${i+1}</span>${nm.length?`<span class="nm9">${nm.map(m=>pface(m)).join('')}</span><span style="color:#b9a6e0;font:800 16px var(--f)">no Shadow Pokémon</span>`:'<span style="color:#6a5a88;font:800 18px var(--f)">empty</span>'}</button>`}
    const open=Math.max(0,Math.min(100,(5-sh.heart)/5*100)),ready=sh.heart<=0;
    return `<button class="ps ${ready?'gold':''}" data-pset="${i}"><span class="n9">SET ${i+1}</span>${ready?'<span class="r9">READY</span>':''}${pface(sh,'big')}<b class="tx">${esc(sh.name)}</b><span class="bar9"><i style="width:${open}%"></i></span></button>`}).join('')}</div>`;
   return}

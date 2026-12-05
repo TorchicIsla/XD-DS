@@ -30,6 +30,10 @@ constexpr int kPiecesVersion = 1;
 constexpr int kFontVersion = 1;
 constexpr const char* kPiecesMarker = "xd-overlay-pieces";
 constexpr const char* kFontMarker = "xd-overlay-font";
+/* ORRE DS 0.5.9: the companion's art (art/): the place photos of the world map, the P*DA's panel bar and the menus'
+   blue Poke Ball background, read from the player's own disc like the pieces above (nothing of the game in the app) */
+constexpr int kArtVersion = 1;
+constexpr const char* kArtMarker = "xd-companion-art";
 
 uint16_t Be16(const uint8_t* p) { return static_cast<uint16_t>(p[0] << 8 | p[1]); }
 uint32_t Be32(const uint8_t* p) { return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]; }
@@ -310,6 +314,41 @@ int MakePieces(const fs::path& folder, const Archive& orre, const Archive& fight
   if (const Img* s = sheet(0x1718)) {
     Img c;
     if (Crop(*s, 0, 110, 350, 174, c)) save("small_silver", c);
+  }
+  return made;
+}
+
+/* art/place_<id>.png: every place photo of worldmap.fsys (138x117, the world map's own snapshots; the page picks them
+   by place, by number); art/pda_bar.png: the P*DA's dark panel bar (pda_menu.fsys 0x1813); art/purify_bg.png: the
+   menus' blue Poke Ball background (title.fsys 0x0ADC). Returns how many of the two single pictures were made. */
+int MakeArt(const fs::path& folder, const Archive& world, const Archive& pda, const Archive& title, int& photos) {
+  const fs::path dir = folder / "art";
+  std::error_code ec;
+  fs::create_directories(dir, ec);
+  photos = 0;
+  FsysArchive fsys{};
+  if (!world.bytes.empty() && Fsys_Open(world.bytes.data(), world.bytes.size(), &fsys)) {
+    for (uint32_t i = 0; i < fsys.count; i++) {
+      FsysEntry e;
+      if (!Fsys_Entry(&fsys, i, &e) || e.type != 9) continue;
+      Img s;
+      if (!Texture(world, e.id, s) || s.w != 138 || s.h != 117) continue;
+      char name[32];
+      std::snprintf(name, sizeof name, "place_%04X.png", static_cast<unsigned>(e.id));
+      const std::vector<uint8_t> png = EncodePng(s.w, s.h, s.px);
+      if (!png.empty() && WriteFile(dir / name, png)) photos++;
+    }
+  }
+  int made = 0;
+  Img bar, c;
+  if (Texture(pda, 0x1813, bar) && bar.w == 512 && bar.h >= 200 && Crop(bar, 4, 160, 278, 200, c)) {
+    const std::vector<uint8_t> png = EncodePng(c.w, c.h, c.px);
+    if (!png.empty() && WriteFile(dir / "pda_bar.png", png)) made++;
+  }
+  Img bg;
+  if (Texture(title, 0x0ADC, bg) && bg.w >= 320 && bg.h >= 240) {
+    const std::vector<uint8_t> png = EncodePng(bg.w, bg.h, bg.px);
+    if (!png.empty() && WriteFile(dir / "purify_bg.png", png)) made++;
   }
   return made;
 }
@@ -794,11 +833,11 @@ std::vector<std::pair<int, std::vector<uint8_t>>> BuildFonts(const std::vector<F
 
 namespace {
 
-enum class Step { Check, ReadOrre, ReadFight, CopyFont, Run, Done };
+enum class Step { Check, ReadOrre, ReadFight, CopyFont, ReadWorld, ReadPda, ReadTitle, Run, Done };
 Step sStep = Step::Check;
 fs::path sFolder;
-bool sNeedPieces = false, sNeedFont = false;
-Archive sOrre, sFight;
+bool sNeedPieces = false, sNeedFont = false, sNeedArt = false;
+Archive sOrre, sFight, sWorld, sPda, sTitle;
 std::vector<FontTable> sTables;
 std::thread sThread;
 
@@ -826,6 +865,26 @@ void Worker() {
     std::fprintf(stderr, "[stream overlay] font: %d files traced from the game's font tables in %ld ms\n", n, ms);
     if (n == 4) WriteMarker(folder / "font" / "assets.txt", kFontMarker, kFontVersion);
   }
+  if (sNeedArt) {
+    const auto t0 = C::now();
+    int photos = 0;
+    const int made = MakeArt(folder, sWorld, sPda, sTitle, photos);
+    sWorld = Archive{}, sPda = Archive{}, sTitle = Archive{};
+    const long ms = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(C::now() - t0).count());
+    std::fprintf(stderr, "[stream overlay] art: %d place photos and %d of 2 pictures made from the disc in %ld ms\n", photos, made, ms);
+    if (made == 2 && photos > 0) WriteMarker(folder / "art" / "assets.txt", kArtMarker, kArtVersion);
+  }
+}
+
+/* after the pieces' and the font's steps: the art's reads, or the work itself */
+Step AfterFont() { return sNeedArt ? Step::ReadWorld : Step::Run; }
+void StartOrDone() {
+  if (sNeedPieces || sNeedFont || sNeedArt) {
+    sStep = Step::Run;
+    sThread = std::thread(Worker);
+  } else {
+    sStep = Step::Done;
+  }
 }
 
 }
@@ -839,7 +898,8 @@ void Pump(const fs::path& folder) {
       sFolder = folder;
       sNeedPieces = !MarkerCurrent(folder / "ui" / "assets.txt", kPiecesMarker, kPiecesVersion);
       sNeedFont = !MarkerCurrent(folder / "font" / "assets.txt", kFontMarker, kFontVersion);
-      sStep = sNeedPieces ? Step::ReadOrre : sNeedFont ? Step::CopyFont : Step::Done;
+      sNeedArt = !MarkerCurrent(folder / "art" / "assets.txt", kArtMarker, kArtVersion);
+      sStep = sNeedPieces ? Step::ReadOrre : sNeedFont ? Step::CopyFont : sNeedArt ? Step::ReadWorld : Step::Done;
       return;
     }
     case Step::ReadOrre:
@@ -848,8 +908,8 @@ void Pump(const fs::path& folder) {
       return;
     case Step::ReadFight:
       sFight.bytes = xd::kit2::DiscFile("fight_common.fsys");
-      sStep = sNeedFont ? Step::CopyFont : Step::Run;
-      if (sStep == Step::Run) sThread = std::thread(Worker);
+      sStep = sNeedFont ? Step::CopyFont : AfterFont();
+      if (sStep == Step::Run) StartOrDone();
       return;
     case Step::CopyFont: {
       for (const char* name : {"resident_fnt", "common_fnt"}) {
@@ -863,11 +923,22 @@ void Pump(const fs::path& folder) {
         std::fprintf(stderr, "[stream overlay] font: the game's font tables are not available; the pages use system fonts\n");
         sNeedFont = false;
       }
-      sStep = Step::Run;
-      if (sNeedPieces || sNeedFont) sThread = std::thread(Worker);
-      else sStep = Step::Done;
+      sStep = AfterFont();
+      if (sStep == Step::Run) StartOrDone();
       return;
     }
+    case Step::ReadWorld:
+      sWorld.bytes = xd::kit2::DiscFile("worldmap.fsys");
+      sStep = Step::ReadPda;
+      return;
+    case Step::ReadPda:
+      sPda.bytes = xd::kit2::DiscFile("pda_menu.fsys");
+      sStep = Step::ReadTitle;
+      return;
+    case Step::ReadTitle:
+      sTitle.bytes = xd::kit2::DiscFile("title.fsys");
+      StartOrDone();
+      return;
   }
 }
 

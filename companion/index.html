@@ -1202,7 +1202,7 @@ const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 function fStop(){clearTimeout(FT);clearInterval(FIV);FT=0;FIV=0;FHOLD=false;if(FST==='wait'||FST==='bite'||FST==='hook')FST='idle'}
 window.XDFish=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(FISHO))return;FISHO=o;if(fRes()&&FST==='sent')FST='kept';if(PAGES[cur]==='pd'&&MG==='fish'&&!['wait','bite','hook'].includes(FST))fishing()};
 function fCast(){const s=fSpot();if(!s)return;fStop();FST='wait';FMSG='';fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
-function fBite(){const s=fSpot();if(FST!=='wait'||!s)return;const rare=s.f.filter(f=>f[3]),norm2=s.f.filter(f=>!f[3]);
+function fBite(){const s=fSpot();if(FST!=='wait')return;if(!s){fStop();fishing();return}const rare=s.f.filter(f=>f[3]),norm2=s.f.filter(f=>!f[3]);
  const f=rare.length&&Math.random()<.06?rare[0]:norm2[Math.floor(Math.random()*norm2.length)];
  FCUR={n:f[0],lv:f[1]+Math.floor(Math.random()*(f[2]-f[1]+1)),rare:!!f[3],cm:0,spot:s.name};FCUR.cm=Math.round((FCUR.rare?90:40)+Math.random()*60+FCUR.lv);
  FST='bite';fishing();FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG='It got away… Tap REEL when it bites!';fishing()}},1400)}
@@ -2020,7 +2020,7 @@ let PARTYK='';window.XDParty=d=>{if(!d||!d.party)return;if(d.ed&&edition(d.ed))r
 window.XDDex=d=>{if(!d||!d.species||d.species.length<50)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;for(const e of data.memo)if(DEX[e.id])e.name=DEX[e.id].name;dex();map();if($('dexs').classList.contains('on'))closeDex()};
 let memoKey='';window.XDMemo=m=>{if(!m||!m.order)return;const mk=JSON.stringify([m.order,m.caught,m.seen]);if(mk===memoKey&&data.memo.length)return;memoKey=mk;const caught=new Set(m.caught||[]);SEEN=new Set(m.seen||m.order);CAUGHT=caught;
  data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`${FD}${id}_small.png`}));dex();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='ph')home()};
-window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}}map();if(PAGES[cur]==='ph')home()};
+window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}}map();if(PAGES[cur]==='ph')home();if(PAGES[cur]==='pd'&&MG==='fish'){if(FST==='wait'&&!fSpot())fStop();if(!['wait','bite','hook'].includes(FST))fishing()}};
 let STATUS=null;window.XDStatus=x=>{STATUS=x};
 let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};

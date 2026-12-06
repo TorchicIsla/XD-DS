@@ -18,6 +18,14 @@ constexpr uint32_t kSharedChunk = 4096;
 constexpr uint32_t kJObjSize = 0x40, kDObjSize = 0x10, kMObjSize = 0x18, kPObjSize = 0x18, kTObjSize = 0x54, kImageSize = 0x10;
 constexpr uint32_t kJObjNoMeshFlags = 0x4020;
 constexpr uint32_t kJObjInstance = 0x1000;
+/* a joint's draw passes (opaque, see-through, cut-out edges) and the "something below draws in that pass" marks the game's
+   own model roots carry for their children */
+constexpr uint32_t kJObjOpa = 0x40000, kJObjXlu = 0x80000, kJObjTexEdge = 0x100000;
+constexpr uint32_t kJObjRootOpa = 0x10000000, kJObjRootXlu = 0x20000000, kJObjRootTexEdge = 0x40000000;
+uint32_t RootMarksOf(uint32_t flags) {
+  return (flags & (kJObjRootOpa | kJObjRootXlu | kJObjRootTexEdge)) | ((flags & kJObjOpa) ? kJObjRootOpa : 0u) | ((flags & kJObjXlu) ? kJObjRootXlu : 0u) |
+         ((flags & kJObjTexEdge) ? kJObjRootTexEdge : 0u);
+}
 
 uint32_t ImageBytes(uint32_t format, uint32_t w, uint32_t h) {
   uint32_t bw = 4, bh = 4, unit = 32;
@@ -430,6 +438,21 @@ bool HsdAddModelSet(HsdArchive& into, uint32_t root, std::string& problem) {
   return true;
 }
 
+bool HsdAddGroup(HsdArchive& into, std::string& problem, uint32_t* group) {
+  /* an empty joint (no mesh, no turn, size 1) as a new model set: many small pieces can then be one model set, as the game's
+     own rooms hold their parts (a map has at most 64 model sets) */
+  const uint32_t startSize = uint32_t(into.data.size());
+  const uint32_t j = Align(startSize);
+  into.data.resize(j + kJObjSize, 0);
+  into.SetF32(j + 0x20, 1.f), into.SetF32(j + 0x24, 1.f), into.SetF32(j + 0x28, 1.f);
+  if (!HsdAddModelSet(into, j, problem)) {
+    into.data.resize(startSize);
+    return false;
+  }
+  if (group != nullptr) *group = j;
+  return true;
+}
+
 namespace {
 
 struct Source {
@@ -454,7 +477,7 @@ struct Source {
 }
 
 bool HsdAddPiece(HsdArchive& into, const HsdArchive& from, uint32_t root, float x, float y, float z, float turn, std::string& problem, uint32_t* newRoot,
-                 uint32_t* bytesAdded, HsdPieceCache* cache) {
+                 uint32_t* bytesAdded, HsdPieceCache* cache, uint32_t under) {
   if (!from.InData(root, kJObjSize)) {
     problem = "the piece's joint is outside its archive";
     return false;
@@ -542,7 +565,20 @@ bool HsdAddPiece(HsdArchive& into, const HsdArchive& from, uint32_t root, float 
   const uint32_t r = newOff(root, ok);
   into.SetF32(r + 0x2C, x), into.SetF32(r + 0x30, y), into.SetF32(r + 0x34, z);
   if (turn != 0.f) HsdAddTurnY(into, r, turn);
-  if (!HsdAddModelSet(into, r, problem)) {
+  if (under != 0) {
+    /* a child of a group (HsdAddGroup): the last of the group's children, and the group marks the passes it draws in */
+    if (!into.InData(under, kJObjSize)) {
+      problem = "the group's joint is outside the data";
+      into.data.resize(startSize);
+      return false;
+    }
+    uint32_t link = under + 8;
+    std::set<uint32_t> walked;
+    while (into.U32(link) != 0 && into.InData(into.U32(link), kJObjSize) && walked.insert(into.U32(link)).second) link = into.U32(link) + 0xC;
+    into.SetU32(link, r);
+    into.AddSlot(link);
+    into.SetU32(under + 4, into.U32(under + 4) | RootMarksOf(into.U32(r + 4)));
+  } else if (!HsdAddModelSet(into, r, problem)) {
     into.data.resize(startSize);
     return false;
   }

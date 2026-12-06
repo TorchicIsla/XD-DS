@@ -171,7 +171,7 @@ bool ParseRecipe(const std::string& text, RoomRecipe& r, Problems& problems) {
     r.move.push_back(m);
   });
   list("pieces", doc, [&](const json::Value& o, Ctx& ic) {
-    Known(o, {"from", "model", "joint", "at", "turn", "hash", "collide", "height", "gltf", "scale"}, ic);
+    Known(o, {"from", "model", "joint", "at", "turn", "hash", "collide", "height", "gltf", "scale", "group"}, ic);
     RecipePiece p;
     Str(Field(o, "gltf"), p.gltf, ic, "gltf");
     Num(Field(o, "scale"), p.scale, ic, "scale", 0.0001, 10000);
@@ -188,6 +188,8 @@ bool ParseRecipe(const std::string& text, RoomRecipe& r, Problems& problems) {
     Nums(Field(o, "at"), p.at, 3, ic, "at");
     Num(Field(o, "turn"), p.turn, ic, "turn", -3600, 3600);
     Str(Field(o, "hash"), p.hash, ic, "hash");
+    Str(Field(o, "group"), p.group, ic, "group");
+    if (!p.group.empty() && !p.gltf.empty()) ic.Bad("\"group\" is for pieces of a room of the game, not for your own models");
     Str(Field(o, "collide"), p.collide, ic, "collide");
     if (p.collide != "none" && p.collide != "box" && p.collide != "mesh") ic.Bad("\"collide\" must be \"none\", \"box\" or \"mesh\"");
     Num(Field(o, "height"), p.height, ic, "height", 0, 500);
@@ -292,10 +294,11 @@ std::string RecipeToJson(const RoomRecipe& r) {
     for (const auto& p : r.pieces) {
       sep(first);
       if (!p.gltf.empty()) s += "{ \"gltf\": \"" + p.gltf + "\"" + (p.scale != 1 ? ", \"scale\": " + f(p.scale) : std::string()) + ", \"at\": [" + f(p.at[0]) + ", " + f(p.at[1]) + ", " + f(p.at[2]) + "]";
-      else s += "{ \"from\": \"" + p.from + "\", \"model\": " + std::to_string(p.model) + ", \"joint\": " + std::to_string(p.joint) + ", \"at\": [" + f(p.at[0]) + ", " + f(p.at[1]) + ", " + f(p.at[2]) + "]";
+      else s += "{ \"from\": \"" + p.from + "\", \"model\": " + std::to_string(p.model) + ", \"joint\": " + std::to_string(p.joint) + (p.scale != 1 ? ", \"scale\": " + f(p.scale) : std::string()) + ", \"at\": [" + f(p.at[0]) + ", " + f(p.at[1]) + ", " + f(p.at[2]) + "]";
       if (p.turn != 0) s += ", \"turn\": " + f(p.turn);
       if (p.collide != "none") s += ", \"collide\": \"" + p.collide + "\", \"height\": " + f(p.height);
       if (!p.hash.empty()) s += ", \"hash\": \"" + p.hash + "\"";
+      if (!p.group.empty()) s += ", \"group\": \"" + p.group + "\"";
       s += " }";
     }
     s += "\n  ]";
@@ -462,6 +465,8 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
   struct ParsedSource { HsdArchive arc; SceneInfo scene; };
   std::map<std::string, ParsedSource> parsedSources;
   HsdPieceCache pieceCache;
+  std::map<std::string, bool> hashOk;    // a source room's map checked once (hashing it for every piece was most of the time)
+  std::map<std::string, uint32_t> groups;  // group name -> its joint
   std::vector<RecipeBox> pendingBoxes;
   std::vector<std::array<float, 9>> pendingTris;
   std::map<std::string, MeshModel> parts;
@@ -528,7 +533,8 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
       }
       it = sources.emplace(p.from, std::move(bytes)).first;
     }
-    if (!p.hash.empty() && in.hashOf && in.hashOf(it->second) != p.hash) {
+    if (!p.hash.empty() && in.hashOf && hashOk.find(p.from + "\n" + p.hash) == hashOk.end()) hashOk[p.from + "\n" + p.hash] = in.hashOf(it->second) == p.hash;
+    if (!p.hash.empty() && in.hashOf && !hashOk[p.from + "\n" + p.hash]) {
       bad(what + ": that room's map is not the one the recipe was made for (a different disc version?)");
       continue;
     }
@@ -553,16 +559,35 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
     const uint32_t pieceRoot = ss.models[size_t(p.model)].joints[size_t(p.joint)].offset;
     float lo[3] = {}, hi[3] = {};
     const bool haveBounds = HsdSubtreeBounds(src, pieceRoot, lo, hi);
+    /* "scale": the copy's root joint is made that many times bigger (all three ways), so its bounds grow the same and the
+       piece still stands on "at" with its middle there */
+    const float k = p.scale;
+    for (int i = 0; i < 3; i++) lo[i] *= k, hi[i] *= k;
     const float ta = p.turn * 3.14159265358979f / 180.f, tc = std::cos(ta), ts = std::sin(ta);
     float place[3] = {p.at[0], p.at[1], p.at[2]};
     if (haveBounds) {
       const float mx = (lo[0] + hi[0]) / 2, mz = (lo[2] + hi[2]) / 2;
       place[0] = p.at[0] - (mx * tc + mz * ts), place[1] = p.at[1] - lo[1], place[2] = p.at[2] - (-mx * ts + mz * tc);
     }
-    if (!HsdAddPiece(map, src, pieceRoot, place[0], place[1], place[2], p.turn, problem, nullptr, &added, &pieceCache)) {
+    uint32_t newRoot = 0, under = 0;
+    if (!p.group.empty()) {
+      auto g = groups.find(p.group);
+      if (g == groups.end()) {
+        uint32_t j = 0;
+        if (!HsdAddGroup(map, problem, &j)) {
+          bad(what + ": its group could not be made: " + problem);
+          continue;
+        }
+        g = groups.emplace(p.group, j).first;
+        out.report.push_back("made the group \"" + p.group + "\" (one model set for its pieces)");
+      }
+      under = g->second;
+    }
+    if (!HsdAddPiece(map, src, pieceRoot, place[0], place[1], place[2], p.turn, problem, &newRoot, &added, &pieceCache, under)) {
       bad(what + ": " + problem);
       continue;
     }
+    if (k != 1.f) HsdSetScale(map, newRoot, map.F32(newRoot + 0x20) * k, map.F32(newRoot + 0x24) * k, map.F32(newRoot + 0x28) * k);
     out.pieces++;
     out.textureBytesAdded += added;
     std::snprintf(line, sizeof line, "added a piece from %s (model %d, joint %d) at (%g, %g, %g): %u bytes", p.from.c_str(), p.model, p.joint, p.at[0], p.at[1], p.at[2], added);

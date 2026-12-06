@@ -199,6 +199,33 @@ int main() {
     SceneInfo s3;
     Check(HsdValidateMap(out.data(), out.size(), p, &s3) && s3.models.size() == 2 && s3.models[1].joints.size() == 2, "the result is a valid map with 2 models");
     Check(std::fabs(parsed.F32(root + 0x2C) - 10.f) < 1e-6f, "the copy stands where it was put");
+    /* a group (0.5.9, ORRE DS's wild grass): one new model set, its pieces as children, its pass marks from theirs */
+    uint32_t group = 0, g1 = 0, g2 = 0;
+    const uint32_t piece = 0xA0;
+    donor.SetU32(piece + 4, 0x80000);  // the piece draws see-through
+    Check(HsdAddGroup(parsed, problem, &group), "a group is made: " + problem);
+    Check(HsdAddPiece(parsed, donor, piece, 1, 0, 2, 0, problem, &g1, nullptr, nullptr, group) &&
+              HsdAddPiece(parsed, donor, piece, 3, 0, 4, 0, problem, &g2, nullptr, nullptr, group),
+          "two pieces are put in the group: " + problem);
+    const std::vector<uint8_t> grouped = HsdWrite(parsed);
+    p.clear();
+    SceneInfo s4;
+    Check(HsdValidateMap(grouped.data(), grouped.size(), p, &s4) && s4.models.size() == 3 && s4.models[2].joints.size() == 1 + 2 * 2,
+          "the result is a valid map with 3 models; the group holds both pieces");
+    Check(parsed.U32(group + 8) == g1 && parsed.U32(g1 + 0xC) == g2 && parsed.U32(g2 + 0xC) == 0, "the pieces are the group's children, in order");
+    Check((parsed.U32(group + 4) & 0x20000000u) != 0, "the group says something below it draws see-through");
+  }
+  {  // a recipe piece's "scale" and "group" are read and written back
+    RoomRecipe rr;
+    std::vector<std::string> p;
+    Check(ParseRecipe("{\"format\":\"xd-room\",\"version\":1,\"name\":\"a\",\"base\":\"x\",\"pieces\":[{\"from\":\"M5_out\",\"model\":6,\"joint\":243,"
+                      "\"at\":[1,0,2],\"scale\":1.5,\"group\":\"grass\"}]}", rr, p) &&
+              rr.pieces.size() == 1 && std::fabs(rr.pieces[0].scale - 1.5f) < 1e-6f && rr.pieces[0].group == "grass",
+          "a recipe piece of the disc with scale and group is read");
+    const std::string back = RecipeToJson(rr);
+    Check(back.find("\"scale\": 1.5") != std::string::npos && back.find("\"group\": \"grass\"") != std::string::npos, "and written back");
+    Check(!ParseRecipe("{\"format\":\"xd-room\",\"version\":1,\"name\":\"a\",\"base\":\"x\",\"pieces\":[{\"gltf\":\"a.glb\",\"at\":[0,0,0],\"group\":\"g\"}]}", rr, p),
+          "a group for your own model is refused");
   }
   {
     const std::vector<float> pos = {-5, 4, 0, -5, 0, 12, 5, 0, 12, 5, 4, 0,

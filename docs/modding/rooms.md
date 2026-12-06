@@ -65,12 +65,12 @@ any other way is refused the same way: it never reaches the game's loading code.
 - Animated pieces (doors, flickering lights) are not copied as animated.
 
 ## Changing a room of the game
-A folder `rooms/<archive name>/room.json` named like a room of the disc (for example `rooms/M3_out/room.json` for Phenac) is a recipe for THAT room:
+A folder `rooms/<archive name>/room.json` named like a room of the disc (for example `rooms/M3_out/room.json` for Agate Village) is a recipe for THAT room:
 `pieces`, `hide`, `move` and `walls` work as for a new room; the game builds the room from the player's disc at start-up and uses it in place of
 the disc's file. `camera` is not used (the room keeps its own). `entrances` are ADDED after the room's own ones (the room's doors keep working); they
 are numbered from 32 up (the room's own list is padded to 32 first, so the numbers are known when the mod is built). An entrance with
 `"exit_of": "<a room the mod adds>"` is where that room's exit comes out: the exit rows that lead to this room are changed to it. Example: the Reading
-Room's door is a door piece borrowed from another house (`M3_houseD_1F`, model 2, joint 1) placed on the front wall of a Phenac house at
+Room's door is a door piece borrowed from another house (`M3_houseD_1F`, model 2, joint 1) placed on the front wall of an Agate Village house at
 `[-217.5, 40, 17.8]` (the hero's ground level there is 40), with a zone of `objects/M3_out.json` in front of it that sends the hero into the new room,
 and the entrance `{ "x": -217.5, "y": 40, "z": 29, "angle": 0, "exit_of": "reading_room" }` where the room's exit brings the hero back out, in front of
 that door (without it the exit is that of the room it copies: the house door next to it). Two mods may not change the same room; the second is refused.

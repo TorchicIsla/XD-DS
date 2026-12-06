@@ -87,6 +87,13 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.wild_grass", C::Gameplay, "Wild Pokemon in grass",
+                       "Patches of tall grass in Relic Forest, at the foot of Mt. Battle and by Kaminko's house. Walking in them can start "
+                       "a battle with a wild Pokemon of that place. The grass is made from your own disc. Not on Pokemon XG. Takes effect "
+                       "the next time the game starts.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("video.icon_bounce", C::Video, "Smooth box icons (companion)",
                        "The companion's animated PC-box icons: their three frames play 1-2-3-2 and around, so they rock back and forth. "
                        "Off: 1-2-3, then straight back to 1.",

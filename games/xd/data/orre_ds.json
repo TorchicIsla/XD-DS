@@ -86,5 +86,32 @@
     "or \"genderless\"), egg_cycles (x 256 steps), hatches_into (a species). Example:",
     "\"Absol\": {\"egg_cycles\": 20, \"hatches_into\": \"Absol\"}. The built-in table is the Gen 3 one, so this starts empty."
   ],
-  "day_care": {}
+  "day_care": {},
+
+  "_wild_grass": [
+    "Patches of tall grass (made at start-up from your own disc: the HQ Lab lawn's grass tufts and Relic Forest's tall plants)",
+    "and the wild Pokemon met by walking in them (Settings > Enhanced > Wild Pokemon in grass). Each place: room (its number,",
+    "as the test kit shows it) and archive (its file on the disc), rate (chance of a battle per step, in percent), field",
+    "(words that find the place's own battle field; none: the Rock Poke Spot's), patches (x, y, z: the middle and the ground's",
+    "height; r: the radius, 4 to 40), pokemon (species, levels [lowest, highest], weight: how often, against the others).",
+    "A file's wild_grass replaces this whole list. Not where a mod already changes the room."
+  ],
+  "wild_grass": [
+    {"place": "Relic Forest", "room": "0x7D", "archive": "M3_cave_1F_1", "rate": 10, "field": ["Relic", "Agate"],
+     "patches": [{"x": -16, "y": 0, "z": 84, "r": 16}, {"x": 54, "y": 0, "z": -80, "r": 15}, {"x": 60, "y": 0, "z": -156, "r": 10}],
+     "pokemon": [{"species": "Volbeat", "levels": [16, 20], "weight": 35}, {"species": "Illumise", "levels": [16, 20], "weight": 35},
+                 {"species": "Yanma", "levels": [16, 20], "weight": 30}]},
+    {"place": "Relic Stone clearing", "room": "0x7E", "archive": "M3_cave_1F_2", "rate": 10, "field": ["Relic", "Agate"],
+     "patches": [{"x": 38, "y": 0, "z": 29, "r": 16}, {"x": -24, "y": 0, "z": 53, "r": 14}],
+     "pokemon": [{"species": "Volbeat", "levels": [16, 20], "weight": 35}, {"species": "Illumise", "levels": [16, 20], "weight": 35},
+                 {"species": "Yanma", "levels": [16, 20], "weight": 30}]},
+    {"place": "Mt. Battle, at its foot", "room": "0x14", "archive": "D2_out", "rate": 10, "field": ["Mt. Battle"],
+     "patches": [{"x": 1, "y": 0, "z": -21, "r": 16}, {"x": 1, "y": 0, "z": -83, "r": 16}, {"x": -59, "y": 0, "z": -55, "r": 16}],
+     "pokemon": [{"species": "Graveler", "levels": [40, 50], "weight": 30}, {"species": "Torkoal", "levels": [40, 50], "weight": 25},
+                 {"species": "Medicham", "levels": [40, 50], "weight": 25}, {"species": "Onix", "levels": [40, 50], "weight": 20}]},
+    {"place": "Kaminko's house, outside", "room": "0xAD", "archive": "S3_out", "rate": 10, "field": ["Kaminko", "Chobin"],
+     "patches": [{"x": -31, "y": -0.2, "z": -225, "r": 16}, {"x": 14, "y": -0.2, "z": -41, "r": 16}, {"x": 117, "y": -0.2, "z": -304, "r": 16}],
+     "pokemon": [{"species": "Spoink", "levels": [28, 32], "weight": 45}, {"species": "Ditto", "levels": [28, 32], "weight": 45},
+                 {"species": "Castform", "levels": [28, 32], "weight": 10}]}
+  ]
 }

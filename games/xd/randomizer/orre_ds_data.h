@@ -50,14 +50,43 @@ struct BreedChange {
   Breed value;
 };
 
+/* wild grass (0.5.9): patches of tall grass in a room, made at start-up from pieces of the player's own disc (the HQ Lab
+   lawn's grass tufts and Relic Forest's tall plants; GrassRecipe), and the wild Pokemon met by walking in them
+   (unown_field.cpp). */
+struct GrassPatch {
+  float x = 0, y = 0, z = 0, r = 16;  // the middle, the ground's height there and the radius
+};
+struct GrassMon {
+  int nat = 0;
+  uint32_t row = 0;  // the game's row
+  uint8_t low = 1, high = 1;
+  uint16_t weight = 1;
+};
+struct Grass {
+  std::string place;    // for the log and the companion
+  std::string archive;  // the room's archive on the disc, without .fsys (M3_cave_1F_1)
+  uint16_t room = 0;    // its floor number (the test kit shows it)
+  uint8_t rate = 10;    // chance of a wild battle per step in the grass, in percent
+  std::vector<std::string> field;  // words that find the place's own battle field (as the legendary homes'); none: the Rock Poke Spot's
+  std::vector<GrassPatch> patches;
+  std::vector<GrassMon> pokemon;
+};
+
 struct Data {
   std::vector<Member> members;
   Greevil greevil;
   std::map<uint32_t, uint8_t> catchRates;  // the game's row -> the lowest snag rate
   std::vector<Home> homes;
   std::map<int, BreedChange> dayCare;      // national number -> change
+  std::vector<Grass> grass;                // wild grass, by room
   std::vector<std::string> notes;          // what was refused or left out, for the log
 };
+
+/* the room recipe (engine/rooms, docs/modding/room-format.md) that puts this place's grass into its room: the same
+   tufts in the same places on every start (scattered from a fixed seed) */
+std::string GrassRecipe(const Grass& g);
+/* how far a step is, for counting steps in the grass (the hero walks about this far per step) */
+constexpr float kGrassStep = 10.f;
 
 /* the built-in file's text (games/xd/data/orre_ds.json) */
 std::string_view BuiltInText();
@@ -65,8 +94,8 @@ std::string_view BuiltInText();
 /* Reads a whole file into out (the built-in one). False with error when the file cannot be used at all. */
 bool Parse(std::string_view text, Data& out, std::string& error);
 
-/* Changes base with a file of changes: each part the file has replaces (new_members, greevil) or changes (catch_rates,
-   legendary_homes by species, day_care) that part of base. A part with a mistake is left as it was, with a note in
+/* Changes base with a file of changes: each part the file has replaces (new_members, greevil, wild_grass) or changes
+   (catch_rates, legendary_homes by species, day_care) that part of base. A part with a mistake is left as it was, with a note in
    base.notes. False with error only when the text is not JSON at all. */
 bool ApplyChanges(std::string_view text, Data& base, std::string& error);
 

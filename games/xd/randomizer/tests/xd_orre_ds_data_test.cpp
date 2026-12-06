@@ -128,6 +128,40 @@ int main() {
     check(!od::ApplyChanges("{ not json", f, error) && !error.empty(), "not JSON: refused with the reason (" + error + ")");
   }
 
+  {  // wild grass (0.5.9): the four places, their rooms and Pokemon, and the room recipe they make
+    check(d.grass.size() == 4 && d.grass[0].room == 0x7D && d.grass[0].archive == "M3_cave_1F_1" && d.grass[1].room == 0x7E && d.grass[2].room == 0x14 &&
+              d.grass[2].archive == "D2_out" && d.grass[3].room == 0xAD,
+          "wild_grass: Relic Forest 0x7D, the Relic Stone clearing 0x7E, Mt. Battle's foot 0x14 (D2_out), Kaminko's house 0xAD");
+    bool mons = true;
+    for (const od::Grass& g : d.grass) {
+      mons = mons && !g.patches.empty() && !g.pokemon.empty() && g.rate == 10;
+      for (const od::GrassMon& m : g.pokemon) mons = mons && m.row == xd::learnsets::GameRow(static_cast<uint16_t>(m.nat)) && m.low <= m.high && m.weight > 0;
+    }
+    check(mons, "wild_grass: every place has patches, Pokemon with their game rows and levels, and a rate of 10% a step");
+    check(d.grass[0].pokemon[0].nat == 313 && d.grass[0].pokemon[0].low == 16 && d.grass[0].pokemon[0].high == 20 && d.grass[3].pokemon[2].nat == 351,
+          "wild_grass: Relic Forest's Volbeat Lv 16-20; Kaminko's rare Castform");
+    const std::string r = od::GrassRecipe(d.grass[0]);
+    size_t pieces = 0, grouped = 0;
+    for (size_t at = r.find("\"from\""); at != std::string::npos; at = r.find("\"from\"", at + 1)) pieces++;
+    for (size_t at = r.find("\"group\": \"grass\""); at != std::string::npos; at = r.find("\"group\": \"grass\"", at + 1)) grouped++;
+    check(r.find("\"base\": \"M3_cave_1F_1\"") != std::string::npos && pieces > 100 && pieces <= 240 && grouped == pieces,
+          "GrassRecipe: Relic Forest's own room, " + std::to_string(pieces) + " pieces (at most 240), all in one group");
+    check(od::GrassRecipe(d.grass[0]) == r, "GrassRecipe: the same grass on every start");
+    od::Data c = d;
+    check(od::ApplyChanges(R"({"wild_grass": [{"place": "Test", "room": "0x84", "archive": "M3_out", "patches": [{"x": 0, "z": 0, "r": 12}],
+                                "pokemon": [{"species": "Pikachu", "levels": [14, 18]}]}]})", c, error) &&
+              c.grass.size() == 1 && c.grass[0].room == 0x84 && c.grass[0].rate == 10 && c.grass[0].pokemon[0].weight == 1 && c.notes.empty(),
+          "wild_grass given: the file's list replaces the built-in one (rate and weight have defaults)");
+    od::Data e = d;
+    check(od::ApplyChanges(R"({"wild_grass": [{"room": "0x84", "archive": "M3_out", "patches": [{"x": 0, "z": 0, "r": 99}], "pokemon": [{"species": "Pikachu", "levels": [18, 14]}]}]})", e, error) &&
+              e.grass.size() == 4 && e.notes.size() == 1,
+          "wild_grass with a radius of 99: left as built in, one note");
+    od::Data f = d;
+    check(od::ApplyChanges(R"({"wild_grass": [{"room": "0x84", "archive": "M3_out.fsys", "patches": [{"x": 0, "z": 0}], "pokemon": [{"species": "Pikachu", "levels": [14, 18]}]}]})", f, error) &&
+              f.grass.size() == 4 && f.notes.size() == 1,
+          "wild_grass with \"M3_out.fsys\" (not an archive name): left as built in, one note");
+  }
+
   std::printf(sOk ? "all passed\n" : "SOME FAILED\n");
   return sOk ? 0 : 1;
 }

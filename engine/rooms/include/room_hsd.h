@@ -67,8 +67,11 @@ void HsdSetScale(HsdArchive& a, uint32_t joint, float sx, float sy, float sz);
 int HsdHideJoint(HsdArchive& a, uint32_t joint, bool children);
 
 struct HsdPieceCache { std::map<std::pair<const void*, uint32_t>, uint32_t> shared; };
+/* under: 0 makes the piece a model set of its own; a group joint (HsdAddGroup) makes it the group's last child */
 bool HsdAddPiece(HsdArchive& into, const HsdArchive& from, uint32_t root, float x, float y, float z, float turnDegrees, std::string& problem,
-                 uint32_t* newRoot = nullptr, uint32_t* bytesAdded = nullptr, HsdPieceCache* cache = nullptr);
+                 uint32_t* newRoot = nullptr, uint32_t* bytesAdded = nullptr, HsdPieceCache* cache = nullptr, uint32_t under = 0);
+/* a new model set holding nothing yet: an empty joint that pieces can be put under */
+bool HsdAddGroup(HsdArchive& into, std::string& problem, uint32_t* group);
 
 bool HsdAddModelSet(HsdArchive& into, uint32_t root, std::string& problem);
 

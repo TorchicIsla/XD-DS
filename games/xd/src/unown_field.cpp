@@ -9,7 +9,11 @@
    - Solid: the player is kept outside a small circle around it each frame.
    - Battle: the Poke Spot wild battle row (Cave), armed with the species, the level and a personality value that makes that
      letter (script_gifts.cpp).
-   - Caught: the catch hook (script_events.cpp) tells us; the save extension "unown_field" keeps the 26 letters caught. */
+   - Caught: the catch hook (script_events.cpp) tells us; the save extension "unown_field" keeps the 26 letters caught.
+
+   Wild grass (0.5.9) battles here too (kGrass), so they get the same menu (Items, RUN) and field as the Unown and the
+   legendaries: walking in a patch of a room that has its grass (orre_ds.json's wild_grass, made at start-up in
+   mods_boot.cpp) can start a battle with one of that place's Pokemon, each step a chance. */
 #include "orre_ds_data.h"
 #include "xd_challenges.h"
 #include "xd_save_ext.h"
@@ -19,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdint>
 #include <chrono>
 #include <ctime>
@@ -81,6 +86,9 @@ float sScale = 1.5f;
    (PortXD_LegendHomes); the one unlocked and not yet caught in this room stands there. Latias and Latios share a home: Latios
    comes once Latias is caught. Spot index kLegend; the test kit's LEGEND SIZE multiplies the home's own size. */
 constexpr int kLegend = 100;
+/* a wild grass battle (0.5.9): not a spot that stands anywhere, only a battle; what it is lives in G below */
+constexpr int kGrass = 101;
+const char* Tag(int spot) { return spot == kLegend ? "legend" : spot == kGrass ? "grass" : "unown"; }
 /* the homes are ORRE DS's data file's (legendary_homes; the built-in copy holds the places picked on the test kit; Regirock,
    Groudon and Kyogre (x3, in the water) moved on Dec 3). The list and its order are fixed: the chains (stream_overlay.cpp)
    and the saved "caught" marks count on it. */
@@ -202,6 +210,37 @@ void LegendForRoom(int32_t room) {
     return;
   }
   sLegend.row = 0, sLegend.room = 0, sLegend.home = -1, sLegend.caught = false;
+}
+
+/* wild grass (0.5.9): the rooms that got their grass at start-up (mods_boot.cpp; only those have wild battles: no grass, no
+   battles), and the walk through it. A step is xd::orreds::kGrassStep of walking with the stick or the pad held; each step in
+   a patch is a chance of a battle (the place's rate), after a few calm steps once a battle is over. */
+using Grass = xd::orreds::Grass;
+std::vector<uint16_t> sGrassRooms;
+struct GrassWalk {
+  bool have = false, moving = false;
+  UfVec last{};
+  float walked = 0;
+  int calm = 0;
+  uint32_t row = 0;
+  uint8_t level = 0;
+  int field = -1;
+  std::string place;
+  std::vector<int> fields;  // each place's battle field, looked up once (-2: not yet)
+  uint32_t seed = 0;
+} G;
+constexpr int kGrassCalmSteps = 4;
+uint32_t GrassRandom() {
+  if (G.seed == 0) G.seed = 0x6C8E9CF5u ^ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+  G.seed ^= G.seed << 13, G.seed ^= G.seed >> 17, G.seed ^= G.seed << 5;
+  return G.seed;
+}
+int GrassPlaceOf(int32_t room) {
+  if (std::find(sGrassRooms.begin(), sGrassRooms.end(), static_cast<uint16_t>(room)) == sGrassRooms.end()) return -1;
+  const std::vector<Grass>& all = xd::orreds::Current().grass;
+  for (size_t i = 0; i < all.size(); i++)
+    if (all[i].room == static_cast<uint16_t>(room)) return static_cast<int>(i);
+  return -1;
 }
 
 struct State {
@@ -337,26 +376,29 @@ void SetRowField(uint32_t row, uint16_t field) {
 
 int32_t BattleThread() {
   if (S.startGen != S.gen || S.battleSpot < 0) return 1;
-  const Spot sp = SpotAt(S.battleSpot);
-  const bool legend = S.battleSpot == kLegend;
-  /* an Unown battles with the Cave Poké Spot's setup; a legendary with the Rock Poké Spot's (the setup only: species, level
-     and the room's own look come from us and the field) */
-  const uint32_t row = PortXD_WildRowOfSpot(legend ? 1 : 3);
-  const bool armed = row != 0 && (legend ? PortXD_WildArm(sLegend.row, sp.level) : PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A'))) != 0;
-  if (legend) std::fprintf(stderr, "[legend] battle with row %u (Lv %u): %s\n", static_cast<unsigned>(sLegend.row), sp.level, armed ? "started" : "no battle row");
+  const bool legend = S.battleSpot == kLegend, grass = S.battleSpot == kGrass;
+  const Spot sp = grass ? Spot{'*', static_cast<uint16_t>(S.room), 0, 0.f, 0.f, G.level} : SpotAt(S.battleSpot);
+  /* an Unown battles with the Cave Poké Spot's setup; a legendary and a wild grass Pokemon with the Rock Poké Spot's (the
+     setup only: species, level and the room's own look come from us and the field) */
+  const uint32_t row = PortXD_WildRowOfSpot(legend || grass ? 1 : 3);
+  const bool armed = row != 0 && (grass    ? PortXD_WildArm(static_cast<int32_t>(G.row), sp.level)
+                                  : legend ? PortXD_WildArm(sLegend.row, sp.level)
+                                           : PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A'))) != 0;
+  if (grass) std::fprintf(stderr, "[grass] %s: battle with row %u (Lv %u): %s\n", G.place.c_str(), static_cast<unsigned>(G.row), sp.level, armed ? "started" : "no battle row");
+  else if (legend) std::fprintf(stderr, "[legend] battle with row %u (Lv %u): %s\n", static_cast<unsigned>(sLegend.row), sp.level, armed ? "started" : "no battle row");
   else std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
   uint16_t ownField = 0;
   int field = -1;
-  if (armed && legend && sLegend.home >= 0) {
+  if (armed && ((legend && sLegend.home >= 0) || grass)) {
     void* e = fightEncountDataBiosGetPtr(static_cast<uint16_t>(row));
     ownField = e != nullptr ? fightEncountDataBiosGetFightFloorDataId(e) : 0;
-    field = sLegendField;  // found on the main thread when the legendary was shown: the battle thread's stack is small
+    field = grass ? G.field : sLegendField;  // found on the main thread: the battle thread's stack is small
     if (field > 0 && ownField != 0 && field != ownField) {
       SetRowField(row, static_cast<uint16_t>(field));
       sFieldSwapped = e != nullptr && fightEncountDataBiosGetFightFloorDataId(e) == field;
       if (!sFieldSwapped) SetRowField(row, ownField);
     }
-    std::fprintf(stderr, "[legend] battle field %d (%s)%s\n", sFieldSwapped ? field : ownField,
+    std::fprintf(stderr, "[%s] battle field %d (%s)%s\n", Tag(S.battleSpot), sFieldSwapped ? field : ownField,
                  xd::challenges::FieldName(static_cast<unsigned>(sFieldSwapped ? field : ownField)).c_str(),
                  sFieldSwapped ? ", its own place's" : field < 0 ? ": no field found for its place, the Rock Poke Spot's" : "");
   }
@@ -367,7 +409,7 @@ int32_t BattleThread() {
     S.won = fightFloorIsGcHeroWin(nullptr, fightGetFightResultId()) == 1;
     S.inBattle = false;
     S.afterBattle = true;
-    std::fprintf(stderr, "[%s] the battle is over: result %u (%s)\n", legend ? "legend" : "unown", static_cast<unsigned>(fightGetFightResultId()),
+    std::fprintf(stderr, "[%s] the battle is over: result %u (%s)\n", Tag(S.battleSpot), static_cast<unsigned>(fightGetFightResultId()),
                  S.won ? "won" : "not won: caught, ran or lost");
   }
   S.loading = false;
@@ -408,11 +450,74 @@ bool PlaceFor(int i) {
   return true;
 }
 
+/* wild grass: the hero's walk in this room's patches, each frame. True when a battle was started (the frame stops there). */
+bool GrassStep(int32_t room) {
+  const int place = GrassPlaceOf(room);
+  if (place < 0) return false;
+  /* only the player's own walking counts: not in a window, a menu, a scene, the first second in the room, or while one of
+     our other battles is coming */
+  if (S.afterBattle || S.wantBattle || CryPending() || S.settled < 60 || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) {
+    G.have = false;
+    return false;
+  }
+  UfVec hero{};
+  peopleGetPos(0, 0x64, &hero);
+  if (!G.have) {
+    G.last = hero, G.have = true;
+    return false;
+  }
+  const float dx = hero.x - G.last.x, dz = hero.z - G.last.z, d = std::sqrt(dx * dx + dz * dz);
+  G.last = hero;
+  if (!G.moving || d < 0.01f || d > 30.f) return false;  // standing, or put somewhere (not a walk)
+  const Grass& g = xd::orreds::Current().grass[static_cast<size_t>(place)];
+  bool in = false;
+  for (const xd::orreds::GrassPatch& p : g.patches) {
+    const float px = hero.x - p.x, pz = hero.z - p.z;
+    in = in || (px * px + pz * pz <= p.r * p.r && std::fabs(hero.y - p.y) < 15.f);
+  }
+  if (!in) return false;
+  G.walked += d;
+  if (G.walked < xd::orreds::kGrassStep) return false;
+  G.walked -= xd::orreds::kGrassStep;
+  if (G.calm > 0) {
+    G.calm--;
+    return false;
+  }
+  if (GrassRandom() % 100 >= g.rate || g.pokemon.empty()) return false;
+  uint32_t total = 0;
+  for (const xd::orreds::GrassMon& m : g.pokemon) total += m.weight;
+  uint32_t pick = total != 0 ? GrassRandom() % total : 0;
+  const xd::orreds::GrassMon* mon = &g.pokemon.front();
+  for (const xd::orreds::GrassMon& m : g.pokemon) {
+    if (pick < m.weight) {
+      mon = &m;
+      break;
+    }
+    pick -= m.weight;
+  }
+  G.row = mon->row;
+  G.level = static_cast<uint8_t>(mon->low + GrassRandom() % (static_cast<uint32_t>(mon->high - mon->low) + 1));
+  G.place = g.place;
+  /* the place's own battle field, looked up here on the game's own thread (the lookup reads every battle: too much for the
+     battle thread's small stack, as with the legendaries) */
+  if (G.fields.size() != xd::orreds::Current().grass.size()) G.fields.assign(xd::orreds::Current().grass.size(), -2);
+  if (G.fields[static_cast<size_t>(place)] == -2) G.fields[static_cast<size_t>(place)] = g.field.empty() ? -1 : xd::challenges::FieldFor(g.field);
+  G.field = G.fields[static_cast<size_t>(place)];
+  G.walked = 0;
+  std::fprintf(stderr, "[grass] %s: a wild row %u (Lv %u) at %.1f %.1f %.1f\n", g.place.c_str(), static_cast<unsigned>(G.row), G.level, hero.x, hero.y, hero.z);
+  S.battleSpot = kGrass;
+  if (!Start(&BattleThread)) {
+    S.battleSpot = -1;
+    return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 /* each frame (boot.c, through the developer menu's frame): show this room's Unown, keep it solid, start its battle */
 extern "C" void PortXD_UnownFieldFrame(void) {
-  if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
+  if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr && sGrassRooms.empty()) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
   if (fight) return;
@@ -421,9 +526,16 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   /* back from its battle (the battle thread has finished, so the field is back): caught, or beaten, it goes. A beaten one
      comes back the next time you enter the room; a caught one never does. Ran away: it stays. (Before, this ran while the
      battle thread was still finishing, so the hide never started and the Unown stayed, fightable again.) */
+  if (S.afterBattle && !S.loading && S.battleSpot == kGrass) {  // a wild grass battle: nothing stands there to hide
+    S.afterBattle = false;
+    std::fprintf(stderr, "[grass] after the battle: %s\n", S.won ? "won" : "caught, ran or lost");
+    S.battleSpot = -1;
+    S.won = false;
+    G.have = false, G.walked = 0, G.calm = kGrassCalmSteps;
+  }
   if (S.afterBattle && !S.loading) {
     S.afterBattle = false;
-    const bool caught = S.battleSpot == kLegend ? sLegend.caught : S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1);
+    const bool caught = S.battleSpot == kLegend ? sLegend.caught : S.battleSpot >= 0 && S.battleSpot < kSpotCount && ((sCaught >> S.battleSpot) & 1);
     std::fprintf(stderr, "[%s] after the battle: %s\n", S.battleSpot == kLegend ? "legend" : "unown", caught ? "caught" : S.won ? "beaten" : "still here");
     if (S.won && !caught) S.beatenRoom = S.room, S.beatenSpot = S.battleSpot;
     if ((caught || S.won) && S.seq != nullptr) Start(&HideThread), S.spot = -1;
@@ -434,6 +546,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     S.settled = 0;
     if (sPreview.row != 0 && static_cast<uint16_t>(room) != sPreview.room && room != 0) sPreview = Preview{};
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false, S.cryAt = {};
+    G.have = false, G.walked = 0, G.calm = 0;
     S.gen++, S.loading = false;  // a load still running for the old room is dropped (it would otherwise block this room)
     return;
   }
@@ -453,6 +566,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     S.loading = false, S.gen++;
   }
   if (S.loading || room == 0) return;
+  if (GrassStep(room)) return;
   LegendForRoom(room);
   /* the rumor became live after this room's Unown appeared (the rewards are read every few seconds, the room's Pokémon
      after 0.75 s): the Unown makes way for the legendary (0.5.7.3 showed Unown X and Q at the Rock and Oasis instead) */
@@ -535,6 +649,9 @@ extern "C" int PortXD_UnownBattling(void) { return S.inBattle ? 1 : 0; }
 extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
   uint16_t buttons = 0;
   if (status[0].err == PAD_ERR_NONE) buttons = status[0].button;
+  /* wild grass: only steps the player walks count (the stick or the pad held), not a scene moving the hero */
+  G.moving = status[0].err == PAD_ERR_NONE && (std::abs(static_cast<int>(status[0].stickX)) > 24 || std::abs(static_cast<int>(status[0].stickY)) > 24 ||
+                                               (buttons & (PAD_BUTTON_LEFT | PAD_BUTTON_RIGHT | PAD_BUTTON_UP | PAD_BUTTON_DOWN)) != 0);
   const uint16_t pressed = buttons & ~S.prevButtons;
   S.prevButtons = buttons;
   if (Crying()) {  // the cry is playing and the battle is coming: no menu, no talking, no walking off
@@ -555,6 +672,7 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
 
 /* the catch hook: an Unown caught in our battle takes its letter off this save's list */
 extern "C" void PortXD_UnownOnCaught(void* pokemon) {
+  if (S.battleSpot == kGrass) return;  // a wild grass Pokemon: nothing of ours to mark
   if (S.battleSpot == kLegend && pokemon != nullptr && pokemonBiosGetPokemonDataId(pokemon) == sLegend.row) {
     sLegend.caught = true;
     if (sLegend.home >= 0) sHomeCaught |= 1u << sLegend.home;
@@ -655,7 +773,7 @@ extern "C" uintptr_t __wrap_fightFloorGetStatus(void* floor, int dataId, int sta
   const int st = status & 0xFFFF;
   if (S.inBattle && (st == 0x20 || st == 0x21 || st == 0x22)) {
     static int told = 0;
-    if (told++ < 6) std::fprintf(stderr, "[%s] battle menu asked 0x%X: yes\n", S.battleSpot == kLegend ? "legend" : "unown", st);
+    if (told++ < 6) std::fprintf(stderr, "[%s] battle menu asked 0x%X: yes\n", Tag(S.battleSpot), st);
     return 1;
   }
   return __real_fightFloorGetStatus(floor, dataId, status, arg);
@@ -672,13 +790,18 @@ static uint32_t UnownMenuLabel(uint32_t itemId, uint32_t msgId) {
 extern "C" void* __real_fightOutPokemonCreateFightAction(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t buff);
 extern "C" void* __wrap_fightOutPokemonCreateFightAction(void* fop, int32_t a, int32_t kind, int32_t c, void* data, int32_t buff) {
   if (S.inBattle && kind == 0xA) {
-    std::fprintf(stderr, "[%s] RUN chosen: running away\n", S.battleSpot == kLegend ? "legend" : "unown");
+    std::fprintf(stderr, "[%s] RUN chosen: running away\n", Tag(S.battleSpot));
     kind = 8;
   }
   return __real_fightOutPokemonCreateFightAction(fop, a, kind, c, data, buff);
 }
 #endif
 extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }
+/* mods_boot.cpp, at start-up: this room got its grass, so walking in it can start wild battles */
+extern "C" void PortXD_GrassRoomReady(int room) {
+  if (room > 0 && room <= 0xFFFF && std::find(sGrassRooms.begin(), sGrassRooms.end(), static_cast<uint16_t>(room)) == sGrassRooms.end())
+    sGrassRooms.push_back(static_cast<uint16_t>(room));
+}
 /* the letter (0 A .. 25 Z, 26 !, 27 ?) a personality value gives */
 extern "C" int PortXD_UnownLetterOf(uint32_t rnd) {
   return static_cast<int>((((rnd >> 24) & 3) << 6 | ((rnd >> 16) & 3) << 4 | ((rnd >> 8) & 3) << 2 | (rnd & 3)) % 28);

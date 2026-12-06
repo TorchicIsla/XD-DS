@@ -27,6 +27,8 @@
 #include "common_script.h"
 #include "xd_mod_battle.h"
 #include "xd_mod_assets.h"
+#include "data/xd_room_lib.h"
+#include "orre_ds_data.h"
 
 #include <mods.h>
 #include <mod_layout.h>
@@ -42,6 +44,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -515,6 +518,55 @@ void AddLooksShinyArchives(engine::mods::LoadResult& result) {
   tocFile->generated.clear();
   std::fprintf(stderr, "[looks] own shiny models: %zu archive(s) added to the archive list (%s ...)\n", noted.size(), noted.front().archive.c_str());
 }
+}  // namespace (closed for the wild grass's hand-over)
+extern "C" void PortXD_GrassRoomReady(int room);  // unown_field.cpp: this room has its grass, so its wild battles are on
+namespace {
+/* ORRE DS's wild grass (0.5.9): each place in orre_ds.json's wild_grass gets its room built from the player's own disc with the
+   grass in it (a room recipe, xd::orreds::GrassRecipe: pieces of the HQ Lab lawn and of Relic Forest), handed to the game
+   like a mod's changed room. A room a mod already changes keeps the mod's (no grass there, so no wild battles either). Nothing
+   is saved about it: the grass has no collision, so a save made in the room loads the same with or without it. */
+void AddGrassRooms(engine::mods::LoadResult& result, const engine::mods::DiscView& disc) {
+  const auto& reg = engine::settings::Global();
+  if (reg.Find("gameplay.wild_grass") == engine::settings::kNoSetting || !reg.Bool("gameplay.wild_grass").Get()) {
+    std::fprintf(stderr, "[grass] Wild Pokemon in grass is off: no grass\n");
+    return;
+  }
+  const auto lower = [](std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+  };
+  const auto read = [&](const std::string& path, std::vector<uint8_t>& out) { return disc.read && disc.read(path, out); };
+  for (const xd::orreds::Grass& g : xd::orreds::Current().grass) {
+    const std::string file = xd::rooms::FindArchiveFile(disc.files, g.archive);
+    if (file.empty()) {
+      std::fprintf(stderr, "[grass] %s: the disc has no %s.fsys: no grass\n", g.place.c_str(), g.archive.c_str());
+      continue;
+    }
+    bool taken = false;
+    for (const engine::mods::Replacement& r : result.files) taken = taken || lower(r.discPath) == lower(file);
+    if (taken) {
+      std::fprintf(stderr, "[grass] %s: a mod changes %s: no grass there\n", g.place.c_str(), file.c_str());
+      continue;
+    }
+    const auto t0 = std::chrono::steady_clock::now();
+    xd::rooms::BuiltRoom room;
+    if (!xd::rooms::BuildRoom(xd::orreds::GrassRecipe(g), g.archive, read, disc.files, room)) {
+      for (const std::string& why : room.problems) std::fprintf(stderr, "[grass] %s: %s\n", g.place.c_str(), why.c_str());
+      std::fprintf(stderr, "[grass] %s: the room could not be made: no grass\n", g.place.c_str());
+      continue;
+    }
+    const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+    std::fprintf(stderr, "[grass] %s (room 0x%X, %s): %d pieces, %zu KB, %lld ms\n", g.place.c_str(), static_cast<unsigned>(g.room), file.c_str(),
+                 room.out.pieces, room.archive.size() >> 10, ms);
+    engine::mods::Replacement r;
+    r.discPath = file;
+    r.data = std::move(room.archive);
+    r.rebuilt = true;
+    r.from = "ORRE DS wild grass";
+    result.files.push_back(std::move(r));
+    PortXD_GrassRoomReady(g.room);
+  }
+}
 }
 
 extern "C" const char* PortXD_LanguageText(void);
@@ -903,6 +955,7 @@ extern "C" bool PortXD_LoadMods(void) {
   MergeLanguageToc(result);
   RepairDuplicateTocIds(result);
   AddLooksShinyArchives(result);
+  AddGrassRooms(result, options.disc);
   xd::pt::AfterModsLoaded(result, options.modsFolder, options.listFile, options.disc);
   for (const em::Message& m : result.messages) {
     static const char* const kLabel[] = {"", "warning: ", "problem: "};

@@ -106,6 +106,16 @@ Shadow moves grow with the story: Shadow Rush early; Shadow Break / Shadow Wave 
 Check: XD already has a Shadow in the Dratini family (that's why the rare Dratini visitor was removed in 0.5.8), so
 Dec 5: the user changed their mind; Eldes's own Flygon turns Shadow instead, so no new Shadow doubles one XD already has.
 
+## Wild grass (Dec 6, build 24)
+Tall grass made from the player's disc at start-up (mods_boot.cpp AddGrassRooms, a room recipe per place from
+orre_ds.json's `wild_grass`: HQ Lab lawn tufts M5_out model 6, Relic Forest tall plants M3_cave_1F_1 model 1, all in one
+model set per room, the "group" the recipes gained for it, since a map holds at most 64). Places, from the mockups of Dec 6:
+Relic Forest 0x7D, Relic Stone clearing 0x7E, Mt. Battle's foot 0x14 (D2_out; confirmed in common.rel's floor table),
+Kaminko's house 0xAD. Each step (10 units walked with the stick or pad) in a patch: 10% a battle, then 4 calm steps;
+battles run in unown_field.cpp (kGrass) for the Unown battles' menu and the place's field. Setting gameplay.wild_grass.
+Still to do: the Outskirt Stand's amber (desert) grass needs a tint; the rare slots (Relic Forest) are open; Kaminko's
+patch A sits on a stone ledge and two Mt. Battle patches on its paths (move them in orre_ds.json after a look on the Thor).
+
 ## Later: overworld Pokémon (visible, walk up to battle)
 Built like the legendary homes / Unown / the test kit's field Pokémon. Respawn later or on a new day. Towns and open
 places only: none in villain bases or dungeons (Cipher Lab, Snagem Hideout, S.S. Libra, Cipher Key Lair, Citadark Isle).

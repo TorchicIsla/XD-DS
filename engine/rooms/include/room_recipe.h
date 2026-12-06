@@ -29,6 +29,7 @@ struct RecipePiece {
   float height = 0;
   std::string gltf;
   float scale = 1;
+  std::string group;  // pieces with the same group are one model set (from the disc only)
 };
 struct RecipeWall { float x0 = 0, z0 = 0, x1 = 0, z1 = 0, y = -2.f, height = 24.f; bool flip = false; };
 struct RecipeBox { float cx = 0, cz = 0, hx = 5, hz = 5, y = -2.f, height = 24.f; };

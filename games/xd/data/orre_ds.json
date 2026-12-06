@@ -115,7 +115,7 @@
      "pokemon": [{"species": "Spoink", "levels": [28, 32], "weight": 45}, {"species": "Ditto", "levels": [28, 32], "weight": 45},
                  {"species": "Castform", "levels": [28, 32], "weight": 10}]},
     {"place": "Outskirt Stand", "room": "0xA3", "archive": "S1_out", "rate": 10, "field": ["Outskirt", "Zigzagoon"], "tint": [200, 148, 66],
-     "patches": [{"x": -104, "y": 0, "z": 16, "r": 16}, {"x": -24, "y": 0, "z": 16, "r": 16}, {"x": 56, "y": 0, "z": 16, "r": 16}],
+     "patches": [{"x": -124, "y": 0, "z": 16, "r": 12}, {"x": -92, "y": 0, "z": 16, "r": 14}, {"x": -58, "y": 0, "z": 30, "r": 14}],
      "pokemon": [{"species": "Zigzagoon", "levels": [5, 9], "weight": 40}, {"species": "Spinda", "levels": [5, 9], "weight": 35},
                  {"species": "Cacnea", "levels": [5, 9], "weight": 25}]}
   ]

@@ -113,8 +113,9 @@ model set per room, the "group" the recipes gained for it, since a map holds at 
 Relic Forest 0x7D, Relic Stone clearing 0x7E, Mt. Battle's foot 0x14 (D2_out; confirmed in common.rel's floor table),
 Kaminko's house 0xAD. Each step (10 units walked with the stick or pad) in a patch: 10% a battle, then 4 calm steps;
 battles run in unown_field.cpp (kGrass) for the Unown battles' menu and the place's field. Setting gameplay.wild_grass.
-Still to do: the Outskirt Stand's amber (desert) grass needs a tint; the rare slots (Relic Forest) are open; Kaminko's
-patch A sits on a stone ledge and two Mt. Battle patches on its paths (move them in orre_ds.json after a look on the Thor).
+Dec 6, later: the Outskirt Stand 0xA3 (S1_out) has dry grass: recipe pieces gained "tint" (the pictures' colours turned
+to the tint keeping light and shade; CMPR by its block colours). Mt. Battle's patches moved onto its lawns (radius 10, the
+lawn strips are narrow), Kaminko's patch off the stone ledge. Still to do: the rare slots (Relic Forest) are open.
 
 ## Later: overworld Pokémon (visible, walk up to battle)
 Built like the legendary homes / Unown / the test kit's field Pokémon. Respawn later or on a new day. Towns and open

@@ -129,9 +129,14 @@ int main() {
   }
 
   {  // wild grass (0.5.9): the four places, their rooms and Pokemon, and the room recipe they make
-    check(d.grass.size() == 4 && d.grass[0].room == 0x7D && d.grass[0].archive == "M3_cave_1F_1" && d.grass[1].room == 0x7E && d.grass[2].room == 0x14 &&
-              d.grass[2].archive == "D2_out" && d.grass[3].room == 0xAD,
-          "wild_grass: Relic Forest 0x7D, the Relic Stone clearing 0x7E, Mt. Battle's foot 0x14 (D2_out), Kaminko's house 0xAD");
+    check(d.grass.size() == 5 && d.grass[0].room == 0x7D && d.grass[0].archive == "M3_cave_1F_1" && d.grass[1].room == 0x7E && d.grass[2].room == 0x14 &&
+              d.grass[2].archive == "D2_out" && d.grass[3].room == 0xAD && d.grass[4].room == 0xA3 && d.grass[4].archive == "S1_out",
+          "wild_grass: Relic Forest 0x7D, the Relic Stone clearing 0x7E, Mt. Battle's foot 0x14 (D2_out), Kaminko's house 0xAD, the Outskirt Stand 0xA3");
+    check(!d.grass[0].hasTint && d.grass[4].hasTint && d.grass[4].tint[0] == 200 && d.grass[4].tint[1] == 148 && d.grass[4].tint[2] == 66,
+          "wild_grass: only the Outskirt Stand's grass is tinted (dry, amber)");
+    const std::string dry = od::GrassRecipe(d.grass[4]);
+    check(dry.find("\"tint\": [200, 148, 66]") != std::string::npos && od::GrassRecipe(d.grass[0]).find("tint") == std::string::npos,
+          "GrassRecipe: the tint goes on the Outskirt Stand's pieces, and only there");
     bool mons = true;
     for (const od::Grass& g : d.grass) {
       mons = mons && !g.patches.empty() && !g.pokemon.empty() && g.rate == 10;
@@ -154,11 +159,15 @@ int main() {
           "wild_grass given: the file's list replaces the built-in one (rate and weight have defaults)");
     od::Data e = d;
     check(od::ApplyChanges(R"({"wild_grass": [{"room": "0x84", "archive": "M3_out", "patches": [{"x": 0, "z": 0, "r": 99}], "pokemon": [{"species": "Pikachu", "levels": [18, 14]}]}]})", e, error) &&
-              e.grass.size() == 4 && e.notes.size() == 1,
+              e.grass.size() == 5 && e.notes.size() == 1,
           "wild_grass with a radius of 99: left as built in, one note");
+    od::Data t = d;
+    check(od::ApplyChanges(R"({"wild_grass": [{"room": "0x84", "archive": "M3_out", "tint": [200, 148], "patches": [{"x": 0, "z": 0}], "pokemon": [{"species": "Pikachu", "levels": [14, 18]}]}]})", t, error) &&
+              t.grass.size() == 5 && t.notes.size() == 1,
+          "wild_grass with a tint of two numbers: left as built in, one note");
     od::Data f = d;
     check(od::ApplyChanges(R"({"wild_grass": [{"room": "0x84", "archive": "M3_out.fsys", "patches": [{"x": 0, "z": 0}], "pokemon": [{"species": "Pikachu", "levels": [14, 18]}]}]})", f, error) &&
-              f.grass.size() == 4 && f.notes.size() == 1,
+              f.grass.size() == 5 && f.notes.size() == 1,
           "wild_grass with \"M3_out.fsys\" (not an archive name): left as built in, one note");
   }
 

@@ -455,6 +455,110 @@ bool HsdAddGroup(HsdArchive& into, std::string& problem, uint32_t* group) {
 
 namespace {
 
+uint16_t Be16At(const HsdArchive& a, uint32_t o) { return uint16_t(a.data[o] << 8 | a.data[o + 1]); }
+void PutBe16At(HsdArchive& a, uint32_t o, uint16_t v) { a.data[o] = uint8_t(v >> 8), a.data[o + 1] = uint8_t(v); }
+/* one colour turned into the tint: its lightness keeps, its hue becomes the tint's (mid-grey 128 becomes the tint itself) */
+void Tinted(int& r, int& g, int& b, const float tint[3]) {
+  const float lum = 0.299f * float(r) + 0.587f * float(g) + 0.114f * float(b);
+  r = std::min(255, int(lum * tint[0] / 128.f + 0.5f)), g = std::min(255, int(lum * tint[1] / 128.f + 0.5f)), b = std::min(255, int(lum * tint[2] / 128.f + 0.5f));
+}
+uint16_t Tinted565(uint16_t c, const float tint[3]) {
+  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+  r = r << 3 | r >> 2, g = g << 2 | g >> 4, b = b << 3 | b >> 2;
+  Tinted(r, g, b, tint);
+  return uint16_t((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
+}
+
+}  // namespace
+
+int HsdTintPictures(HsdArchive& a, uint32_t root, const float tint[3], std::set<uint32_t>& done, std::string& note) {
+  int changed = 0;
+  std::vector<uint32_t> stack{root};
+  std::set<uint32_t> seen;
+  bool top = true;
+  while (!stack.empty()) {
+    const uint32_t j = stack.back();
+    stack.pop_back();
+    if (!a.InData(j, kJObjSize) || !seen.insert(j).second) continue;
+    if (a.U32(j + 8) != 0 && !(a.U32(j + 4) & kJObjInstance)) stack.push_back(a.U32(j + 8));
+    if (!top && a.U32(j + 0xC) != 0) stack.push_back(a.U32(j + 0xC));  // the piece's own next is not the piece
+    top = false;
+    if (a.U32(j + 4) & kJObjNoMeshFlags) continue;
+    std::set<uint32_t> ds;
+    for (uint32_t d = a.U32(j + 0x10); d != 0 && a.InData(d, kDObjSize) && ds.insert(d).second; d = a.U32(d + 4)) {
+      const uint32_t m = a.U32(d + 8);
+      if (m == 0 || !a.InData(m, kMObjSize)) continue;
+      std::set<uint32_t> ts;
+      for (uint32_t t = a.U32(m + 8); t != 0 && a.InData(t, kTObjSize) && ts.insert(t).second; t = a.U32(t + 4)) {
+        const uint32_t img = a.U32(t + 0x4C);
+        if (img == 0 || !a.InData(img, kImageSize)) continue;
+        const uint32_t data = a.U32(img), w = Be16At(a, img + 4), h = Be16At(a, img + 6), fmt = a.U32(img + 8);
+        if (data == 0 || w == 0 || h == 0 || done.count(data)) continue;
+        const uint32_t pw = (w + 7) & ~7u, ph = (h + 7) & ~7u;
+        if (fmt == 14) {  // CMPR: each 4x4 block's two colours; the block keeps its kind (4 colours, or 3 and see-through)
+          const uint32_t bytes = pw * ph / 2;
+          if (!a.InData(data, bytes)) continue;
+          for (uint32_t o = data; o < data + bytes; o += 8) {
+            const uint16_t c0 = Be16At(a, o), c1 = Be16At(a, o + 2);
+            uint16_t n0 = Tinted565(c0, tint), n1 = Tinted565(c1, tint);
+            const bool four = c0 > c1;
+            bool swap = false;
+            if (four && n0 <= n1) {
+              if (n0 == n1) n0 < 0xFFFF ? n0++ : n1--;
+              else swap = true;
+            } else if (!four && n0 > n1) {
+              swap = true;
+            }
+            if (swap) {
+              std::swap(n0, n1);
+              for (uint32_t k = 4; k < 8; k++) {  // indices: 0 <-> 1, and in a four-colour block 2 <-> 3 (the in-betweens swap too)
+                uint8_t v = a.data[o + k], out = 0;
+                for (int px = 0; px < 4; px++) {
+                  uint8_t i = uint8_t((v >> (6 - 2 * px)) & 3);
+                  if (i < 2) i ^= 1;
+                  else if (four) i ^= 1;
+                  out = uint8_t(out | (i << (6 - 2 * px)));
+                }
+                a.data[o + k] = out;
+              }
+            }
+            PutBe16At(a, o, n0), PutBe16At(a, o + 2, n1);
+          }
+        } else if (fmt == 4 || fmt == 5) {  // RGB565, RGB5A3: each pixel
+          const uint32_t bytes = pw * ph * 2;
+          if (!a.InData(data, bytes)) continue;
+          for (uint32_t o = data; o < data + bytes; o += 2) {
+            const uint16_t c = Be16At(a, o);
+            if (fmt == 4) {
+              PutBe16At(a, o, Tinted565(c, tint));
+            } else if (c & 0x8000) {  // RGB555
+              int r = (c >> 10) & 31, g = (c >> 5) & 31, b = c & 31;
+              r = r << 3 | r >> 2, g = g << 3 | g >> 2, b = b << 3 | b >> 2;
+              Tinted(r, g, b, tint);
+              PutBe16At(a, o, uint16_t(0x8000 | (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3)));
+            } else {  // RGB4A3
+              int r = (c >> 8) & 15, g = (c >> 4) & 15, b = c & 15;
+              r *= 17, g *= 17, b *= 17;
+              Tinted(r, g, b, tint);
+              PutBe16At(a, o, uint16_t((c & 0x7000) | (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)));
+            }
+          }
+        } else if (fmt <= 3) {
+          continue;  // grey pictures (I4, I8, IA4, IA8): see-through masks and the like, left as they are
+        } else {
+          note = "a picture of format " + std::to_string(fmt) + " is left as it is (only CMPR, RGB565 and RGB5A3 take a tint)";
+          continue;
+        }
+        done.insert(data);
+        changed++;
+      }
+    }
+  }
+  return changed;
+}
+
+namespace {
+
 struct Source {
   const HsdArchive& a;
   std::vector<uint32_t> targets;

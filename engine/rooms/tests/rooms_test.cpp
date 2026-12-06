@@ -226,6 +226,13 @@ int main() {
     Check(back.find("\"scale\": 1.5") != std::string::npos && back.find("\"group\": \"grass\"") != std::string::npos, "and written back");
     Check(!ParseRecipe("{\"format\":\"xd-room\",\"version\":1,\"name\":\"a\",\"base\":\"x\",\"pieces\":[{\"gltf\":\"a.glb\",\"at\":[0,0,0],\"group\":\"g\"}]}", rr, p),
           "a group for your own model is refused");
+    Check(ParseRecipe("{\"format\":\"xd-room\",\"version\":1,\"name\":\"a\",\"base\":\"x\",\"pieces\":[{\"from\":\"M5_out\",\"model\":6,\"joint\":243,"
+                      "\"at\":[0,0,0],\"tint\":[200,148,66]}]}", rr, p) && rr.pieces[0].hasTint && rr.pieces[0].tint[2] == 66.f &&
+              RecipeToJson(rr).find("\"tint\": [200, 148, 66]") != std::string::npos,
+          "a piece's tint is read and written back");
+    Check(!ParseRecipe("{\"format\":\"xd-room\",\"version\":1,\"name\":\"a\",\"base\":\"x\",\"pieces\":[{\"from\":\"M5_out\",\"model\":6,\"joint\":243,"
+                       "\"at\":[0,0,0],\"tint\":[300,0,0]}]}", rr, p),
+          "a tint past 255 is refused");
   }
   {
     const std::vector<float> pos = {-5, 4, 0, -5, 0, 12, 5, 0, 12, 5, 4, 0,

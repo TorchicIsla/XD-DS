@@ -30,6 +30,8 @@ struct RecipePiece {
   std::string gltf;
   float scale = 1;
   std::string group;  // pieces with the same group are one model set (from the disc only)
+  bool hasTint = false;
+  float tint[3] = {128, 128, 128};  // the colour mid-grey becomes in the piece's pictures (from the disc only)
 };
 struct RecipeWall { float x0 = 0, z0 = 0, x1 = 0, z1 = 0, y = -2.f, height = 24.f; bool flip = false; };
 struct RecipeBox { float cx = 0, cz = 0, hx = 5, hz = 5, y = -2.f, height = 24.f; };

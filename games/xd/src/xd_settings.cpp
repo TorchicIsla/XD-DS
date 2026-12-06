@@ -88,7 +88,7 @@ void Register(es::Registry& registry) {
                    .ForGames({kGameId})
                    .Implemented());
   registry.Add(D::Bool("gameplay.wild_grass", C::Gameplay, "Wild Pokemon in grass",
-                       "Patches of tall grass in Relic Forest, at the foot of Mt. Battle and by Kaminko's house. Walking in them can start "
+                       "Patches of tall grass in Relic Forest, at the foot of Mt. Battle, by Kaminko's house and dry grass at the Outskirt Stand. Walking in them can start "
                        "a battle with a wild Pokemon of that place. The grass is made from your own disc. Not on Pokemon XG. Takes effect "
                        "the next time the game starts.",
                        false, true)

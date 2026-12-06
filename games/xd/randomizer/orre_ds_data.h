@@ -68,6 +68,8 @@ struct Grass {
   uint16_t room = 0;    // its floor number (the test kit shows it)
   uint8_t rate = 10;    // chance of a wild battle per step in the grass, in percent
   std::vector<std::string> field;  // words that find the place's own battle field (as the legendary homes'); none: the Rock Poke Spot's
+  bool hasTint = false;            // the grass's colour (dry grass in the desert): what mid-grey becomes, red, green, blue
+  uint8_t tint[3] = {128, 128, 128};
   std::vector<GrassPatch> patches;
   std::vector<GrassMon> pokemon;
 };

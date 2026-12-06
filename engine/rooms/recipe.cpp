@@ -171,7 +171,7 @@ bool ParseRecipe(const std::string& text, RoomRecipe& r, Problems& problems) {
     r.move.push_back(m);
   });
   list("pieces", doc, [&](const json::Value& o, Ctx& ic) {
-    Known(o, {"from", "model", "joint", "at", "turn", "hash", "collide", "height", "gltf", "scale", "group"}, ic);
+    Known(o, {"from", "model", "joint", "at", "turn", "hash", "collide", "height", "gltf", "scale", "group", "tint"}, ic);
     RecipePiece p;
     Str(Field(o, "gltf"), p.gltf, ic, "gltf");
     Num(Field(o, "scale"), p.scale, ic, "scale", 0.0001, 10000);
@@ -189,6 +189,13 @@ bool ParseRecipe(const std::string& text, RoomRecipe& r, Problems& problems) {
     Num(Field(o, "turn"), p.turn, ic, "turn", -3600, 3600);
     Str(Field(o, "hash"), p.hash, ic, "hash");
     Str(Field(o, "group"), p.group, ic, "group");
+    if (Field(o, "tint") != nullptr) {
+      p.hasTint = true;
+      Nums(Field(o, "tint"), p.tint, 3, ic, "tint");
+      for (float& c : p.tint)
+        if (c < 0 || c > 255) ic.Bad("\"tint\" is three numbers 0 to 255 (red, green, blue: the colour mid-grey becomes)"), c = 128;
+      if (!p.gltf.empty()) ic.Bad("\"tint\" is for pieces of a room of the game, not for your own models");
+    }
     if (!p.group.empty() && !p.gltf.empty()) ic.Bad("\"group\" is for pieces of a room of the game, not for your own models");
     Str(Field(o, "collide"), p.collide, ic, "collide");
     if (p.collide != "none" && p.collide != "box" && p.collide != "mesh") ic.Bad("\"collide\" must be \"none\", \"box\" or \"mesh\"");
@@ -299,6 +306,7 @@ std::string RecipeToJson(const RoomRecipe& r) {
       if (p.collide != "none") s += ", \"collide\": \"" + p.collide + "\", \"height\": " + f(p.height);
       if (!p.hash.empty()) s += ", \"hash\": \"" + p.hash + "\"";
       if (!p.group.empty()) s += ", \"group\": \"" + p.group + "\"";
+      if (p.hasTint) s += ", \"tint\": [" + f(p.tint[0]) + ", " + f(p.tint[1]) + ", " + f(p.tint[2]) + "]";
       s += " }";
     }
     s += "\n  ]";
@@ -467,6 +475,7 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
   HsdPieceCache pieceCache;
   std::map<std::string, bool> hashOk;    // a source room's map checked once (hashing it for every piece was most of the time)
   std::map<std::string, uint32_t> groups;  // group name -> its joint
+  std::set<uint32_t> tinted;               // pictures already given a tint (pieces share them)
   std::vector<RecipeBox> pendingBoxes;
   std::vector<std::array<float, 9>> pendingTris;
   std::map<std::string, MeshModel> parts;
@@ -588,6 +597,12 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
       continue;
     }
     if (k != 1.f) HsdSetScale(map, newRoot, map.F32(newRoot + 0x20) * k, map.F32(newRoot + 0x24) * k, map.F32(newRoot + 0x28) * k);
+    if (p.hasTint) {
+      std::string note;
+      const int n = HsdTintPictures(map, newRoot, p.tint, tinted, note);
+      if (n != 0) out.report.push_back("  tinted " + std::to_string(n) + " of its pictures");
+      if (!note.empty()) out.report.push_back("  " + note);
+    }
     out.pieces++;
     out.textureBytesAdded += added;
     std::snprintf(line, sizeof line, "added a piece from %s (model %d, joint %d) at (%g, %g, %g): %u bytes", p.from.c_str(), p.model, p.joint, p.at[0], p.at[1], p.at[2], added);

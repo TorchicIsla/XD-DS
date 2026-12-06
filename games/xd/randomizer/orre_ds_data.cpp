@@ -307,6 +307,14 @@ bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& wh
       for (const json::Value& w : v->items)
         if (w.kind == json::Value::Kind::String && !w.text.empty()) g.field.push_back(w.text);
     }
+    if (const json::Value* v = Field(e, "tint")) {
+      uint32_t c[3] = {};
+      if (v->kind != json::Value::Kind::Array || v->items.size() != 3 || !Whole(v->items[0], 0, 255, c[0]) || !Whole(v->items[1], 0, 255, c[1]) ||
+          !Whole(v->items[2], 0, 255, c[2]))
+        return why = g.place + ": tint is [red, green, blue], each 0 to 255" + At(*v), false;
+      g.hasTint = true;
+      for (int i = 0; i < 3; i++) g.tint[i] = static_cast<uint8_t>(c[i]);
+    }
     const json::Value* patches = Field(e, "patches");
     if (patches == nullptr || patches->kind != json::Value::Kind::Array || patches->items.empty() || patches->items.size() > 8)
       return why = g.place + ": patches is a list of 1 to 8 patches" + At(e), false;
@@ -381,10 +389,11 @@ std::string GrassRecipe(const Grass& g) {
   const auto unit = [&]() { return static_cast<float>(next() & 0xFFFFFF) / static_cast<float>(0x1000000); };
   std::string pieces;
   int count = 0;
+  const std::string tint = g.hasTint ? ", \"tint\": [" + std::to_string(g.tint[0]) + ", " + std::to_string(g.tint[1]) + ", " + std::to_string(g.tint[2]) + "]" : std::string();
   const auto add = [&](const GrassPiece& p, float x, float y, float z, float turn, float scale) {
     if (count >= kMaxGrassPieces) return;
     pieces += std::string(count ? ",\n    " : "    ") + "{ \"from\": \"" + p.from + "\", \"hash\": \"" + p.hash + "\", \"model\": " + std::to_string(p.model) + ", \"joint\": " + std::to_string(p.joint) +
-              ", \"at\": [" + Num(x) + ", " + Num(y) + ", " + Num(z) + "], \"turn\": " + Num(turn) + ", \"scale\": " + Num(scale) + ", \"collide\": \"none\", \"group\": \"grass\" }";
+              ", \"at\": [" + Num(x) + ", " + Num(y) + ", " + Num(z) + "], \"turn\": " + Num(turn) + ", \"scale\": " + Num(scale) + ", \"collide\": \"none\", \"group\": \"grass\"" + tint + " }";
     count++;
   };
   /* tufts first in every patch (so a long list never leaves a patch bare), then the tall plants round their edges */

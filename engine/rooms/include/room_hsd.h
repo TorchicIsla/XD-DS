@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -70,6 +71,10 @@ struct HsdPieceCache { std::map<std::pair<const void*, uint32_t>, uint32_t> shar
 /* under: 0 makes the piece a model set of its own; a group joint (HsdAddGroup) makes it the group's last child */
 bool HsdAddPiece(HsdArchive& into, const HsdArchive& from, uint32_t root, float x, float y, float z, float turnDegrees, std::string& problem,
                  uint32_t* newRoot = nullptr, uint32_t* bytesAdded = nullptr, HsdPieceCache* cache = nullptr, uint32_t under = 0);
+/* the pictures of a piece (root and all below it) turned into the tint's colour, keeping their light and shade (mid-grey
+   becomes the tint). A picture already in done (by its data) is not changed again; the pictures changed are added. Grey
+   pictures (masks) stay. Returns how many were changed; note says why one could not be. */
+int HsdTintPictures(HsdArchive& a, uint32_t root, const float tint[3], std::set<uint32_t>& done, std::string& note);
 /* a new model set holding nothing yet: an empty joint that pieces can be put under */
 bool HsdAddGroup(HsdArchive& into, std::string& problem, uint32_t* group);
 

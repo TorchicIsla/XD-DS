@@ -1392,9 +1392,14 @@ window.XDContest=o=>{if(!o)return;const was=JSON.stringify(CONG);CONG=o;
  if(CON.phase==='finish'&&o.res&&o.res.n===CON.n&&!o.live){CON.phase='lobby';CON.msg=o.res.msg}
  /* the game let go of the contest without us (its own way out, or it restarted): take the TV away and say so */
  if((CON.phase==='live'||CON.phase==='done')&&!o.live){CON.phase='lobby';CON.busy=false;CON.msg='The contest stopped in your game (no ribbon).';tv(null)}
+ /* the TV never stays up without a contest in the game */
+ if(!o.live&&CON.tvOn&&CON.phase!=='live'&&CON.phase!=='done')tv(null);
  if(JSON.stringify(o)!==was&&PAGES[cur]==='pd'&&MG==='con'&&CON.phase!=='live')contests()};
+/* a contest's timed steps: dropped once that contest is over (stopped with the buttons or STOP, or finished), so a
+   round still on its way can't put the TV back on the top screen after the game has gone on */
+function conLater(f,ms){const run=CON.run;setTimeout(()=>{if(CON.run===run&&CON.phase==='live')f()},ms)}
 function conAsk(cmd){CON.n=Date.now();try{window.XDNative&&XDNative.contest&&XDNative.contest(cmd+','+CON.n)}catch(_){}}
-function tv(s){try{window.XDNative&&XDNative.tv&&XDNative.tv(s?JSON.stringify(s):'off')}catch(_){}}
+function tv(s){CON.tvOn=!!s;try{window.XDNative&&XDNative.tv&&XDNative.tv(s?JSON.stringify(s):'off')}catch(_){}}
 const cmv=id=>CD&&CD.moves[id]||null,cef=e=>CD&&CD.eff[e]||[0,1,0,''];
 const RIVALS=[['LASS','EMMA'],['SCHOOL KID','TED'],['POKéFAN','MARIA'],['BEAUTY','ALEXA'],['COOLTRAINER','JUAN'],['BUG MANIAC','DEV'],['GENTLEMAN','HUGH'],['TUBER','CHIP'],['ARTIST','LEMMY'],['PARASOL LADY','RITA'],['GUITARIST','KAI'],['TRIATHLETE','ISA']];
 const RIVALMON=[38,35,25,59,131,196,124,121,184,148,40,125,126,112,214,181,229,232,241,36,3,6,9,65,94,130,143,149,157,160,197,212,248,227,186,199];
@@ -1429,10 +1434,10 @@ function conStart(){const m=CON.mon,c=CON.cat,r=CON.rank;
  for(let k=0;k<3;k++){let row;do row=RIVALMON[Math.random()*RIVALMON.length|0];while(used.has(row));used.add(row);
   const base=[8,30,55,85][r]+(Math.random()*14|0);
   ent.push({name:(nameOf(row)||'No.'+row).toUpperCase(),trainer:rv[k].join(' '),row,sh:Math.random()<1/64,moves:rivalMoves(c),hearts:0,r1:base,last:0})}
- Object.assign(CON,{phase:'live',ent,round:0,crowd:0,order:[0,1,2,3].sort(()=>Math.random()-.5),busy:true,log:''});
+ Object.assign(CON,{run:(CON.run|0)+1,phase:'live',ent,round:0,crowd:0,order:[0,1,2,3].sort(()=>Math.random()-.5),busy:true,log:''});
  conShow({phase:'intro',msg:'',now:-1});contests();
- setTimeout(()=>{CON.round=1;CON.busy=false;conShow({phase:'appeal',msg:`Round 1! ${ent[CON.order[0]].name} is up first.`,now:-1});contests()},3200)}
-function conShow(x){CON.tv=Object.assign({vol:CONG&&CONG.vol!=null?CONG.vol:100,floor:GART&&GART.floor||'',cat:CON.cat,rank:CON.rank,round:CON.round,of:5,crowd:CON.crowd,ent:CON.ent.map(e=>({name:e.name,trainer:e.trainer,row:e.row,sh:e.sh,hearts:e.hearts,me:e.me,out:e.out}))},x);tv(CON.tv)}
+ conLater(()=>{CON.round=1;CON.busy=false;conShow({phase:'appeal',msg:`Round 1! ${ent[CON.order[0]].name} is up first.`,now:-1});contests()},3200)}
+function conShow(x){if(CON.phase!=='live'&&CON.phase!=='done')return;CON.tv=Object.assign({vol:CONG&&CONG.vol!=null?CONG.vol:100,floor:GART&&GART.floor||'',cat:CON.cat,rank:CON.rank,round:CON.round,of:5,crowd:CON.crowd,ent:CON.ent.map(e=>({name:e.name,trainer:e.trainer,row:e.row,sh:e.sh,hearts:e.hearts,me:e.me,out:e.out}))},x);tv(CON.tv)}
 /* the move a rival picks: what looks best, with some luck (less luck at higher ranks) */
 function aiPick(e){let best=0,bs=-1e9;for(const id of e.moves){const d=cmv(id);if(!d)continue;const ef=cef(d[1]);let s=ef[1]+(d[0]===CON.cat?1.5:0)+ef[2]*.5;
   const p=e.last&&cmv(e.last);if(p&&p[2]&&d[3].includes(p[2]))s+=ef[1];if(e.last===id&&d[1]!==3)s-=10;s+=Math.random()*[5,3.5,2,1][CON.rank];if(s>bs){bs=s;best=id}}return best||e.moves[0]}
@@ -1452,9 +1457,9 @@ function conTurn(myMove){if(CON.busy)return;CON.busy=true;const order=CON.order,
   app[i]+=h;e.last=mv;if(d[1]===2)e.outNext=1;
   ev.push({i,mv,msg:`${e.name}'s ${d[4]||'move'}!`,add:h,note:notes.join(' ')})}
  let t=0;const step=1700;
- ev.forEach((x,n)=>setTimeout(()=>{const e=ent[x.i];if(x.add!=null)e.hearts=Math.max(0,e.hearts+x.add);
+ ev.forEach((x,n)=>conLater(()=>{const e=ent[x.i];if(x.add!=null)e.hearts=Math.max(0,e.hearts+x.add);
   conShow({phase:'appeal',now:x.i,msg:x.msg,note:x.note,add:x.add,key:CON.round+'.'+n});contests()},t+=n?step:0));
- setTimeout(()=>{for(let i=0;i<4;i++){const e=ent[i];const jam=Math.min(0,app[i]-0);/* the jams already counted as they happened */
+ conLater(()=>{for(let i=0;i<4;i++){const e=ent[i];const jam=Math.min(0,app[i]-0);/* the jams already counted as they happened */
    if(e.outNext){e.out=1;e.outNext=0}}
   // the jams: taken off after the round (the hearts shown above were the appeals)
   for(let i=0;i<4;i++){let j=0;for(const x of ev)if(x.i===i&&x.add!=null)j+=x.add;const lost=j-app[i];if(lost>0)ent[i].hearts=Math.max(0,ent[i].hearts-lost)}

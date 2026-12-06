@@ -1392,8 +1392,12 @@ window.XDContest=o=>{if(!o)return;const was=JSON.stringify(CONG);CONG=o;
  if(CON.phase==='finish'&&o.res&&o.res.n===CON.n&&!o.live){CON.phase='lobby';CON.msg=o.res.msg}
  /* the game let go of the contest without us (its own way out, or it restarted): take the TV away and say so */
  if((CON.phase==='live'||CON.phase==='done')&&!o.live){CON.phase='lobby';CON.busy=false;CON.msg='The contest stopped in your game (no ribbon).';tv(null)}
- /* the TV never stays up without a contest in the game */
- if(!o.live&&CON.tvOn&&CON.phase!=='live'&&CON.phase!=='done')tv(null);
+ /* the TV never stays up without a contest in the game (also after this page was reloaded mid-contest) */
+ if(!o.live&&(CON.tvOn||CON.wasLive)&&CON.phase!=='live'&&CON.phase!=='done')tv(null);
+ /* first word from the game after this page (re)started: a contest it still holds, or a begin still waiting for the field,
+    belongs to the page that was here before and nobody runs it now, so it is let go (the game goes on, no ribbon) */
+ if(!CON.seen){CON.seen=true;if((o.live||o.wait)&&CON.phase==='lobby'){conAsk('cancel');tv(null)}}
+ CON.wasLive=!!o.live;
  if(JSON.stringify(o)!==was&&PAGES[cur]==='pd'&&MG==='con'&&CON.phase!=='live')contests()};
 /* a contest's timed steps: dropped once that contest is over (stopped with the buttons or STOP, or finished), so a
    round still on its way can't put the TV back on the top screen after the game has gone on */

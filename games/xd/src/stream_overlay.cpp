@@ -2996,17 +2996,30 @@ void DayCareTick(int tick, bool quiet) {
    by local day), off on XG. fish.js gives the page the count and the answer. Only the species and levels the page's spots
    can give are accepted. */
 namespace {
+/* lo, hi: the levels when the story can't be read. olo, ohi (0.5.9): the levels follow the story, next to the strongest
+   Pokemon of the story's next boss (after the end, the final boss's), as the wild grass does; the page uses the same numbers
+   (FSPOTS). Magikarp lowest, each spot's rare one a little higher, Citadark Isle's near the boss. */
 struct FishKind {
   u16 nat;
   u8 lo, hi;
+  int8_t olo, ohi;
 };
 const FishKind kFish[] = {
-    {129, 10, 18}, {72, 12, 20},  {320, 16, 24}, {170, 15, 22}, {370, 14, 22}, {222, 18, 24},  // Gateon Port
-    {118, 14, 24}, {60, 12, 20},  {183, 14, 22}, {339, 16, 24}, {349, 15, 20},                 // Agate Village
-    {54, 14, 22},  {270, 12, 20}, {283, 12, 20}, {120, 18, 24},                                // Phenac City
-    {98, 14, 22},  {90, 16, 24},  {116, 15, 23}, {131, 25, 30},                                // Pokemon HQ Lab
-    {73, 35, 42},  {319, 36, 44}, {130, 38, 45}, {171, 36, 42}, {321, 38, 45}, {230, 38, 44},  // Citadark Isle
+    {129, 10, 18, -14, -8},                                                                                   // Magikarp
+    {72, 12, 20, -12, -6},  {320, 16, 24, -12, -6}, {170, 15, 22, -12, -6}, {370, 14, 22, -12, -6}, {222, 18, 24, -8, -4},  // Gateon Port
+    {118, 14, 24, -12, -6}, {60, 12, 20, -12, -6},  {183, 14, 22, -12, -6}, {339, 16, 24, -12, -6}, {349, 15, 20, -8, -4},  // Agate Village
+    {54, 14, 22, -12, -6},  {270, 12, 20, -12, -6}, {283, 12, 20, -12, -6}, {120, 18, 24, -8, -4},                          // Phenac City
+    {98, 14, 22, -12, -6},  {90, 16, 24, -12, -6},  {116, 15, 23, -12, -6}, {131, 25, 30, -8, -4},                          // Pokemon HQ Lab
+    {73, 35, 42, -6, -2},   {319, 36, 44, -6, -2},  {130, 38, 45, -6, -2},  {171, 36, 42, -6, -2}, {321, 38, 45, -6, -2}, {230, 38, 44, -4, 0},  // Citadark Isle
 };
+/* the levels a fish of this kind has now: the story's, or its own when the story can't be read */
+void FishLevels(const FishKind& k, int boss, int& lo, int& hi) {
+  if (boss <= 0) {
+    lo = k.lo, hi = k.hi;
+    return;
+  }
+  lo = std::clamp(boss + k.olo, 2, 100), hi = std::clamp(boss + k.ohi, lo, 100);
+}
 constexpr int kFishPerDay = 5;
 }  // namespace
 void FishTick(int tick, bool quiet) {
@@ -3036,8 +3049,12 @@ void FishTick(int tick, bool quiet) {
     long nonce = 0;
     const bool parsed = std::sscanf(line.c_str(), "%d,%d,%ld", &nat, &level, &nonce) == 3;
     bool known = false;
-    for (const FishKind& k : kFish)
-      if (k.nat == nat && level >= k.lo && level <= k.hi) known = true;
+    const int boss = xd::challenges::StoryBossLevel(GSflagGet(0x3C4));
+    for (const FishKind& k : kFish) {
+      int lo = 0, hi = 0;
+      FishLevels(k, boss, lo, hi);
+      if (k.nat == nat && level >= lo && level <= hi) known = true;
+    }
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
     std::string msg;
     bool ok = false, done = true;
@@ -3067,6 +3084,7 @@ void FishTick(int tick, bool quiet) {
   }
   if (tick % 30 != 13) return;
   const std::string t = std::string("window.XDFish&&XDFish({\"on\":") + (sWorld.xg ? "0" : "1") + ",\"day\":" + std::to_string(day) +
+                        ",\"boss\":" + std::to_string(xd::challenges::StoryBossLevel(GSflagGet(0x3C4))) +
                         ",\"count\":" + std::to_string(count) + ",\"max\":" + std::to_string(kFishPerDay) +
                         ",\"res\":" + (result.empty() ? "null" : result) + ",\"wait\":" + JsonString(wait) + "});\n";
   static std::string last;

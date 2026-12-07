@@ -1230,12 +1230,15 @@ function minigames(){if(MG==='dc')daycare();else if(MG==='pal')stepPal();else if
 /* Fishing: the spot follows the place you are in (where.js); a bite, then hold REEL and ease off before the line snaps.
    KEEP IT asks the game (companion_fish.txt "nat,level,nonce"): it joins your party or PC through the gift path once you
    stand still in the field, 5 a day (fish.js gives the game's count). Timers run only while you fish on this tab. */
+/* each fish: [No., lowest, highest, rare, story lowest, story highest]. The levels follow the story (0.5.9): next to the
+   story's next boss (fish.js boss), as the game's kFish; the plain levels only when the game can't read the story */
 const FSPOTS=[
- {k:'gateon',name:'Gateon Port',w:'THE PIER',b:'OFTEN',sc:'port',f:[[129,10,18],[72,12,20],[320,16,24],[170,15,22],[370,14,22],[222,18,24,1]]},
- {k:'agate',name:'Agate Village',w:'THE STREAM',b:'OFTEN',sc:'river',f:[[129,10,18],[118,14,22],[60,12,20],[183,14,22],[339,16,24],[349,15,20,1]]},
- {k:'phenac',name:'Phenac City',w:'THE FOUNTAIN',b:'SOMETIMES',sc:'fount',f:[[129,10,18],[54,14,22],[270,12,20],[283,12,20],[118,16,24],[120,18,24,1]]},
- {k:'hq',name:'Pokémon HQ Lab',w:'THE BEACH',b:'OFTEN',sc:'port',f:[[129,10,18],[72,12,20],[98,14,22],[90,16,24],[116,15,23],[131,25,30,1]]},
- {k:'citadark',name:'Citadark Isle',w:'THE DARK SEA',b:'SOMETIMES',sc:'dark',f:[[73,35,42],[319,36,44],[130,38,45],[171,36,42],[321,38,45],[230,38,44,1]]}];
+ {k:'gateon',name:'Gateon Port',w:'THE PIER',b:'OFTEN',sc:'port',f:[[129,10,18,0,-14,-8],[72,12,20,0,-12,-6],[320,16,24,0,-12,-6],[170,15,22,0,-12,-6],[370,14,22,0,-12,-6],[222,18,24,1,-8,-4]]},
+ {k:'agate',name:'Agate Village',w:'THE STREAM',b:'OFTEN',sc:'river',f:[[129,10,18,0,-14,-8],[118,14,22,0,-12,-6],[60,12,20,0,-12,-6],[183,14,22,0,-12,-6],[339,16,24,0,-12,-6],[349,15,20,1,-8,-4]]},
+ {k:'phenac',name:'Phenac City',w:'THE FOUNTAIN',b:'SOMETIMES',sc:'fount',f:[[129,10,18,0,-14,-8],[54,14,22,0,-12,-6],[270,12,20,0,-12,-6],[283,12,20,0,-12,-6],[118,16,24,0,-12,-6],[120,18,24,1,-8,-4]]},
+ {k:'hq',name:'Pokémon HQ Lab',w:'THE BEACH',b:'OFTEN',sc:'port',f:[[129,10,18,0,-14,-8],[72,12,20,0,-12,-6],[98,14,22,0,-12,-6],[90,16,24,0,-12,-6],[116,15,23,0,-12,-6],[131,25,30,1,-8,-4]]},
+ {k:'citadark',name:'Citadark Isle',w:'THE DARK SEA',b:'SOMETIMES',sc:'dark',f:[[73,35,42,0,-6,-2],[319,36,44,0,-6,-2],[130,38,45,0,-6,-2],[171,36,42,0,-6,-2],[321,38,45,0,-6,-2],[230,38,44,1,-4,0]]}];
+const fLv=f=>{const b=FISHO&&FISHO.boss|0;if(b<=0)return[f[1],f[2]];const lo=Math.min(100,Math.max(2,b+f[4]));return[lo,Math.min(100,Math.max(lo,b+f[5]))]};
 const FNAME={129:'Magikarp',72:'Tentacool',320:'Wailmer',170:'Chinchou',370:'Luvdisc',222:'Corsola',118:'Goldeen',60:'Poliwag',183:'Marill',339:'Barboach',349:'Feebas',54:'Psyduck',270:'Lotad',283:'Surskit',120:'Staryu',98:'Krabby',90:'Shellder',116:'Horsea',131:'Lapras',73:'Tentacruel',319:'Sharpedo',130:'Gyarados',171:'Lanturn',321:'Wailord',230:'Kingdra'};
 const FMAX=5;
 let FISHO=null,FST='idle',FCUR=null,FN=0,FMSG='',FLOG=false,FT=0,FIV=0,FHOLD=false,FTEN=0,FPRO=0,FRUN=0,FAGE=0;
@@ -1254,7 +1257,7 @@ window.XDFish=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(F
 function fCast(){const s=fSpot();if(!s)return;fStop();FST='wait';FMSG='';fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
 function fBite(){const s=fSpot();if(FST!=='wait')return;if(!s){fStop();fishing();return}const rare=s.f.filter(f=>f[3]),norm2=s.f.filter(f=>!f[3]);
  const f=rare.length&&Math.random()<.06?rare[0]:norm2[Math.floor(Math.random()*norm2.length)];
- FCUR={n:f[0],lv:f[1]+Math.floor(Math.random()*(f[2]-f[1]+1)),rare:!!f[3],cm:0,spot:s.name};FCUR.cm=Math.round((FCUR.rare?90:40)+Math.random()*60+FCUR.lv);
+ const L=fLv(f);FCUR={n:f[0],lv:L[0]+Math.floor(Math.random()*(L[1]-L[0]+1)),rare:!!f[3],cm:0,spot:s.name};FCUR.cm=Math.round((FCUR.rare?90:40)+Math.random()*60+FCUR.lv);
  FST='bite';fishing();FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG='It got away… Tap REEL when it bites!';fishing()}},1400)}
 function fHook(){clearTimeout(FT);FST='hook';FTEN=20;FPRO=22;FRUN=0;FAGE=0;fishing();
  const pull=FCUR.rare?1.6:1+FCUR.lv/60;
@@ -1272,7 +1275,7 @@ function fishing(){const el=mgShell();
  const on=!FISHO||FISHO.on,s=fSpot(),left=fLeft(),res=fRes();
  const today=left===null?'<span style="color:#888">--</span>':`${left} <small>OF ${FISHO.max||FMAX} LEFT</small>`;
  const ty=n=>fType(n).map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('');
- const list=sp=>`<div class="fdl">${sp.f.map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr ${FCUR&&FCUR.n===f[0]&&FST==='caught'?'here':''}">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${f[1]}–${f[2]}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT CAUGHT YET'}</span></div></div></div>`}).join('')}</div>`;
+ const list=sp=>`<div class="fdl">${sp.f.map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr ${FCUR&&FCUR.n===f[0]&&FST==='caught'?'here':''}">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${fLv(f).join('–')}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT CAUGHT YET'}</span></div></div></div>`}).join('')}</div>`;
  const found=sp=>sp.f.filter(f=>FLS.got[f[0]]).length;
  const logList=`<div class="fdl">${FSPOTS.map(sp=>`<div class="fr ${s===sp?'here':''}"><span class="fcir" style="--c:64px"><b style="color:#ffd84a">${found(sp)}</b></span><div><div class="nm tx">${esc(sp.name)}</div><div class="sub"><span class="lv tx">${found(sp)} OF ${sp.f.length} FOUND · ${sp.w}</span></div></div></div>`).join('')}</div>`;
  const hook=FST==='hook',bite=FST==='bite',wait=FST==='wait';

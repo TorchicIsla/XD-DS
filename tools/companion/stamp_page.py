@@ -1,26 +1,75 @@
 """Writes the version, the build number and this version's release notes into the companion page (CI, before packing).
-   Usage: stamp_page.py <page> <DS_VERSION file> <CHANGELOG-dual-screen.md> <build number>"""
+   Usage: stamp_page.py <page> <DS_VERSION file> <CHANGELOG-dual-screen.md> <build number> [<last good build's changelog> <its number>]
+   With the last good build's changelog, the page gets only what changed since that build: the bullets of this version that
+   are new or reworded, under their headings ("What's new" in the companion is for this build, not the whole version)."""
 import json
 import re
 import sys
 
 page, verfile, changelog, build = sys.argv[1:5]
+prevfile = sys.argv[5] if len(sys.argv) > 5 else ""
+prevnum = sys.argv[6] if len(sys.argv) > 6 else ""
 ver = open(verfile, encoding="utf-8").read().strip()
-notes, on = [], False
-for line in open(changelog, encoding="utf-8").read().splitlines():
-    if line.startswith("## v"):
+
+
+def section(path):
+    """this version's lines of a changelog"""
+    out, on = [], False
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        if line.startswith("## v"):
+            if on:
+                break
+            on = line.strip() == "## v" + ver
+            continue
         if on:
-            break
-        on = line.strip() == "## v" + ver
-        continue
-    if on:
-        notes.append(line)
+            out.append(line)
+    return out
+
+
+def bullets(lines):
+    """(heading, bullet text) in order: a bullet is a "- " line and the lines under it that are not a new bullet or heading"""
+    out, head, cur = [], "", None
+    for line in lines:
+        if line.startswith("#"):
+            head, cur = line, None
+        elif line.startswith("- "):
+            cur = [line]
+            out.append((head, cur))
+        elif cur is not None and line.strip():
+            cur.append(line)
+    return [(h, "\n".join(b)) for h, b in out]
+
+
+notes = section(changelog)
+since = ""
+prev = section(prevfile) if prevfile else []
+if prev:
+    old = {b for _, b in bullets(prev)}
+    fresh, last = [], None
+    for head, b in bullets(notes):
+        if b in old:
+            continue
+        if head != last:
+            fresh.append(head)
+            last = head
+        fresh.append(b)
+    if fresh:
+        notes = fresh
+        since = prevnum
+    else:
+        notes = ["Fixes and small changes since build %s." % prevnum if prevnum else "Fixes and small changes."]
+        since = prevnum
 text = "\n".join(notes).strip()
 s = open(page, encoding="utf-8").read()
 s, n1 = re.subn(r"^const VER='[^']*',BLD='[^']*';", "const VER='%s',BLD='%s';" % (ver, build), s, count=1, flags=re.M)
+s, n3 = re.subn(r"^const SINCE='[^']*';", "const SINCE='%s';" % since, s, count=1, flags=re.M)
 js = json.dumps(text, ensure_ascii=False).replace("</", "<\\/") if text else "null"
 s, n2 = re.subn(r"^const NOTES=null;", lambda m: "const NOTES=" + js + ";", s, count=1, flags=re.M)
 if n1 != 1 or n2 != 1:
     sys.exit("stamp_page: the page's VER or NOTES line was not found")
 open(page, "w", encoding="utf-8").write(s)
-print("companion page: v%s build %s, %d lines of notes" % (ver, build, len(notes)))
+print("companion page: v%s build %s, %d lines of notes%s" % (ver, build, len(notes), " (since build %s)" % since if since else ""))

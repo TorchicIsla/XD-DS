@@ -419,7 +419,8 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
 /* v0.3 */
 /* v1 polish: modal sheet, controller highlight, large text */
 .sheet{position:absolute;left:40px;right:40px;top:130px;bottom:40px;z-index:60;border-radius:16px;background:#0b0a0e;box-shadow:inset 0 0 0 3px var(--red),0 20px 50px #000;padding:26px 30px;display:flex;flex-direction:column}
-.sheet h2{margin:0 0 4px;font:italic 900 36px var(--f)}.sheet .sub{font:700 18px var(--f);color:#ffd84a;letter-spacing:1px;margin-bottom:14px}
+.sheet h2{margin:0 0 4px;font:italic 900 36px var(--f)}
+.sheet .shx{position:absolute;top:18px;right:20px;width:64px;height:64px;border:0;border-radius:12px;background:#2a2a30;color:#fff;font:900 30px var(--f);box-shadow:inset 0 0 0 3px #555}.sheet .sub{font:700 18px var(--f);color:#ffd84a;letter-spacing:1px;margin-bottom:14px}
 .sheet .body{flex:1;min-height:0;overflow:auto;font:600 21px/1.45 var(--f);color:#ddd;padding-right:8px}
 .sheet .body h4{margin:16px 0 6px;font:800 17px var(--f);color:#ffd84a;letter-spacing:1px}.sheet .body h4:first-child{margin-top:0}
 .sheet .body ul{margin:0;padding-left:22px}.sheet .body li{margin:4px 0}.sheet .body b{color:#fff}.sheet .body p{margin:0 0 10px}
@@ -815,7 +816,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 /* lists that scroll: a fade at the bottom and a ▾ while there is more below (the phone's own scroll bar only shows while moving) */
 #p1 .two>.memo{height:100%;box-sizing:border-box;min-height:0}
 #stage .more{-webkit-mask-image:linear-gradient(#000 calc(100% - 70px),rgba(0,0,0,.25));mask-image:linear-gradient(#000 calc(100% - 70px),rgba(0,0,0,.25))}
-#stage .scrl{position:relative}#stage .morei{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;font:900 22px var(--f);color:#ffd84a;text-shadow:0 0 8px #000;pointer-events:none;animation:mb 1.2s ease-in-out infinite;z-index:3}
+#stage .scrl{position:relative}#stage .sheet.scrl{position:absolute}#stage .morei{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;font:900 22px var(--f);color:#ffd84a;text-shadow:0 0 8px #000;pointer-events:none;animation:mb 1.2s ease-in-out infinite;z-index:3}
 @keyframes mb{50%{transform:translate(-50%,4px)}}
 #stage .box::-webkit-scrollbar,#stage .alist::-webkit-scrollbar,#stage .rwcol::-webkit-scrollbar{width:8px}
 #stage .box::-webkit-scrollbar-thumb,#stage .alist::-webkit-scrollbar-thumb,#stage .rwcol::-webkit-scrollbar-thumb{background:#ff5a50;border-radius:4px}
@@ -909,6 +910,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <script>
 {
 const VER='0.5.9',BLD='';
+const SINCE=''; /* the build puts here the last good build its notes start after (what's new is this build's), or '' */
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -2004,7 +2006,7 @@ const CREDITS=`<h4>ORRE DS</h4><p>A fan project: the Android build of the Pokém
 <h4>NOTICE</h4><p>Pokémon and all related names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. This project is not affiliated with or endorsed by them. You need your own legally obtained copy of the game.</p>`;
 function sheet(what){const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!what)return;
  const body=what==='new'?(NOTES?md(NOTES):'<p>The notes for this version come with the app.</p>'):CREDITS;
- st.insertAdjacentHTML('beforeend',`<div class="sheet"><h2>${what==='new'?'WHAT\'S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">ORRE DS v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
+ st.insertAdjacentHTML('beforeend',`<div class="sheet"><button class="shx" data-shok="1" aria-label="Close">✕</button><h2>${what==='new'?'WHAT\'S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">ORRE DS v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}${what==='new'&&SINCE?' · SINCE BUILD '+esc(SINCE):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
  if(what==='new')try{localStorage.setItem('xdseen',VER)}catch(e){}}
 $('stage').addEventListener('click',e=>{if(e.target.closest('[data-shok]'))sheet(null)});
 /* ---- controller: Select + the D-pad moves a highlight on the bottom screen, Select + A taps it ---- */

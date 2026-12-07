@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: write
+  actions: read  # the stamp step looks up the last good build, for the companion's "what's new in this build"
 
 concurrency:
   group: android-dualscreen
@@ -165,8 +166,19 @@ jobs:
           exit $rc
 
       - name: Stamp the version and release notes into the companion page
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 tools/companion/stamp_page.py companion/index.html DS_VERSION CHANGELOG-dual-screen.md "${{ github.run_number }}" | tee -a logs/steps.txt
+          # the companion shows only what changed since the last good build of this branch: that build's changelog, to compare
+          set +e
+          PREV="$(gh api "repos/${{ github.repository }}/actions/workflows/android-dualscreen.yml/runs?branch=${{ github.ref_name }}&status=success&per_page=5" \
+                  --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }})][0] | (.head_sha + " " + (.run_number|tostring))' 2>/dev/null)"
+          SHA="${PREV%% *}"; NUM="${PREV##* }"
+          : > prev-changelog.md
+          if [ -n "$SHA" ] && git fetch -q --depth=1 origin "$SHA" 2>/dev/null; then git show "$SHA:CHANGELOG-dual-screen.md" > prev-changelog.md 2>/dev/null; fi
+          echo "last good build: ${NUM:-none} (${SHA:-none}), its changelog $(wc -l < prev-changelog.md) lines" | tee -a logs/steps.txt
+          set -e
+          python3 tools/companion/stamp_page.py companion/index.html DS_VERSION CHANGELOG-dual-screen.md "${{ github.run_number }}" prev-changelog.md "${NUM:-}" | tee -a logs/steps.txt
 
       - name: Pack the APK
         env:

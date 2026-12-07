@@ -39,6 +39,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed
 - **RUN sent you home:** running from a wild, Unown or legendary battle healed your party and warped you to where you last started the game (the HQ Lab, say), as if you had lost. Running now leaves you where you stood; losing still sends you back.
+- **No more wild battles after the first one ended badly:** a battle lends the Rock Poké Spot's setup the place's own field. When the battle ended with a warp (running away did, see above), the setup kept that field, the game no longer found it, and no wild grass, Unown or legendary battle could start until the game restarted. The setup is now found once and kept, and its field is put back even when a battle ends with a warp.
 - **The game closed while the companion made a Pokémon picture** (during the intro, opening a summary, or just after loading a save): the game's main drawing list is twice as large (320 KB more memory), pictures wait until a save is playing, and they leave room for the busiest of the game's last frames.
 - **Rewards: the Johto starter buttons covered the "Hero of Orre" text**: the choice now sits on its own row.
 - **Rewards claimed one after another got lost:** a second CLAIM tapped while the first was waiting replaced it, so only the last one came. Claims now queue and arrive one by one.

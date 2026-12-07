@@ -133,12 +133,16 @@ s32 PortXD_ShadowSpecies(s32 shadowId) {
     return darkPokemonListBiosGetPokemonID(static_cast<u16>(shadowId));
 }
 
+/* found once and kept: our battles lend the row another field for a battle (unown_field.cpp), and a lookup by field
+   while it was lent found nothing, so no more wild battles came until the game restarted */
 u32 PortXD_WildRowOfSpot(s32 spot) {
+    static u32 found[4];
     if (spot < 1 || spot > 3 || fight_encount_data_number == 0) return 0;
+    if (found[spot] != 0) return found[spot];
     for (u32 id = 1; id < *fight_encount_data_number; id++) {
         void* row = fightEncountDataBiosGetPtr(static_cast<u16>(id));
         if (row == 0) continue;
-        if (fightEncountDataBiosGetFightKind(row) == 0xC && fightEncountDataBiosGetFightFloorDataId(row) == 0x38 + spot) return id;
+        if (fightEncountDataBiosGetFightKind(row) == 0xC && fightEncountDataBiosGetFightFloorDataId(row) == 0x38 + spot) return found[spot] = id;
     }
     return 0;
 }

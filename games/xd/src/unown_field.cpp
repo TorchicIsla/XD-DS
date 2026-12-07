@@ -65,6 +65,7 @@ int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 uint32_t PortXD_WildRowOfSpot(int32_t spot);
 int PortXD_WildArm(int32_t species, int32_t level);
 int PortXD_WildArmRnd(int32_t species, int32_t level, uint32_t rnd);
+void PortXD_WildDisarm(void);
 uint32_t scriptEncount(uint16_t id, uint8_t fade, int32_t noFade);
 uint8_t fightFloorIsGcHeroWin(void* floor, uint32_t result);
 uint32_t fightGetFightResultId(void);
@@ -357,6 +358,8 @@ const LegendField kLegendFields[] = {
     {243, 0, {"Outskirt", "Zigzagoon"}}, {150, 0, {"Cipher Lab"}}, {386, 0, {"Citadark"}},
 };
 bool sFieldSwapped = false;
+uint32_t sSwapRow = 0;    // the row whose field is lent, and its own field: put back after the battle, or by the frame
+uint16_t sSwapOwn = 0;    // if the battle thread never came back (a whiteout warp ends it with the old room)
 int sLegendField = -1;  // the shown legendary's battle field (FieldOfLegend), or -1
 int FieldOfLegend(int nat) {
   static int found[sizeof kLegendFields / sizeof kLegendFields[0]];
@@ -397,6 +400,7 @@ int32_t BattleThread() {
       SetRowField(row, static_cast<uint16_t>(field));
       sFieldSwapped = e != nullptr && fightEncountDataBiosGetFightFloorDataId(e) == field;
       if (!sFieldSwapped) SetRowField(row, ownField);
+      else sSwapRow = row, sSwapOwn = ownField;
     }
     std::fprintf(stderr, "[%s] battle field %d (%s)%s\n", Tag(S.battleSpot), sFieldSwapped ? field : ownField,
                  xd::challenges::FieldName(static_cast<unsigned>(sFieldSwapped ? field : ownField)).c_str(),
@@ -405,7 +409,7 @@ int32_t BattleThread() {
   if (armed) {
     S.inBattle = true;
     scriptEncount(static_cast<uint16_t>(row), 1, 0);  // returns once the battle is over and the field is back
-    if (sFieldSwapped) SetRowField(row, ownField), sFieldSwapped = false;
+    if (sFieldSwapped) SetRowField(row, ownField), sFieldSwapped = false, sSwapRow = 0;
     S.won = fightFloorIsGcHeroWin(nullptr, fightGetFightResultId()) == 1;
     S.inBattle = false;
     S.afterBattle = true;
@@ -543,6 +547,11 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     S.won = false;
   }
   if (room != S.room) {  // a new room: its memory went with the old one, so the model is only forgotten
+    /* a battle thread that never came back (the room changed under it): the battle is over, so its lent field goes back
+       and it no longer counts as ours */
+    if (S.inBattle) std::fprintf(stderr, "[%s] the battle thread never came back: the battle counts as over\n", Tag(S.battleSpot));
+    if (sSwapRow != 0) SetRowField(sSwapRow, sSwapOwn), sSwapRow = 0, sFieldSwapped = false;
+    if (S.inBattle) S.inBattle = false, S.battleSpot = -1, S.won = false, S.afterBattle = false, PortXD_WildDisarm();
     S.settled = 0;
     if (sPreview.row != 0 && static_cast<uint16_t>(room) != sPreview.room && room != 0) sPreview = Preview{};
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false, S.cryAt = {};

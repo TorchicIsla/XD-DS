@@ -211,6 +211,11 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .ent.unk .ic,.sf.unk,.f3.unk,.mosaic span.s,.pic.unk{background:radial-gradient(circle at 50% 40%,#4a5266,#1a1d26 78%)}
 .sf.unk img,.f3.unk img,.mosaic span.s img,.pic.unk img{filter:var(--sil)}
 .here{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+/* 0.5.9: the place's photo (the world map's own, from the player's disc) as a banner behind its name */
+.here.pc{position:relative;height:150px;border-radius:14px;overflow:hidden;padding:0 18px;border:2px solid #2c3550}
+.here.pc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%;z-index:0}
+.here.pc:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,14,30,.92) 0%,rgba(10,14,30,.6) 45%,rgba(10,14,30,0) 75%);z-index:1;pointer-events:none}
+.here.pc>*:not(img){position:relative;z-index:2}
 .pin2{width:54px;height:54px;border-radius:50% 50% 50% 0;rotate:-45deg;background:linear-gradient(135deg,#ff6a5a,#b0101a);box-shadow:0 0 18px rgba(255,80,60,.7);flex:none}
 .here h2{margin:0;font:italic 800 46px/1 var(--f)}.here p{margin:4px 0 0;color:#a9a9b2;font:700 22px var(--f)}
 .livechip{margin-left:auto;padding:6px 14px;border-radius:16px;background:#0d3a1a;color:#5dff8a;font:800 18px var(--f);box-shadow:inset 0 0 0 2px #2a8a44;border:0}
@@ -1065,7 +1070,7 @@ function map(){
  const sh=shAll.filter(x=>inSub(x.at)),itSel=itAll.filter(i=>inSub(i[0]));
  const sn=sh.filter(x=>x.s==='snag').length;
  const live=!viewPlace;
- $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><div class="ftw">${live?'':ftBtn(place)}<button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div></div>
+ const banner=photoOf(place);$('p1').innerHTML=`<div class="here ${banner?'pc':''}">${banner?`<img src="${banner}" alt="" onerror="this.parentNode.classList.remove('pc');this.remove()">`:''}<div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><div class="ftw">${live?'':ftBtn(place)}<button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div></div>
 <div class="tx" style="font:800 22px var(--f);margin:0 0 16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
  ${subs.length?`<div class="subt"><button data-sub="" class="${viewSub?'':'on'}">ALL</button>${subs.map(x=>`<button data-sub="${esc(x)}" class="${viewSub===x?'on':''}">${esc(x.toUpperCase())}</button>`).join('')}</div>`:''}
  <div class="two" style="height:${subs.length?548:600}px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="${FD}${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}${!viewSub&&subOf(x.at)?` · ${esc(subOf(x.at))}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
@@ -1575,8 +1580,28 @@ function movesTab(id,d){const n=natNo(id),eg=ENTX&&ENTX.egg?ENTX.egg[n]||[]:null
  else if(MSUB==='egg')body=eg===null?none(rom):eg.length?eg.map(m=>{const x=gmv(m);return x?mrow('EGG',x[0],x[1],x[2]):''}).join('')+'<div class="hint2">Breed it in Emerald with a parent that knows the move, then trade it over.</div>':none('No egg moves.');
  else{const xd=(d.tu||[]).map(m=>mrow('XD',m[1],m[2],m[3])).join(''),em=tu===null?none(rom):tu.map(m=>{const x=gmv(m);return x?mrow('EMERALD',x[0],x[1],x[2]):''}).join('');body=(xd+em)||none('No move tutors.')}
  return seg+body}
+/* 0.5.9: the rest of ORRE DS's places for WHERE: wild grass and overworld Pokémon (wild.js), fishing (FSPOTS), the legendaries
+   (RUMOR), Mystery Gifts (GIFT), achievement rewards, the Day Care's eggs and evolving. Levels "now": next to the story's next boss */
+let WILD=null;window.XDWild=o=>{if(!o)return;const k=JSON.stringify(o);if(WILD&&k===JSON.stringify(WILD))return;WILD=o;if($('dexs').classList.contains('on')&&entryTab==='where')entry(entryId)};
+const REWMON={213:'visit10',147:'colo3',98:'dock',118:'item10',246:'win200'};
+const lvNow=(story,lo,hi,m)=>{const b=WILD&&WILD.boss|0;if(!story||b<=0)return[m[1],m[2]];const a=Math.min(100,Math.max(2,b+lo));return[a,Math.min(100,Math.max(a,b+hi))]};
+const lvTxt=L=>`Lv ${L[0]}${L[1]!==L[0]?'–'+L[1]:''} now`;
+function whereMore(id,d,n){
+ const B=(t,x)=>`<div><b>${t}</b> ${x}</div>`,out=[],after=WILD&&WILD.after;
+ const wild=(list,on,tag)=>{if(!WILD||!on)return;const at=[];let L=null,rare=0,late=0;
+  for(const p of list||[])for(const m of p[4])if(m[0]===n){at.push(p[0]);L=L||lvNow(p[1],p[2],p[3],m);rare|=m[4];late|=m[3]}
+  if(at.length)out.push(B(tag,`${esc(at.join(', '))}${late&&!after?' · after the story':` · ${lvTxt(L)}`}${rare?' · rare':''}`))};
+ wild(WILD&&WILD.g,WILD&&WILD.gon,'WILD GRASS');wild(WILD&&WILD.o,WILD&&WILD.oon,'OVERWORLD');
+ if(FISHO&&FISHO.on){const at=[];let f0=null;for(const s of FSPOTS)for(const f of s.f)if(f[0]===n){at.push(s.name);f0=f0||f}
+  if(at.length)out.push(B('FISHING',`${esc(at.join(', '))} · ${lvTxt(fLv(f0))}${f0[3]?' · rare':''}`))}
+ const lk=String(d.name||'').toLowerCase().replace(/[^a-z]/g,''),lg=RUMOR[lk];if(lg)out.push(B('LEGENDARY',`${esc(lg.where)} · ${esc(lg.hint)}`));
+ const gf=GIFT[lk];if(gf)out.push(B('GIFT',`Mystery Gift · ${esc(gf.why)}`));
+ const ra=REWMON[n]&&ACH.find(a=>a.id===REWMON[n]);if(ra)out.push(B('REWARD',`${esc(ra.t)} · ${esc(typeof ra.d==='function'?ra.d():ra.d)}`));
+ if(DEX&&d.evo&&d.evo.length>1&&d.evo[0][2]===id&&!lg&&!gf&&n!==298&&n!==360)out.push(B('EGG',`Day Care: leave ${esc(d.evo.slice(1).map(x=>x[0]).filter((x,k,a)=>a.indexOf(x)===k).join(' or '))}${n===32||n===29?' (Nidoran♀ eggs are either one)':''}`));
+ const fr=DEX&&DEX[id]&&DEX[id].from;if(fr&&DEX[fr]){const e=(DEX[fr].ev||[]).find(e=>e[0]===id);out.push(B('EVOLVES',`from ${esc(DEX[fr].name)}${e&&e[2]?` (${esc(e[2])})`:''}`))}
+ return out.join('')}
 function whereTab(id,d){const n=natNo(id),w=ENTX&&ENTX.wild?ENTX.wild[n]||[]:null;
- const orre=`${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${slotSpot(n)>=0?`<div><b>POKé SPOT</b> ${SPOTN[slotSpot(n)]} · ${isJohto(n)?'visiting from Johto until you catch it (5%)':esc(SLOT.game||'GBA game')+' in the slot (today, 5%)'}</div>`:''}`;
+ const orre=`${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${slotSpot(n)>=0?`<div><b>POKé SPOT</b> ${SPOTN[slotSpot(n)]} · ${isJohto(n)?'visiting from Johto until you catch it (5%)':esc(SLOT.game||'GBA game')+' in the slot (today, 5%)'}</div>`:''}${whereMore(id,d,n)}`;
  const em=w===null?'':w.length?w.map(x=>`<div class="wl"><span>${esc(tcase(x[0]))}</span><small>${esc(x[1])} · Lv ${x[2]}${x[3]!==x[2]?'–'+x[3]:''} · ${x[4]}%</small></div>`).join(''):'<div style="color:#888">Not found in the wild in Emerald.</div>';
  return `<div class="where tx"><div class="sec">IN ORRE</div>${orre||'<span style="color:#888">Nothing listed.</span>'}${w===null?'':`<div class="sec">IN EMERALD <span class="gba">FROM YOUR ROM</span></div>${em}`}</div>`}
 let entryTab='moves',entryId=0;const WANT=new Set();
@@ -2252,7 +2277,7 @@ const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElemen
 if(location.protocol!=='https:'){
  load('party.js','feed');let pt=0;setInterval(()=>{if(!SET.lite||++pt%2===0)load('party.js','feed')},1000);
  load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
- const slow=()=>{load('rom.js','romf');load('datause.js','dusef');load('datafile.js','dfilef');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('daycare.js','dcf');load('fish.js','fishf');load('gbaart.js','gartf');load('steppal.js','palf');load('contest.js','conf');load('travel.js','trvf');load('spots.js','spotf');load('rewards.js','rewf');load('kit.js','kitf');if(KIT&&KIT.on){load('survey.js','survf');load('maps.js','mapsf');if(!KITEMS)load('kit_items.js','kitif')}load('opts.js','optf')};
+ const slow=()=>{load('rom.js','romf');load('datause.js','dusef');load('datafile.js','dfilef');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('daycare.js','dcf');load('fish.js','fishf');load('wild.js','wildf');load('gbaart.js','gartf');load('steppal.js','palf');load('contest.js','conf');load('travel.js','trvf');load('spots.js','spotf');load('rewards.js','rewf');load('kit.js','kitf');if(KIT&&KIT.on){load('survey.js','survf');load('maps.js','mapsf');if(!KITEMS)load('kit_items.js','kitif')}load('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }

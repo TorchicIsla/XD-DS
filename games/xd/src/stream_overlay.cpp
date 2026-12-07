@@ -16,6 +16,7 @@
 #include "xd_save_ext.h"
 #include "xd_pda_mail.h"
 #include "xd_day_care.h"
+#include "orre_ds_data.h"
 #include <zlib.h>
 #include <xd_save.h>
 
@@ -3090,6 +3091,39 @@ void FishTick(int tick, bool quiet) {
   static std::string last;
   if (t != last && WriteWhole(sFolder / "fish.js", t)) last = t;
 }
+
+/* 0.5.9: the wild grass and overworld Pokemon for the Dex's WHERE tab (wild.js): each place, whether its kind is on, its
+   story_levels and Pokemon ([No., lowest, highest, after the story only, rare]). The page works out the levels "now" from boss
+   (the story's next boss, as fish.js), so the list itself only changes with the story and the settings. */
+bool SettingIsOn(const char* id) {
+  const es::Registry& reg = es::Global();
+  const size_t i = reg.Find(id);
+  return i != es::kNoSetting && reg.ValueOf(i).i != 0;
+}
+void WildTick(int tick) {
+  if (tick % 120 != 61 || floordata == nullptr) return;
+  const xd::orreds::Data& d = xd::orreds::Current();
+  const auto mons = [](const std::vector<xd::orreds::GrassMon>& list) {
+    std::string t;
+    for (const auto& m : list)
+      t += std::string(t.empty() ? "" : ",") + "[" + std::to_string(m.nat) + "," + std::to_string(m.low) + "," + std::to_string(m.high) + "," +
+           (m.afterStory ? "1" : "0") + "," + (m.rare ? "1" : "0") + "]";
+    return t;
+  };
+  const auto place = [&](const std::string& name, bool story, int lo, int hi, const std::vector<xd::orreds::GrassMon>& list) {
+    return "[" + JsonString(name) + "," + (story ? "1" : "0") + "," + std::to_string(lo) + "," + std::to_string(hi) + ",[" + mons(list) + "]]";
+  };
+  std::string g, o;
+  for (const auto& x : d.grass) g += (g.empty() ? "" : ",") + place(x.place, x.story, x.storyLow, x.storyHigh, x.pokemon);
+  for (const auto& x : d.overworld) o += (o.empty() ? "" : ",") + place(x.place, x.story, x.storyLow, x.storyHigh, x.pokemon);
+  const bool xg = sWorld.xg;
+  const std::string t = std::string("window.XDWild&&XDWild({\"boss\":") + std::to_string(xd::challenges::StoryBossLevel(GSflagGet(0x3C4))) +
+                        ",\"after\":" + (PortXD_StoryStep(13, nullptr, nullptr) == 1 ? "1" : "0") +
+                        ",\"gon\":" + (!xg && SettingIsOn("gameplay.wild_grass") ? "1" : "0") + ",\"oon\":" + (!xg && SettingIsOn("gameplay.overworld_pokemon") ? "1" : "0") +
+                        ",\"g\":[" + g + "],\"o\":[" + o + "]});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "wild.js", t)) last = t;
+}
 /* ---- 0.6.0: Orre Walker and contests (the companion's MINIGAMES tab) ----
    Party records are read the way the Gen 3 trade reads them (heroGetStatus 3, the save's record in the PC's byte order):
    species row 0x00, friendship 0x06, sheen 0x12, egg flag 0x1D, OT 0x24, personality 0x28, moves 0x80, contest stats 0xAE
@@ -3703,7 +3737,8 @@ void CompanionLive(int tick) {
   IconsTick();              // the box icons from the disc, a few per frame until all are written
   SlotTick(tick);
   DayCareTick(tick, quiet); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
-  FishTick(tick, quiet);    // 0.5.9: fishing, the companion's MINIGAMES tab (companion_fish.txt, fish.js)
+  FishTick(tick, quiet);
+  WildTick(tick);           // 0.5.9: the wild grass and overworld Pokemon for the Dex's WHERE tab (wild.js)    // 0.5.9: fishing, the companion's MINIGAMES tab (companion_fish.txt, fish.js)
   StepPalTick(tick, quiet); // 0.6.0: Orre Walker (companion_steppal.txt, steppal.js)
   ContestTick(tick, quiet); // 0.6.0: contests (companion_contest.txt, contest.js; the game pauses while one runs)
   ActTick(tick, quiet);     // 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js)

@@ -795,6 +795,15 @@ extern "C" void* __wrap_fightOutPokemonCreateFightAction(void* fop, int32_t a, i
   }
   return __real_fightOutPokemonCreateFightAction(fop, a, kind, c, data, buff);
 }
+/* Our battles borrow a Poké Spot row, and those rows carry the whiteout flag: any result that isn't a win (2 or 3) heals
+   the party and warps the player to the battle resume floor (fightEncount.cpp, script.cpp scriptEncount and
+   fightEncountCheckZenmetu). Running away gives 4 or 5, so RUN sent the player home. A real loss still whites out. */
+extern "C" uint8_t __real_fightEncountDataBiosGetZenmetuFlag(void* data);
+extern "C" uint8_t __wrap_fightEncountDataBiosGetZenmetuFlag(void* data) {
+  const uint32_t r = fightGetFightResultId();
+  if (S.inBattle && (r == 4 || r == 5)) return 0;
+  return __real_fightEncountDataBiosGetZenmetuFlag(data);
+}
 #endif
 extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }
 /* mods_boot.cpp, at start-up: this room got its grass, so walking in it can start wild battles */

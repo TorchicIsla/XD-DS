@@ -38,6 +38,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Test kit in tabs** (STORY, ADD, LEGENDARIES, UNOWN, ROOMS, DATA), with a Shadow option for the Pokémon adder (any Pokémon XD has as a Shadow Pokémon, into the party at the chosen level), an item adder (any item, ×1 to ×99, into the Bag), one button that unlocks every achievement and then resets them all (tap twice) on this device, and RAISE / LOWER / CLOSER / FARTHER / TURN for the last Unown placed (so Unown can hang on walls) and for the legendary placed in front of you.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed
+- **RUN sent you home:** running from a wild, Unown or legendary battle healed your party and warped you to where you last started the game (the HQ Lab, say), as if you had lost. Running now leaves you where you stood; losing still sends you back.
 - **The game closed while the companion made a Pokémon picture** (during the intro, opening a summary, or just after loading a save): the game's main drawing list is twice as large (320 KB more memory), pictures wait until a save is playing, and they leave room for the busiest of the game's last frames.
 - **Rewards: the Johto starter buttons covered the "Hero of Orre" text**: the choice now sits on its own row.
 - **Rewards claimed one after another got lost:** a second CLAIM tapped while the first was waiting replaced it, so only the last one came. Claims now queue and arrive one by one.

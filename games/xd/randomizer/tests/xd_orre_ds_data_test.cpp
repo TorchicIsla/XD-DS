@@ -145,6 +145,18 @@ int main() {
     check(mons, "wild_grass: every place has patches, Pokemon with their game rows and levels, and a rate of 10% a step");
     check(d.grass[0].pokemon[0].nat == 313 && d.grass[0].pokemon[0].low == 16 && d.grass[0].pokemon[0].high == 20 && d.grass[3].pokemon[2].nat == 351,
           "wild_grass: Relic Forest's Volbeat Lv 16-20; Kaminko's rare Castform");
+    check(d.overworld.size() == 6 && d.overworld[0].room == 0x8F && d.overworld[2].room == 0x84 && d.overworld[5].room == 0x3A &&
+              d.overworld[1].spots.size() == 6 && d.overworld[1].pokemon[2].nat == 7 && d.overworld[1].pokemon[2].rare && d.overworld[1].pokemon[2].afterStory &&
+              d.overworld[5].pokemon[3].nat == 357 && d.overworld[5].pokemon[3].rare && !d.overworld[5].pokemon[3].afterStory && d.overworld[3].storyLow == -10,
+          "overworld: six towns (the HQ Lab to Realgam), their spots and Pokemon; Squirtle a post-game rare at Gateon, Tropius rare at Realgam");
+    check(d.grass[4].pokemon.back().nat == 255 && d.grass[4].pokemon.back().afterStory && !d.grass[4].pokemon[0].afterStory,
+          "wild_grass: Torchic comes to the Outskirt Stand after the story");
+    {
+      od::Data b = d;
+      std::string err;
+      od::ApplyChanges(R"({"overworld": [{"place": "X", "room": "0x84", "spots": [[0, 0, 0]], "pokemon": [{"species": "Pikachu", "levels": [5, 6]}]}]})", b, err);
+      check(b.overworld.size() == 6 && !b.notes.empty(), "overworld: a place with one spot is refused and the list kept");
+    }
     check(d.grass[0].story && d.grass[0].storyLow == -10 && d.grass[0].storyHigh == -6 && d.grass[2].storyLow == -6 && d.grass[4].storyLow == -12,
           "wild_grass: the levels follow the story (Relic Forest 10 to 6 below the next boss, Mt. Battle 6 to 2, the Outskirt Stand 12 to 8)");
     const std::string r = od::GrassRecipe(d.grass[0]);

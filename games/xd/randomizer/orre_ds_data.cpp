@@ -270,6 +270,59 @@ bool ReadDayCare(const json::Value& o, std::map<int, BreedChange>& into, std::ve
 }
 
 /* wild_grass: a list of places, each a room with its patches and its Pokemon. The whole list is replaced. */
+/* the parts wild_grass and overworld share: a place's Pokemon, its story_levels and its field words */
+bool ReadWildMons(const json::Value& e, const std::string& place, std::vector<GrassMon>& out, std::string& why) {
+  uint32_t n = 0;
+  const json::Value* mons = Field(e, "pokemon");
+  if (mons == nullptr || mons->kind != json::Value::Kind::Array || mons->items.empty() || mons->items.size() > 12)
+    return why = place + ": pokemon is a list of 1 to 12 Pokemon" + At(e), false;
+  for (const json::Value& m : mons->items) {
+    GrassMon gm;
+    if (m.kind != json::Value::Kind::Object) return why = place + ": a Pokemon is a {\"species\", \"levels\", \"weight\"} block" + At(m), false;
+    if (!Species(Field(m, "species"), gm.nat, gm.row, why)) return why = place + ": " + why, false;
+    const json::Value* lv = Field(m, "levels");
+    uint32_t lo = 0, hi = 0;
+    if (lv == nullptr || lv->kind != json::Value::Kind::Array || lv->items.size() != 2 || !Whole(lv->items[0], 1, 100, lo) ||
+        !Whole(lv->items[1], 1, 100, hi) || lo > hi)
+      return why = place + ": levels is [lowest, highest], 1 to 100" + At(m), false;
+    gm.low = static_cast<uint8_t>(lo), gm.high = static_cast<uint8_t>(hi);
+    if (const json::Value* w = Field(m, "weight")) {
+      if (!Whole(*w, 1, 1000, n)) return why = place + ": weight is 1 to 1000" + At(*w), false;
+      gm.weight = static_cast<uint16_t>(n);
+    }
+    for (const char* flag : {"after_story", "rare"}) {
+      const json::Value* f = Field(m, flag);
+      if (f == nullptr) continue;
+      if (f->kind != json::Value::Kind::Bool) return why = place + ": " + flag + " is true or false" + At(*f), false;
+      (flag[0] == 'a' ? gm.afterStory : gm.rare) = f->boolean;
+    }
+    out.push_back(gm);
+  }
+  return true;
+}
+bool ReadStoryLevels(const json::Value& e, const std::string& place, bool& story, int8_t& low, int8_t& high, std::string& why) {
+  const json::Value* v = Field(e, "story_levels");
+  if (v == nullptr) return true;
+  double lo = 0, hi = 0;
+  const auto num = [](const json::Value& x, double& d) {
+    if (x.kind != json::Value::Kind::Number || !std::isfinite(x.number) || x.number != std::floor(x.number)) return false;
+    d = x.number;
+    return d >= -60 && d <= 20;
+  };
+  if (v->kind != json::Value::Kind::Array || v->items.size() != 2 || !num(v->items[0], lo) || !num(v->items[1], hi) || lo > hi)
+    return why = place + ": story_levels is [lowest, highest] next to the story's next boss, each -60 to 20, such as [-10, -6]" + At(*v), false;
+  story = true, low = static_cast<int8_t>(lo), high = static_cast<int8_t>(hi);
+  return true;
+}
+bool ReadField(const json::Value& e, const std::string& place, std::vector<std::string>& out, std::string& why) {
+  const json::Value* v = Field(e, "field");
+  if (v == nullptr) return true;
+  if (v->kind != json::Value::Kind::Array) return why = place + ": field is a list of words, such as [\"Agate\"]" + At(*v), false;
+  for (const json::Value& w : v->items)
+    if (w.kind == json::Value::Kind::String && !w.text.empty()) out.push_back(w.text);
+  return true;
+}
+
 bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& why) {
   if (list.kind != json::Value::Kind::Array || list.items.size() > 16) {
     why = "wild_grass is a list of at most 16 places";
@@ -302,11 +355,7 @@ bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& wh
       if (!Whole(*v, 1, 100, n)) return why = g.place + ": rate is 1 to 100 (percent per step)" + At(*v), false;
       g.rate = static_cast<uint8_t>(n);
     }
-    if (const json::Value* v = Field(e, "field")) {
-      if (v->kind != json::Value::Kind::Array) return why = g.place + ": field is a list of words, such as [\"Agate\"]" + At(*v), false;
-      for (const json::Value& w : v->items)
-        if (w.kind == json::Value::Kind::String && !w.text.empty()) g.field.push_back(w.text);
-    }
+    if (!ReadField(e, g.place, g.field, why)) return false;
     if (const json::Value* v = Field(e, "tint")) {
       uint32_t c[3] = {};
       if (v->kind != json::Value::Kind::Array || v->items.size() != 3 || !Whole(v->items[0], 0, 255, c[0]) || !Whole(v->items[1], 0, 255, c[1]) ||
@@ -315,17 +364,7 @@ bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& wh
       g.hasTint = true;
       for (int i = 0; i < 3; i++) g.tint[i] = static_cast<uint8_t>(c[i]);
     }
-    if (const json::Value* v = Field(e, "story_levels")) {
-      double lo = 0, hi = 0;
-      const auto num = [](const json::Value& x, double& d) {
-        if (x.kind != json::Value::Kind::Number || !std::isfinite(x.number) || x.number != std::floor(x.number)) return false;
-        d = x.number;
-        return d >= -60 && d <= 20;
-      };
-      if (v->kind != json::Value::Kind::Array || v->items.size() != 2 || !num(v->items[0], lo) || !num(v->items[1], hi) || lo > hi)
-        return why = g.place + ": story_levels is [lowest, highest] next to the story's next boss, each -60 to 20, such as [-10, -6]" + At(*v), false;
-      g.story = true, g.storyLow = static_cast<int8_t>(lo), g.storyHigh = static_cast<int8_t>(hi);
-    }
+    if (!ReadStoryLevels(e, g.place, g.story, g.storyLow, g.storyHigh, why)) return false;
     const json::Value* patches = Field(e, "patches");
     if (patches == nullptr || patches->kind != json::Value::Kind::Array || patches->items.empty() || patches->items.size() > 8)
       return why = g.place + ": patches is a list of 1 to 8 patches" + At(e), false;
@@ -340,26 +379,42 @@ bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& wh
       if (gp.r < 4.f || gp.r > 40.f) return why = g.place + ": a patch's r (radius) is 4 to 40" + At(p), false;
       g.patches.push_back(gp);
     }
-    const json::Value* mons = Field(e, "pokemon");
-    if (mons == nullptr || mons->kind != json::Value::Kind::Array || mons->items.empty() || mons->items.size() > 12)
-      return why = g.place + ": pokemon is a list of 1 to 12 Pokemon" + At(e), false;
-    for (const json::Value& m : mons->items) {
-      GrassMon gm;
-      if (m.kind != json::Value::Kind::Object) return why = g.place + ": a Pokemon is a {\"species\", \"levels\", \"weight\"} block" + At(m), false;
-      if (!Species(Field(m, "species"), gm.nat, gm.row, why)) return why = g.place + ": " + why, false;
-      const json::Value* lv = Field(m, "levels");
-      uint32_t lo = 0, hi = 0;
-      if (lv == nullptr || lv->kind != json::Value::Kind::Array || lv->items.size() != 2 || !Whole(lv->items[0], 1, 100, lo) ||
-          !Whole(lv->items[1], 1, 100, hi) || lo > hi)
-        return why = g.place + ": levels is [lowest, highest], 1 to 100" + At(m), false;
-      gm.low = static_cast<uint8_t>(lo), gm.high = static_cast<uint8_t>(hi);
-      if (const json::Value* w = Field(m, "weight")) {
-        if (!Whole(*w, 1, 1000, n)) return why = g.place + ": weight is 1 to 1000" + At(*w), false;
-        gm.weight = static_cast<uint16_t>(n);
-      }
-      g.pokemon.push_back(gm);
-    }
+    if (!ReadWildMons(e, g.place, g.pokemon, why)) return false;
     got.push_back(std::move(g));
+  }
+  out = std::move(got);
+  return true;
+}
+
+bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::string& why) {
+  if (list.kind != json::Value::Kind::Array || list.items.size() > 16) return why = "overworld is a list of at most 16 places", false;
+  std::vector<Overworld> got;
+  for (const json::Value& e : list.items) {
+    if (e.kind != json::Value::Kind::Object) return why = "an overworld place is not a {...} block" + At(e), false;
+    Overworld o;
+    uint32_t n = 0;
+    if (const json::Value* v = Field(e, "place"); v != nullptr && v->kind == json::Value::Kind::String) o.place = v->text;
+    const json::Value* room = Field(e, "room");
+    if (room == nullptr || !Whole(*room, 1, 0xFFFF, n)) return why = (o.place.empty() ? std::string("an overworld place") : o.place) + " needs its room, a number such as \"0x84\"" + At(e), false;
+    o.room = static_cast<uint16_t>(n);
+    if (o.place.empty()) o.place = "room " + std::to_string(n);
+    for (const Overworld& x : got)
+      if (x.room == o.room) return why = o.place + ": its room is already in overworld" + At(e), false;
+    if (!ReadField(e, o.place, o.field, why) || !ReadStoryLevels(e, o.place, o.story, o.storyLow, o.storyHigh, why)) return false;
+    const json::Value* spots = Field(e, "spots");
+    if (spots == nullptr || spots->kind != json::Value::Kind::Array || spots->items.size() < 2 || spots->items.size() > 12)
+      return why = o.place + ": spots is a list of 2 to 12 places, each [x, y, z]" + At(e), false;
+    for (const json::Value& p : spots->items) {
+      OverworldSpot sp;
+      if (p.kind != json::Value::Kind::Array || p.items.size() != 3 || !Decimal(p.items[0], sp.x) || !Decimal(p.items[1], sp.y) || !Decimal(p.items[2], sp.z))
+        return why = o.place + ": a spot is [x, y, z]" + At(p), false;
+      o.spots.push_back(sp);
+    }
+    if (!ReadWildMons(e, o.place, o.pokemon, why)) return false;
+    bool common = false;
+    for (const GrassMon& m : o.pokemon) common = common || (!m.rare && !m.afterStory);
+    if (!common) return why = o.place + ": needs at least one Pokemon that is neither rare nor after_story" + At(e), false;
+    got.push_back(std::move(o));
   }
   out = std::move(got);
   return true;
@@ -486,10 +541,12 @@ bool ApplyChanges(std::string_view text, Data& base, std::string& error) {
   if (const json::Value* v = Field(doc, "day_care")) ReadDayCare(*v, base.dayCare, base.notes);
   if (const json::Value* v = Field(doc, "wild_grass"))
     if (!ReadGrass(*v, base.grass, why)) base.notes.push_back("wild_grass left as it was: " + why), why.clear();
+  if (const json::Value* v = Field(doc, "overworld"))
+    if (!ReadOverworld(*v, base.overworld, why)) base.notes.push_back("overworld left as it was: " + why), why.clear();
   for (const std::string& k : doc.order) {
     if (k.empty() || k[0] == '_') continue;
-    if (k != "new_members" && k != "greevil" && k != "catch_rates" && k != "legendary_homes" && k != "day_care" && k != "wild_grass")
-      base.notes.push_back("\"" + k + "\" is not a part of the file (new_members, greevil, catch_rates, legendary_homes, day_care, wild_grass): not used");
+    if (k != "new_members" && k != "greevil" && k != "catch_rates" && k != "legendary_homes" && k != "day_care" && k != "wild_grass" && k != "overworld")
+      base.notes.push_back("\"" + k + "\" is not a part of the file (new_members, greevil, catch_rates, legendary_homes, day_care, wild_grass, overworld): not used");
   }
   return true;
 }

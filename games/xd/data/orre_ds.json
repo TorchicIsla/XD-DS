@@ -104,7 +104,7 @@
     {"place": "Relic Forest", "room": "0x7D", "archive": "M3_cave_1F_1", "rate": 10, "story_levels": [-10, -6], "field": ["Relic", "Agate"],
      "patches": [{"x": -16, "y": 0, "z": 84, "r": 16}, {"x": 54, "y": 0, "z": -80, "r": 15}, {"x": 60, "y": 0, "z": -156, "r": 10}],
      "pokemon": [{"species": "Volbeat", "levels": [16, 20], "weight": 35}, {"species": "Illumise", "levels": [16, 20], "weight": 35},
-                 {"species": "Yanma", "levels": [16, 20], "weight": 30}]},
+                 {"species": "Yanma", "levels": [16, 20], "weight": 30}, {"species": "Treecko", "levels": [30, 30], "weight": 5, "after_story": true}]},
     {"place": "Relic Stone clearing", "room": "0x7E", "archive": "M3_cave_1F_2", "rate": 10, "story_levels": [-10, -6], "field": ["Relic", "Agate"],
      "patches": [{"x": 38, "y": 0, "z": 29, "r": 16}, {"x": -24, "y": 0, "z": 53, "r": 14}],
      "pokemon": [{"species": "Volbeat", "levels": [16, 20], "weight": 35}, {"species": "Illumise", "levels": [16, 20], "weight": 35},
@@ -112,7 +112,7 @@
     {"place": "Mt. Battle, at its foot", "room": "0x14", "archive": "D2_out", "rate": 10, "story_levels": [-6, -2], "field": ["Mt. Battle"],
      "patches": [{"x": -51, "y": 0, "z": -121, "r": 10}, {"x": 53, "y": 0, "z": -121, "r": 10}, {"x": -83, "y": 0, "z": -55, "r": 10}],
      "pokemon": [{"species": "Graveler", "levels": [40, 50], "weight": 30}, {"species": "Torkoal", "levels": [40, 50], "weight": 25},
-                 {"species": "Medicham", "levels": [40, 50], "weight": 25}, {"species": "Onix", "levels": [40, 50], "weight": 20}]},
+                 {"species": "Medicham", "levels": [40, 50], "weight": 25}, {"species": "Onix", "levels": [40, 50], "weight": 20}, {"species": "Charmander", "levels": [30, 30], "weight": 5, "after_story": true}]},
     {"place": "Kaminko's house, outside", "room": "0xAD", "archive": "S3_out", "rate": 10, "story_levels": [-8, -4], "field": ["Kaminko", "Chobin"],
      "patches": [{"x": 14, "y": -0.2, "z": -41, "r": 16}, {"x": 117, "y": -0.2, "z": -304, "r": 16}, {"x": -134, "y": -0.2, "z": -304, "r": 16}],
      "pokemon": [{"species": "Spoink", "levels": [28, 32], "weight": 45}, {"species": "Ditto", "levels": [28, 32], "weight": 45},
@@ -120,6 +120,34 @@
     {"place": "Outskirt Stand", "room": "0xA3", "archive": "S1_out", "rate": 10, "story_levels": [-12, -8], "field": ["Outskirt", "Zigzagoon"], "tint": [200, 148, 66],
      "patches": [{"x": -124, "y": 0, "z": 16, "r": 12}, {"x": -92, "y": 0, "z": 16, "r": 14}, {"x": -58, "y": 0, "z": 30, "r": 14}],
      "pokemon": [{"species": "Zigzagoon", "levels": [5, 9], "weight": 40}, {"species": "Spinda", "levels": [5, 9], "weight": 35},
-                 {"species": "Cacnea", "levels": [5, 9], "weight": 25}]}
+                 {"species": "Cacnea", "levels": [5, 9], "weight": 25}, {"species": "Torchic", "levels": [30, 30], "weight": 5, "after_story": true}]}
+  ],
+
+  "_overworld": [
+    "Pokemon standing in a town's main room (Settings > Enhanced > Pokemon around Orre): 2 or 3 each visit, each at one of",
+    "the room's spots ([x, y, z]; found from the room maps, away from walls, doors, people, the legendary homes and the Unown).",
+    "Walk up and press A for a battle. Caught: gone for the day; beaten or ran from: back the next time you come in. room, field,",
+    "story_levels and pokemon as wild_grass; a Pokemon with \"rare\": true only comes in the room's rare slot (about 1 visit in",
+    "10), one with \"after_story\": true only after the story (the starters). A file's overworld replaces this whole list."
+  ],
+  "overworld": [
+    {"place": "Pokemon HQ Lab, outside", "room": "0x8F", "story_levels": [-12, -8], "field": ["HQ Lab"],
+     "spots": [[58, 0, -58], [40, 0, -100], [-52, 0, 52], [102, 0, -40], [-8, 0, 10]],
+     "pokemon": [{"species": "Pichu", "levels": [8, 12], "weight": 40}, {"species": "Minun", "levels": [8, 12], "weight": 30}, {"species": "Abra", "levels": [8, 12], "weight": 30}]},
+    {"place": "Gateon Port", "room": "0x99", "story_levels": [-12, -8], "field": ["Gateon"],
+     "spots": [[154.5, 1, -240.5], [40.5, 1, -261.5], [97.5, 1, 176.5], [193.5, -1, 29.5], [187.5, 1, 179.5], [1.5, -1, 5.5]],
+     "pokemon": [{"species": "Wingull", "levels": [10, 14], "weight": 55}, {"species": "Tentacool", "levels": [10, 14], "weight": 45}, {"species": "Squirtle", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}]},
+    {"place": "Agate Village", "room": "0x84", "story_levels": [-10, -6], "field": ["Agate", "Eagun"],
+     "spots": [[-172.5, 80, -108.4], [-126.5, 40, 67.6], [213.5, 160, -74.4], [-4.5, 120, -144.4], [243.5, 160, -108.4], [161.5, 80, 31.6]],
+     "pokemon": [{"species": "Pikachu", "levels": [14, 18], "weight": 50}, {"species": "Lotad", "levels": [14, 18], "weight": 50}, {"species": "Bulbasaur", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}]},
+    {"place": "Pyrite Town", "room": "0x77", "story_levels": [-10, -6], "field": ["Pyrite"],
+     "spots": [[46.8, 0, 104.8], [112.8, 0, -276.2], [-52.2, 0, -246.2], [52.8, 0, 230.8], [85.8, 0, -612.2], [19.8, 0, 170.8]],
+     "pokemon": [{"species": "Murkrow", "levels": [20, 26], "weight": 40}, {"species": "Kecleon", "levels": [20, 26], "weight": 30}, {"species": "Sneasel", "levels": [20, 26], "weight": 30}]},
+    {"place": "Phenac City", "room": "0x64", "story_levels": [-8, -4], "field": ["Phenac"],
+     "spots": [[-30.2, 0, -1.2], [139.8, 0, -11.2], [152.2, 32, -76.2], [157.2, 0, 183.8], [-157.8, 0, -3.8], [-42.8, 32, -241.2]],
+     "pokemon": [{"species": "Corsola", "levels": [26, 32], "weight": 50}, {"species": "Barboach", "levels": [26, 32], "weight": 50}, {"species": "Mudkip", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}]},
+    {"place": "Realgam Tower, outside", "room": "0x3A", "story_levels": [-6, -2], "field": ["Realgam"],
+     "spots": [[-29.1, -14.5, 44.6], [28.9, -14.5, 46.6], [-7.1, -14.5, 194.6], [42.9, -14.5, 196.6], [-53.1, -14.5, 196.6]],
+     "pokemon": [{"species": "Girafarig", "levels": [44, 50], "weight": 35}, {"species": "Stantler", "levels": [44, 50], "weight": 35}, {"species": "Smeargle", "levels": [44, 50], "weight": 30}, {"species": "Tropius", "levels": [44, 50], "weight": 1, "rare": true}]}
   ]
 }

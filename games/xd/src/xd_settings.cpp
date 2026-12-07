@@ -87,6 +87,13 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.overworld_pokemon", C::Gameplay, "Pokemon around Orre",
+                       "Wild Pokemon stand in the towns: the HQ Lab, Gateon Port, Agate Village, Pyrite Town, Phenac City and outside Realgam "
+                       "Tower, 2 or 3 each visit. Walk up and press A for a battle. A caught one is gone for the day; one beaten or run from "
+                       "is back the next time you come in. Not on Pokemon XG. Takes effect the next time the game starts.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("gameplay.wild_grass", C::Gameplay, "Wild Pokemon in grass",
                        "Patches of tall grass in Relic Forest, at the foot of Mt. Battle, by Kaminko's house and dry grass at the Outskirt Stand. Walking in them can start "
                        "a battle with a wild Pokemon of that place. The grass is made from your own disc. Not on Pokemon XG. Takes effect "

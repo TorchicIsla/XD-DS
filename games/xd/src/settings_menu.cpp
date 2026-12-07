@@ -1029,6 +1029,7 @@ const Row kRows[] = {
     {"video.icon_bounce", [] { return Tr("Smooth box icons"); }, 0, false, ""},
     {"gameplay.overworld_unown", [] { return Tr("Unown around Orre"); }, 0, false, ""},
     {"gameplay.wild_grass", [] { return Tr("Wild Pokemon in grass"); }, 0, false, ""},
+    {"gameplay.overworld_pokemon", [] { return Tr("Pokemon around Orre"); }, 0, false, ""},
     {"audio.menu_music", [] { return Tr("Music in menus"); }, 0, false, ""},
     {"controls.button_icons", [] { return Tr("Button pictures"); }, 0, false, ""},
     {"touch.layout", [] { return Tr("Touch layout"); }, 0, false, ""},

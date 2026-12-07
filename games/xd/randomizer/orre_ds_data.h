@@ -61,6 +61,8 @@ struct GrassMon {
   uint32_t row = 0;  // the game's row
   uint8_t low = 1, high = 1;
   uint16_t weight = 1;
+  bool afterStory = false;  // after_story: met only once the story is over (the post-game starters)
+  bool rare = false;        // rare (overworld): only in a room's rare slot, about 1 visit in 10
 };
 struct Grass {
   std::string place;    // for the log and the companion
@@ -79,6 +81,22 @@ struct Grass {
   std::vector<GrassMon> pokemon;
 };
 
+/* overworld Pokemon (0.5.9): Pokemon standing in a town's main room, 2 or 3 a visit, each at one of the room's spots (found
+   from the room maps, away from walls, doors, people, the legendary homes and the Unown). Walk up and press A for a battle
+   (unown_field.cpp). Caught: gone for the day; beaten or fled: back the next time you come in. */
+struct OverworldSpot {
+  float x = 0, y = 0, z = 0;
+};
+struct Overworld {
+  std::string place;
+  uint16_t room = 0;
+  std::vector<std::string> field;  // as wild_grass
+  bool story = false;              // story_levels, as wild_grass
+  int8_t storyLow = 0, storyHigh = 0;
+  std::vector<OverworldSpot> spots;
+  std::vector<GrassMon> pokemon;   // the rare ones (rare: true) only in the rare slot
+};
+
 struct Data {
   std::vector<Member> members;
   Greevil greevil;
@@ -86,6 +104,7 @@ struct Data {
   std::vector<Home> homes;
   std::map<int, BreedChange> dayCare;      // national number -> change
   std::vector<Grass> grass;                // wild grass, by room
+  std::vector<Overworld> overworld;        // overworld Pokemon, by room
   std::vector<std::string> notes;          // what was refused or left out, for the log
 };
 
@@ -101,7 +120,7 @@ std::string_view BuiltInText();
 /* Reads a whole file into out (the built-in one). False with error when the file cannot be used at all. */
 bool Parse(std::string_view text, Data& out, std::string& error);
 
-/* Changes base with a file of changes: each part the file has replaces (new_members, greevil, wild_grass) or changes
+/* Changes base with a file of changes: each part the file has replaces (new_members, greevil, wild_grass, overworld) or changes
    (catch_rates, legendary_homes by species, day_care) that part of base. A part with a mistake is left as it was, with a note in
    base.notes. False with error only when the text is not JSON at all. */
 bool ApplyChanges(std::string_view text, Data& base, std::string& error);

@@ -75,6 +75,7 @@ uint16_t fightEncountDataBiosGetFightFloorDataId(void* data);
 int PortXD_IsXG(void);
 uint8_t GSsndPlayNow(uint32_t id);
 uint32_t PortXD_CrySoundOf(uint32_t row);
+int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 }
 
 namespace {
@@ -90,7 +91,9 @@ float sScale = 1.5f;
 constexpr int kLegend = 100;
 /* a wild grass battle (0.5.9): not a spot that stands anywhere, only a battle; what it is lives in G below */
 constexpr int kGrass = 101;
-const char* Tag(int spot) { return spot == kLegend ? "legend" : spot == kGrass ? "grass" : "unown"; }
+/* an overworld Pokemon (0.5.9): one of the 2 or 3 standing in a town's room this visit; which one lives in O below */
+constexpr int kOver = 102;
+const char* Tag(int spot) { return spot == kLegend ? "legend" : spot == kGrass ? "grass" : spot == kOver ? "overworld" : "unown"; }
 /* the homes are ORRE DS's data file's (legendary_homes; the built-in copy holds the places picked on the test kit; Regirock,
    Groudon and Kyogre (x3, in the water) moved on Dec 3). The list and its order are fixed: the chains (stream_overlay.cpp)
    and the saved "caught" marks count on it. */
@@ -232,6 +235,42 @@ struct GrassWalk {
   uint32_t seed = 0;
 } G;
 constexpr int kGrassCalmSteps = 4;
+
+/* overworld Pokemon (0.5.9): the rooms in orre_ds.json's overworld; each visit 2 or 3 of the room's spots get a Pokemon of
+   the place (a rare one about 1 visit in 10). Models load one at a time, in a thread of the room, like the Unown's. */
+using Over = xd::orreds::Overworld;
+struct OverSlot {
+  int spot = -1;  // index in the place's spots
+  uint32_t row = 0;
+  uint8_t level = 0;
+  void* seq = nullptr;
+  UfVec at{}, face{};
+  bool loaded = false, gone = false;  // gone: caught or beaten this visit
+};
+struct OverState {
+  int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
+  bool planned = false, loading = false;
+  int loadingSlot = -1, want = -1, crySlot = -1, battleSlot = -1;
+  bool caught = false;  // the battle's Pokemon was caught (the catch hook)
+  int field = -1;       // the place's battle field (looked up on the game's thread)
+  std::vector<OverSlot> slots;
+  std::chrono::steady_clock::time_point cryAt{};
+  UfVec cryHero{};
+} O;
+/* caught today (gone for the day): room << 8 | spot; cleared when the local day changes */
+std::vector<uint32_t> sOverCaughtToday;
+int sOverDay = -1;
+int LocalDayNow() {
+  const std::time_t t = std::time(nullptr);
+  std::tm lt{};
+#if defined(_WIN32)
+  localtime_s(&lt, &t);
+#else
+  localtime_r(&t, &lt);
+#endif
+  return (lt.tm_year + 1900) * 400 + lt.tm_yday;
+}
+bool OverCrying() { return O.crySlot >= 0 && std::chrono::steady_clock::now() - O.cryAt < std::chrono::milliseconds(2000); }
 constexpr uint32_t kStoryFlag = 0x3C4;  // the story's progress (challenges.cpp, speedrun.cpp)
 uint32_t GrassRandom() {
   if (G.seed == 0) G.seed = 0x6C8E9CF5u ^ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -381,15 +420,23 @@ void SetRowField(uint32_t row, uint16_t field) {
 
 int32_t BattleThread() {
   if (S.startGen != S.gen || S.battleSpot < 0) return 1;
-  const bool legend = S.battleSpot == kLegend, grass = S.battleSpot == kGrass;
-  const Spot sp = grass ? Spot{'*', static_cast<uint16_t>(S.room), 0, 0.f, 0.f, G.level} : SpotAt(S.battleSpot);
+  const bool legend = S.battleSpot == kLegend, over = S.battleSpot == kOver && O.battleSlot >= 0 && O.battleSlot < static_cast<int>(O.slots.size());
+  const bool grass = S.battleSpot == kGrass || over;  // an overworld Pokemon battles as a grass one, with its own species and level
+  if (S.battleSpot == kOver && !over) {
+    S.loading = false;
+    return 1;
+  }
+  const OverSlot* os = over ? &O.slots[static_cast<size_t>(O.battleSlot)] : nullptr;
+  const uint8_t wildLevel = over ? os->level : G.level;
+  const uint32_t wildRow = over ? os->row : G.row;
+  const Spot sp = grass ? Spot{'*', static_cast<uint16_t>(S.room), 0, 0.f, 0.f, wildLevel} : SpotAt(S.battleSpot);
   /* an Unown battles with the Cave Poké Spot's setup; a legendary and a wild grass Pokemon with the Rock Poké Spot's (the
      setup only: species, level and the room's own look come from us and the field) */
   const uint32_t row = PortXD_WildRowOfSpot(legend || grass ? 1 : 3);
-  const bool armed = row != 0 && (grass    ? PortXD_WildArm(static_cast<int32_t>(G.row), sp.level)
+  const bool armed = row != 0 && (grass    ? PortXD_WildArm(static_cast<int32_t>(wildRow), sp.level)
                                   : legend ? PortXD_WildArm(sLegend.row, sp.level)
                                            : PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A'))) != 0;
-  if (grass) std::fprintf(stderr, "[grass] %s: battle with row %u (Lv %u): %s\n", G.place.c_str(), static_cast<unsigned>(G.row), sp.level, armed ? "started" : "no battle row");
+  if (grass) std::fprintf(stderr, "[%s] %s: battle with row %u (Lv %u): %s\n", Tag(S.battleSpot), over ? "here" : G.place.c_str(), static_cast<unsigned>(wildRow), sp.level, armed ? "started" : "no battle row");
   else if (legend) std::fprintf(stderr, "[legend] battle with row %u (Lv %u): %s\n", static_cast<unsigned>(sLegend.row), sp.level, armed ? "started" : "no battle row");
   else std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
   uint16_t ownField = 0;
@@ -397,7 +444,7 @@ int32_t BattleThread() {
   if (armed && ((legend && sLegend.home >= 0) || grass)) {
     void* e = fightEncountDataBiosGetPtr(static_cast<uint16_t>(row));
     ownField = e != nullptr ? fightEncountDataBiosGetFightFloorDataId(e) : 0;
-    field = grass ? G.field : sLegendField;  // found on the main thread: the battle thread's stack is small
+    field = over ? O.field : grass ? G.field : sLegendField;  // found on the main thread: the battle thread's stack is small
     if (field > 0 && ownField != 0 && field != ownField) {
       SetRowField(row, static_cast<uint16_t>(field));
       sFieldSwapped = e != nullptr && fightEncountDataBiosGetFightFloorDataId(e) == field;
@@ -456,6 +503,7 @@ bool PlaceFor(int i) {
   return true;
 }
 
+bool StoryOver();
 /* wild grass: the hero's walk in this room's patches, each frame. True when a battle was started (the frame stops there). */
 bool GrassStep(int32_t room) {
   const int place = GrassPlaceOf(room);
@@ -491,10 +539,13 @@ bool GrassStep(int32_t room) {
   }
   if (GrassRandom() % 100 >= g.rate || g.pokemon.empty()) return false;
   uint32_t total = 0;
-  for (const xd::orreds::GrassMon& m : g.pokemon) total += m.weight;
-  uint32_t pick = total != 0 ? GrassRandom() % total : 0;
+  const bool over = StoryOver();  // after_story ones (the post-game starters) only once the story is over
+  for (const xd::orreds::GrassMon& m : g.pokemon) total += m.afterStory && !over ? 0 : m.weight;
+  if (total == 0) return false;
+  uint32_t pick = GrassRandom() % total;
   const xd::orreds::GrassMon* mon = &g.pokemon.front();
   for (const xd::orreds::GrassMon& m : g.pokemon) {
+    if (m.afterStory && !over) continue;
     if (pick < m.weight) {
       mon = &m;
       break;
@@ -525,11 +576,206 @@ bool GrassStep(int32_t room) {
   return true;
 }
 
+/* ---- overworld Pokemon (0.5.9) ---- */
+bool OverOn() {
+  static bool checked = false, on = false;
+  if (!checked) {
+    const auto& reg = engine::settings::Global();
+    on = reg.Find("gameplay.overworld_pokemon") != engine::settings::kNoSetting && reg.Bool("gameplay.overworld_pokemon").Get();
+    checked = floordata != nullptr;
+  }
+  return on && !PortXD_IsXG();
+}
+int OverPlaceOf(int32_t room) {
+  const std::vector<Over>& all = xd::orreds::Current().overworld;
+  for (size_t i = 0; i < all.size(); i++)
+    if (all[i].room == static_cast<uint16_t>(room)) return static_cast<int>(i);
+  return -1;
+}
+constexpr float kOverSolid = 6.f, kOverTalk = 12.f;
+constexpr uint32_t kOverRareIn = 10;  // a rare slot about 1 visit in 10
+
+/* the level of a place's Pokemon now: the story's (next to the next boss), or its own */
+uint8_t WildLevel(bool story, int8_t lo, int8_t hi, const xd::orreds::GrassMon& m) {
+  const int boss = story ? xd::challenges::StoryBossLevel(GSflagGet(kStoryFlag)) : 0;
+  if (boss <= 0) return static_cast<uint8_t>(m.low + GrassRandom() % (static_cast<uint32_t>(m.high - m.low) + 1));
+  const int a = std::clamp(boss + lo, 2, 100), b = std::clamp(boss + hi, a, 100);
+  return static_cast<uint8_t>(a + static_cast<int>(GrassRandom() % static_cast<uint32_t>(b - a + 1)));
+}
+bool StoryOver() { return PortXD_StoryStep(13, nullptr, nullptr) == 1; }
+/* one Pokemon of the list by weight, among those that may come now (rare: only the rare ones; else only the common ones) */
+const xd::orreds::GrassMon* PickWild(const std::vector<xd::orreds::GrassMon>& list, bool rare, bool over) {
+  uint32_t total = 0;
+  for (const auto& m : list)
+    if (m.rare == rare && (!m.afterStory || over)) total += m.weight;
+  if (total == 0) return nullptr;
+  uint32_t pick = GrassRandom() % total;
+  for (const auto& m : list) {
+    if (m.rare != rare || (m.afterStory && !over)) continue;
+    if (pick < m.weight) return &m;
+    pick -= m.weight;
+  }
+  return nullptr;
+}
+
+/* this visit's Pokemon: 2 or 3 of the room's spots not caught from today, one of them perhaps rare */
+void OverPlan(int32_t room) {
+  O.planned = true;
+  const Over& o = xd::orreds::Current().overworld[static_cast<size_t>(O.place)];
+  const int today = LocalDayNow();
+  if (today != sOverDay) sOverDay = today, sOverCaughtToday.clear();
+  std::vector<int> free;
+  for (int i = 0; i < static_cast<int>(o.spots.size()); i++)
+    if (std::find(sOverCaughtToday.begin(), sOverCaughtToday.end(), static_cast<uint32_t>(room) << 8 | static_cast<uint32_t>(i)) == sOverCaughtToday.end())
+      free.push_back(i);
+  const int want = std::min(static_cast<int>(free.size()), GrassRandom() % 100 < 40 ? 3 : 2);
+  const bool over = StoryOver();
+  bool rareDone = GrassRandom() % kOverRareIn != 0;
+  for (int k = 0; k < want; k++) {
+    const int at = static_cast<int>(GrassRandom() % free.size());
+    const int spot = free[static_cast<size_t>(at)];
+    free.erase(free.begin() + at);
+    const xd::orreds::GrassMon* m = rareDone ? nullptr : PickWild(o.pokemon, true, over);
+    rareDone = true;
+    if (m == nullptr) m = PickWild(o.pokemon, false, over);
+    if (m == nullptr) continue;
+    OverSlot s;
+    s.spot = spot;
+    s.row = m->row;
+    s.level = WildLevel(o.story, o.storyLow, o.storyHigh, *m);
+    const xd::orreds::OverworldSpot& p = o.spots[static_cast<size_t>(spot)];
+    s.at = UfVec{p.x, p.y, p.z};
+    s.face = UfVec{0.f, static_cast<float>(GrassRandom() % 628) / 100.f, 0.f};  // each one looks its own way
+    O.slots.push_back(s);
+    std::fprintf(stderr, "[overworld] %s: row %u (Lv %u%s) at spot %d (%.1f %.1f %.1f)\n", o.place.c_str(), static_cast<unsigned>(s.row), s.level,
+                 m->rare ? ", rare" : "", spot, p.x, p.y, p.z);
+  }
+  /* the place's own battle field, looked up here on the game's thread (as the grass and the legendaries) */
+  O.field = o.field.empty() ? -1 : xd::challenges::FieldFor(o.field);
+}
+
+uint32_t sOverGen = 0;
+int32_t OverSpawnThread() {
+  const uint32_t mine = sOverGen;
+  const int i = O.loadingSlot;
+  if (mine != S.gen || i < 0 || i >= static_cast<int>(O.slots.size())) {
+    if (mine == S.gen) O.loading = false;
+    return 1;
+  }
+  const uint32_t row = O.slots[static_cast<size_t>(i)].row;
+  const uint16_t model = static_cast<uint16_t>(static_cast<uint32_t>(pokemonGetStatus(nullptr, static_cast<uint16_t>(row), 0x66, 0)));
+  void* seq = model != 0 ? Sequence_LoadPokemon(model, 0, false) : nullptr;
+  if (mine != S.gen || i >= static_cast<int>(O.slots.size())) return 1;  // left the room while it loaded (the room change dropped the slots)
+  OverSlot& s = O.slots[static_cast<size_t>(i)];
+  void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
+  if (m != nullptr) {
+    UfVec scale{1.f, 1.f, 1.f};
+    GSmodelSetRenderCamera(m, nullptr);
+    GSmodelSetBoundCheck(m, 0);
+    GSmodelSetPosition(m, &s.at);
+    GSmodelSetRotation(m, &s.face);
+    GSmodelSetScale(m, &scale);
+    Sequence_SetVisibility(seq, true);
+    Sequence_DoAnimation(seq, 0);
+    s.seq = seq;
+  }
+  s.loaded = true;
+  if (m == nullptr) s.gone = true;  // nothing stands there: no battle with nothing
+  std::fprintf(stderr, "[overworld] row %u at %.1f %.1f %.1f: %s\n", static_cast<unsigned>(s.row), s.at.x, s.at.y, s.at.z, m != nullptr ? "shown" : "the model did not load");
+  O.loading = false;
+  return 1;
+}
+int32_t OverHideThread() {
+  const int i = O.loadingSlot;
+  if (sOverGen != S.gen) return 1;
+  if (i >= 0 && i < static_cast<int>(O.slots.size()) && O.slots[static_cast<size_t>(i)].seq != nullptr) {
+    Sequence_SetVisibility(O.slots[static_cast<size_t>(i)].seq, false);
+    O.slots[static_cast<size_t>(i)].seq = nullptr;
+  }
+  O.loading = false;
+  return 1;
+}
+bool OverStart(int32_t (*fn)(), int slot) {
+  O.loading = true, O.loadingSlot = slot, sOverGen = S.gen;
+  if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(fn)) != nullptr) return true;
+  O.loading = false;
+  return false;
+}
+
+/* each frame in an overworld room. True when its battle was started (the frame stops there). */
+bool OverFrame(int32_t room) {
+  if (O.place < 0 || !OverOn()) return false;
+  if (!O.planned) {
+    if (S.settled < 60 || GSfloorIsFloorPushed() || windowGetActiveID() != 0) return false;
+    OverPlan(room);
+  }
+  /* models one at a time, never while one of the Unown's or the legendary's threads runs */
+  if (!O.loading && !S.loading && !GSfloorIsFloorPushed())
+    for (int i = 0; i < static_cast<int>(O.slots.size()); i++) {
+      const OverSlot& s = O.slots[static_cast<size_t>(i)];
+      if (s.gone && s.seq != nullptr) {  // caught or beaten: it goes
+        OverStart(&OverHideThread, i);
+        break;
+      }
+      if (!s.loaded) {
+        OverStart(&OverSpawnThread, i);
+        break;
+      }
+    }
+  UfVec hero{};
+  peopleGetPos(0, 0x64, &hero);
+  /* its cry, the player standing still, then the battle (as the legendaries) */
+  if (O.crySlot >= 0) {
+    peopleSetPos(0, 0x64, &O.cryHero);
+    if (std::chrono::steady_clock::now() - O.cryAt < kCryWait || O.loading) return false;
+    O.battleSlot = O.crySlot, O.crySlot = -1, O.caught = false;
+    S.battleSpot = kOver;
+    if (!Start(&BattleThread)) S.battleSpot = -1, O.battleSlot = -1;
+    return true;
+  }
+  for (const OverSlot& s : O.slots) {
+    if (s.seq == nullptr || s.gone) continue;
+    const float dx = hero.x - s.at.x, dz = hero.z - s.at.z, d = std::sqrt(dx * dx + dz * dz);
+    if (d < kOverSolid && d > 0.01f && std::fabs(hero.y - s.at.y) < 15.f) {  // solid: back to the edge of its circle
+      hero.x = s.at.x + dx / d * kOverSolid;
+      hero.z = s.at.z + dz / d * kOverSolid;
+      peopleSetPos(0, 0x64, &hero);
+    }
+  }
+  if (O.want >= 0) {
+    const int i = O.want;
+    O.want = -1;
+    if (i < static_cast<int>(O.slots.size()) && !O.slots[static_cast<size_t>(i)].gone) {
+      const uint32_t snd = PortXD_CrySoundOf(O.slots[static_cast<size_t>(i)].row);
+      if (snd != 0) GSsndPlayNow(snd);
+      O.crySlot = i, O.cryAt = std::chrono::steady_clock::now(), O.cryHero = hero;
+    }
+  }
+  return false;
+}
+/* A next to one of them (the pad filter): the nearest within reach */
+bool OverPadA() {
+  if (O.place < 0 || O.crySlot >= 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active()) return false;
+  UfVec hero{};
+  peopleGetPos(0, 0x64, &hero);
+  int best = -1;
+  float bestD = kOverTalk * kOverTalk;
+  for (int i = 0; i < static_cast<int>(O.slots.size()); i++) {
+    const OverSlot& s = O.slots[static_cast<size_t>(i)];
+    if (s.seq == nullptr || s.gone || std::fabs(hero.y - s.at.y) > 15.f) continue;
+    const float dx = hero.x - s.at.x, dz = hero.z - s.at.z, d = dx * dx + dz * dz;
+    if (d <= bestD) best = i, bestD = d;
+  }
+  if (best < 0) return false;
+  O.want = best;
+  return true;
+}
+
 }  // namespace
 
 /* each frame (boot.c, through the developer menu's frame): show this room's Unown, keep it solid, start its battle */
 extern "C" void PortXD_UnownFieldFrame(void) {
-  if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr && sGrassRooms.empty()) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
+  if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr && sGrassRooms.empty() && !OverOn()) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
   if (fight) return;
@@ -538,6 +784,19 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   /* back from its battle (the battle thread has finished, so the field is back): caught, or beaten, it goes. A beaten one
      comes back the next time you enter the room; a caught one never does. Ran away: it stays. (Before, this ran while the
      battle thread was still finishing, so the hide never started and the Unown stayed, fightable again.) */
+  if (S.afterBattle && !S.loading && S.battleSpot == kOver) {  // an overworld Pokemon: caught (gone for the day) or beaten (gone this visit) goes
+    S.afterBattle = false;
+    const int i = O.battleSlot;
+    if (i >= 0 && i < static_cast<int>(O.slots.size())) {
+      OverSlot& s = O.slots[static_cast<size_t>(i)];
+      if (O.caught) sOverCaughtToday.push_back(static_cast<uint32_t>(S.room) << 8 | static_cast<uint32_t>(s.spot));
+      if (O.caught || S.won) s.gone = true;
+      std::fprintf(stderr, "[overworld] after the battle: %s\n", O.caught ? "caught (gone for today)" : S.won ? "beaten (back next visit)" : "still here");
+    }
+    O.battleSlot = -1, O.caught = false;
+    S.battleSpot = -1;
+    S.won = false;
+  }
   if (S.afterBattle && !S.loading && S.battleSpot == kGrass) {  // a wild grass battle: nothing stands there to hide
     S.afterBattle = false;
     std::fprintf(stderr, "[grass] after the battle: %s\n", S.won ? "won" : "caught, ran or lost");
@@ -564,6 +823,8 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     if (sPreview.row != 0 && static_cast<uint16_t>(room) != sPreview.room && room != 0) sPreview = Preview{};
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false, S.cryAt = {};
     G.have = false, G.walked = 0, G.calm = 0;
+    O = OverState{};  // its models went with the old room
+    O.place = OverOn() ? OverPlaceOf(room) : -1;
     S.gen++, S.loading = false;  // a load still running for the old room is dropped (it would otherwise block this room)
     return;
   }
@@ -584,6 +845,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   }
   if (S.loading || room == 0) return;
   if (GrassStep(room)) return;
+  if (OverFrame(room)) return;
   LegendForRoom(room);
   /* the rumor became live after this room's Unown appeared (the rewards are read every few seconds, the room's Pokémon
      after 0.75 s): the Unown makes way for the legendary (0.5.7.3 showed Unown X and Q at the Rock and Oasis instead) */
@@ -671,10 +933,23 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
                                                (buttons & (PAD_BUTTON_LEFT | PAD_BUTTON_RIGHT | PAD_BUTTON_UP | PAD_BUTTON_DOWN)) != 0);
   const uint16_t pressed = buttons & ~S.prevButtons;
   S.prevButtons = buttons;
-  if (Crying()) {  // the cry is playing and the battle is coming: no menu, no talking, no walking off
+  if (Crying() || OverCrying()) {  // the cry is playing and the battle is coming: no menu, no talking, no walking off
     status[0].button = 0;
     status[0].stickX = status[0].stickY = 0;
     return;
+  }
+  /* an overworld Pokemon in reach, unless the Unown or the legendary of this room is (they answer first) */
+  if ((pressed & PAD_BUTTON_A) && floordata != nullptr) {
+    bool theirs = false;
+    if (S.seq != nullptr && S.spot >= 0) {
+      UfVec h{};
+      peopleGetPos(0, 0x64, &h);
+      theirs = (h.x - S.at.x) * (h.x - S.at.x) + (h.z - S.at.z) * (h.z - S.at.z) <= Talk() * Talk();
+    }
+    if (!theirs && OverPadA()) {
+      status[0].button &= static_cast<uint16_t>(~PAD_BUTTON_A);
+      return;
+    }
   }
   if (!(pressed & PAD_BUTTON_A) || floordata == nullptr || S.seq == nullptr || S.spot < 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active())
     return;
@@ -690,6 +965,10 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
 /* the catch hook: an Unown caught in our battle takes its letter off this save's list */
 extern "C" void PortXD_UnownOnCaught(void* pokemon) {
   if (S.battleSpot == kGrass) return;  // a wild grass Pokemon: nothing of ours to mark
+  if (S.battleSpot == kOver) {
+    O.caught = true;
+    return;
+  }
   if (S.battleSpot == kLegend && pokemon != nullptr && pokemonBiosGetPokemonDataId(pokemon) == sLegend.row) {
     sLegend.caught = true;
     if (sLegend.home >= 0) sHomeCaught |= 1u << sLegend.home;

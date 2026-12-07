@@ -153,7 +153,7 @@ int main() {
       int complete = 0, night = 0;
       for (const auto& g : d.grass) for (const auto& m : g.pokemon) complete += m.complete;
       for (const auto& o : d.overworld) for (const auto& m : o.pokemon) complete += m.complete, night += m.night && m.nat == 92;
-      check(complete == 23 && night == 1 && d.grass[4].pokemon[4].nat == 29, "Complete Pokedex: 23 more wild Pokemon (Nidoran F at the Outskirt Stand), Gastly at night in Pyrite");
+      check(complete == 21 && night == 1 && d.grass[4].pokemon[4].nat == 29, "Complete Pokedex: 21 more wild Pokemon (Nidoran F at the Outskirt Stand), Gastly at night in Pyrite");
     }
     check(d.grass[4].pokemon[3].nat == 255 && d.grass[4].pokemon[3].afterStory && !d.grass[4].pokemon[0].afterStory,
           "wild_grass: Torchic comes to the Outskirt Stand after the story");

@@ -89,7 +89,7 @@ void Register(es::Registry& registry) {
                    .Implemented());
   registry.Add(D::Bool("gameplay.complete_dex", C::Gameplay, "Complete Pokedex",
                        "Every Pokemon of the GBA games can be found in Orre with one GBA game in the slot (any of the five): more wild Pokemon "
-                       "in the grass, the towns and the water, among them the fossils, Azurill and Wynaut. Needs Wild Pokemon in grass and "
+                       "in the grass, the towns and the water, among them Azurill and Wynaut. Needs Wild Pokemon in grass and "
                        "Pokemon around Orre for theirs. Not on Pokemon XG. Takes effect the next time the game starts.",
                        false, true)
                    .ForGames({kGameId})

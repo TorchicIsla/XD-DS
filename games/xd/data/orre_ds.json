@@ -112,7 +112,7 @@
     {"place": "Mt. Battle, at its foot", "room": "0x14", "archive": "D2_out", "rate": 10, "story_levels": [-6, -2], "field": ["Mt. Battle"],
      "patches": [{"x": -51, "y": 0, "z": -121, "r": 10}, {"x": 53, "y": 0, "z": -121, "r": 10}, {"x": -83, "y": 0, "z": -55, "r": 10}],
      "pokemon": [{"species": "Graveler", "levels": [40, 50], "weight": 30}, {"species": "Torkoal", "levels": [40, 50], "weight": 25},
-                 {"species": "Medicham", "levels": [40, 50], "weight": 25}, {"species": "Onix", "levels": [40, 50], "weight": 20}, {"species": "Charmander", "levels": [30, 30], "weight": 5, "after_story": true}, {"species": "Machop", "levels": [30, 36], "weight": 20, "complete": true}, {"species": "Koffing", "levels": [30, 36], "weight": 15, "complete": true}, {"species": "Kabuto", "levels": [30, 36], "weight": 3, "complete": true}, {"species": "Omanyte", "levels": [30, 36], "weight": 3, "complete": true}]},
+                 {"species": "Medicham", "levels": [40, 50], "weight": 25}, {"species": "Onix", "levels": [40, 50], "weight": 20}, {"species": "Charmander", "levels": [30, 30], "weight": 5, "after_story": true}, {"species": "Machop", "levels": [30, 36], "weight": 20, "complete": true}, {"species": "Koffing", "levels": [30, 36], "weight": 15, "complete": true}]},
     {"place": "Kaminko's house, outside", "room": "0xAD", "archive": "S3_out", "rate": 10, "story_levels": [-8, -4], "field": ["Kaminko", "Chobin"],
      "patches": [{"x": 14, "y": -0.2, "z": -41, "r": 16}, {"x": 117, "y": -0.2, "z": -304, "r": 16}, {"x": -134, "y": -0.2, "z": -304, "r": 16}],
      "pokemon": [{"species": "Spoink", "levels": [28, 32], "weight": 45}, {"species": "Ditto", "levels": [28, 32], "weight": 45},

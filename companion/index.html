@@ -1415,6 +1415,8 @@ window.XDContest=o=>{if(!o)return;const was=JSON.stringify(CONG);CONG=o;
    round still on its way can't put the TV back on the top screen after the game has gone on */
 function conLater(f,ms){const run=CON.run;setTimeout(()=>{if(CON.run===run&&CON.phase==='live')f()},ms)}
 function conAsk(cmd){CON.n=Date.now();try{window.XDNative&&XDNative.contest&&XDNative.contest(cmd+','+CON.n)}catch(_){}}
+/* 0.5.9: an appeal's cry, played by the game (its own cries; the game's music waits while a contest is on) */
+function conCry(row){try{row&&window.XDNative&&XDNative.cry&&XDNative.cry(String(row|0))}catch(_){}}
 function tv(s){CON.tvOn=!!s;try{window.XDNative&&XDNative.tv&&XDNative.tv(s?JSON.stringify(s):'off')}catch(_){}}
 const cmv=id=>CD&&CD.moves[id]||null,cef=e=>CD&&CD.eff[e]||[0,1,0,''];
 const RIVALS=[['LASS','EMMA'],['SCHOOL KID','TED'],['POKéFAN','MARIA'],['BEAUTY','ALEXA'],['COOLTRAINER','JUAN'],['BUG MANIAC','DEV'],['GENTLEMAN','HUGH'],['TUBER','CHIP'],['ARTIST','LEMMY'],['PARASOL LADY','RITA'],['GUITARIST','KAI'],['TRIATHLETE','ISA']];
@@ -1473,7 +1475,7 @@ function conTurn(myMove){if(CON.busy)return;CON.busy=true;const order=CON.order,
   app[i]+=h;e.last=mv;if(d[1]===2)e.outNext=1;
   ev.push({i,mv,msg:`${e.name}'s ${d[4]||'move'}!`,add:h,note:notes.join(' ')})}
  let t=0;const step=1700;
- ev.forEach((x,n)=>conLater(()=>{const e=ent[x.i];if(x.add!=null)e.hearts=Math.max(0,e.hearts+x.add);
+ ev.forEach((x,n)=>conLater(()=>{const e=ent[x.i];if(x.add!=null)e.hearts=Math.max(0,e.hearts+x.add);if(x.mv)conCry(e.row);
   conShow({phase:'appeal',now:x.i,msg:x.msg,note:x.note,add:x.add,key:CON.round+'.'+n});contests()},t+=n?step:0));
  conLater(()=>{for(let i=0;i<4;i++){const e=ent[i];const jam=Math.min(0,app[i]-0);/* the jams already counted as they happened */
    if(e.outNext){e.out=1;e.outNext=0}}

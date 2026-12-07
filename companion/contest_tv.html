@@ -131,10 +131,17 @@ const front=(row,sh)=>`gbaart/front/${row}${sh?'s':''}.png`,back=(row,sh)=>`gbaa
 /* the music: XD's own tracks from the player's disc (music/, written by the game): the intro, Battle Bingo's battle theme for
    the rounds, and a result jingle by the player's place. Quietly nothing when the files aren't there yet. */
 const MUS={};let musNow='';
-function music(name,loop,vol){if(name===musNow){if(MUS[name])MUS[name].volume=vol;return}
+/* 0.5.9: a looping track comes as its intro (<name>_in.wav, once; not there when the loop starts at the beginning) and its loop
+   (<name>.wav, repeated), so it goes round from the game's own loop point instead of jumping back to the very start */
+const aud=n=>{let a=MUS[n];if(!a){a=new Audio('music/'+n+'.wav');a.preload='auto';MUS[n]=a}return a};
+const go=(a,loop,vol)=>{a.loop=loop;a.volume=vol;try{a.currentTime=0}catch(e){}const p=a.play();if(p&&p.catch)p.catch(()=>{})};
+function music(name,loop,vol){if(name===musNow){for(const n of [name,name+'_in'])if(MUS[n])MUS[n].volume=vol;return}
  for(const k in MUS)MUS[k].pause();musNow=name;if(!name)return;
- let a=MUS[name];if(!a){a=new Audio('music/'+name+'.wav');a.preload='auto';MUS[name]=a}
- a.loop=loop;a.volume=vol;try{a.currentTime=0}catch(e){}const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+ if(!loop){go(aud(name),false,vol);return}
+ const body=aud(name),intro=aud(name+'_in');let started=false;
+ const loopNow=()=>{if(started||musNow!==name)return;started=true;go(body,true,intro.volume||vol)};
+ intro.onended=loopNow;intro.onerror=loopNow;
+ if(intro.error)loopNow();else go(intro,false,vol)}
 let lastNow=-1,lastKey='';
 window.XDTv=s=>{
  if(!s)return;

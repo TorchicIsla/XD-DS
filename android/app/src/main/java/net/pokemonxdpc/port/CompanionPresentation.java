@@ -174,6 +174,13 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_contest.txt", line);
         }
 
+        /** 0.5.9: a contest appeal's cry: "<species row>" (companion_cry.txt); the game plays that Pokemon's own cry. */
+        @JavascriptInterface
+        public void cry(String line) {
+            if (line == null || !line.matches("[0-9]{1,4}")) return;
+            writeRequest("companion_cry.txt", line);
+        }
+
         /** 0.6.0: the contest on the top screen: one moment of it as a JSON object, or "off" to take the TV away. */
         @JavascriptInterface
         public void tv(String json) {

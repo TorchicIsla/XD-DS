@@ -75,6 +75,10 @@ struct Hero {  // the game's own (hero.hpp); only its trainer ID is read here
   u32 getHeroRnd() const;
 };
 extern "C" {
+u32 PortXD_CrySoundOf(u32 row);
+void GSsndPlayNow(u32 id);
+u32 soundPauseBGMEX(u32 ms, u8 wait);
+void soundContinueBGMEX(u32 id, u32 ms, u8 wait);
 int32_t PortXD_MoveCategory(uint16_t waza);
 int PortXD_IsXG(void);
 int PortXD_MtShadows(int* snagged, int* purified);
@@ -3333,7 +3337,7 @@ void StepPalTick(int tick, bool quiet) {
 /* Contest music (0.6.0): XD's own tracks, read from the player's disc and written once as WAV files into music/ for the
    contest's top-screen page (contest_tv.html plays them; the game's own sound is turned down while a contest runs).
    Battle Bingo's battle theme for the rounds; the "stage" result jingles for 1st to 4th place. Nothing of the game in the app. */
-constexpr int kMusicVersion = 1;
+constexpr int kMusicVersion = 2;  // 2 (0.5.9): a looping track is written as its intro (_in) and its loop, for a clean loop
 const char* const kContestTracks[][2] = {{"stm_bgm_B_bingo.fsys", "contest_round"},      {"stm_bgm_bingo.fsys", "contest_intro"},
                                          {"stm_bgm_stage_perfect.fsys", "contest_1st"},  {"stm_bgm_stage_verygood.fsys", "contest_2nd"},
                                          {"stm_bgm_stage_good.fsys", "contest_3rd"},     {"stm_bgm_stage_bad.fsys", "contest_4th"}};
@@ -3384,8 +3388,28 @@ int DecodeContestMusic(const fs::path& dir, const std::vector<std::vector<uint8_
     engine::audio::LoopPoints loop;
     engine::audio::StreamInfo info;
     std::string error;
-    if (engine::audio::DecodeStream(get(hi), get(bi), pcm, loop, info, error) && WriteWav(dir / (std::string(kContestTracks[t][1]) + ".wav"), pcm)) made++;
-    else std::fprintf(stderr, "[contest] music %s: %s\n", kContestTracks[t][0], error.c_str());
+    if (!engine::audio::DecodeStream(get(hi), get(bi), pcm, loop, info, error)) {
+      std::fprintf(stderr, "[contest] music %s: %s\n", kContestTracks[t][0], error.c_str());
+      continue;
+    }
+    /* a track with a loop (the rounds' theme): the part before the loop (<name>_in.wav, played once) and the loop itself
+       (<name>.wav, which the page repeats), so it goes round from the game's own loop point, not from the very start */
+    const std::string name = kContestTracks[t][1];
+    bool ok = false;
+    if (loop.found && loop.end > loop.start && loop.end <= pcm.Frames()) {
+      const auto part = [&](uint64_t from, uint64_t to) {
+        engine::audio::Pcm p;
+        p.rate = pcm.rate;
+        for (const auto& c : pcm.ch) p.ch.emplace_back(c.begin() + static_cast<std::ptrdiff_t>(from), c.begin() + static_cast<std::ptrdiff_t>(to));
+        return p;
+      };
+      ok = WriteWav(dir / (name + ".wav"), part(loop.start, loop.end)) && (loop.start == 0 || WriteWav(dir / (name + "_in.wav"), part(0, loop.start)));
+      std::fprintf(stderr, "[contest] music %s: a %.1f s intro and a %.1f s loop\n", name.c_str(), static_cast<double>(loop.start) / pcm.rate,
+                   static_cast<double>(loop.end - loop.start) / pcm.rate);
+    } else {
+      ok = WriteWav(dir / (name + ".wav"), pcm);
+    }
+    if (ok) made++;
   }
   return made;
 }
@@ -3434,6 +3458,8 @@ struct ContestState {
   u32 pid = 0;
   std::string result, wait;
   int frames = 0, lastPress = -1;  // lastPress: the frame the buttons went down (-1: none held)
+  u32 bgm = 0xFFFFFFFFu;            // the game's music, paused while the contest is on (0.5.9)
+  int cryUntil = 0;                 // the frame the sound goes down again after an appeal's cry
 };
 ContestState sContest;
 void ContestWrite() {
@@ -3497,6 +3523,22 @@ void ContestRequest(bool quiet) {
     sContest.result = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
   }
 }
+/* 0.5.9: an appeal's cry (companion_cry.txt: the species row). The game's sound is turned down while the TV plays, so it
+   comes up for the cry alone (the game's music is paused for the whole contest, ContestPageOpen) and goes down again. */
+void ContestCry(ContestState& C) {
+  if (C.cryUntil > 0 && C.frames >= C.cryUntil) C.cryUntil = 0, PortAudio_SetVolume(0.f);
+  const fs::path req = sFolder / "companion_cry.txt";
+  std::error_code ec;
+  if (!fs::exists(req, ec)) return;
+  const std::string line = ReadRequest(req);
+  fs::remove(req, ec);
+  const unsigned long row = std::strtoul(line.c_str(), nullptr, 10);
+  const u32 snd = row > 0 && row < 0x200 ? PortXD_CrySoundOf(static_cast<u32>(row)) : 0;
+  if (snd == 0) return;
+  PortAudio_SetVolume(GameVolume());
+  GSsndPlayNow(snd);
+  C.cryUntil = C.frames + 90;  // a cry is under a second and a half
+}
 bool ContestPageFrame(void*, const PortMenuInput* in) {
   ContestState& C = sContest;
   C.frames++;
@@ -3513,16 +3555,19 @@ bool ContestPageFrame(void*, const PortMenuInput* in) {
   }
   if (C.frames % 15 == 4) ContestRequest(true);
   if (C.frames % 30 == 11) ContestWrite();
+  if (C.frames % 4 == 2) ContestCry(C);
   return !C.closeNow;
 }
 void ContestPageOpen(void*) {
   sContest.frames = 0, sContest.lastPress = -1, sContest.closeNow = false;
   PortAudio_SetVolume(0.f);  // the TV plays the contest's music; the game's own sound waits
+  sContest.bgm = soundPauseBGMEX(0, 0), sContest.cryUntil = 0;  // its music paused too, so only the cries come up (ContestCry)
   std::fprintf(stderr, "[contest] the game is paused for the contest\n");
 }
 void ContestPageClose(void*) {
   sContest.live = false, sContest.closeNow = false;
   PortAudio_SetVolume(GameVolume());
+  soundContinueBGMEX(sContest.bgm, 500, 0), sContest.bgm = 0xFFFFFFFFu;
   ContestWrite();
   std::fprintf(stderr, "[contest] the contest is over; the game goes on\n");
 }

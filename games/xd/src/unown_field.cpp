@@ -309,7 +309,9 @@ struct State {
      its moment (kCryWait). Until then cryAt is set and A does nothing more. */
   std::chrono::steady_clock::time_point cryAt{};
   UfVec cryHero{};
-  int settled = 0;  // frames in this room; a beaten one is forgotten after 2 s in another room (not the battle's reload)  // gen: +1 per room change; a thread started in an older room does nothing
+  int settled = 0;
+  int quiet = 60;  // frames in a room before our models load: 6 s in the first room after the title screen (its music, read from
+                   // the disc, waited behind them: the title's went on for seconds after a save loaded), else 1 s  // frames in this room; a beaten one is forgotten after 2 s in another room (not the battle's reload)  // gen: +1 per room change; a thread started in an older room does nothing
 } S;
 int ShownSpot() { return S.spot; }
 
@@ -560,7 +562,7 @@ bool GrassStep(int32_t room) {
   if (place < 0) return false;
   /* only the player's own walking counts: not in a window, a menu, a scene, the first second in the room, or while one of
      our other battles is coming */
-  if (S.afterBattle || S.wantBattle || CryPending() || S.settled < 60 || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) {
+  if (S.afterBattle || S.wantBattle || CryPending() || S.settled < S.quiet || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) {
     G.have = false;
     return false;
   }
@@ -756,7 +758,7 @@ bool OverStart(int32_t (*fn)(), int slot) {
 bool OverFrame(int32_t room) {
   if (O.place < 0 || !OverOn()) return false;
   if (!O.planned) {
-    if (S.settled < 60 || GSfloorIsFloorPushed() || windowGetActiveID() != 0) return false;
+    if (S.settled < S.quiet || GSfloorIsFloorPushed() || windowGetActiveID() != 0) return false;
     OverPlan(room);
   }
   /* models one at a time, never while one of the Unown's or the legendary's threads runs */
@@ -879,6 +881,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   /* a new room: its memory went with the old one, so the model is only forgotten. Not while our battle runs: its setup changes
      the room for a moment, and the battle (its Pokemon, its field, its RUN) must stay ours */
   if (room != S.room && !S.inBattle) {
+    S.quiet = S.room == 0 ? 360 : 60;  // from no room (the title screen, a save loading): the first room
     S.settled = 0;
     if (sPreview.row != 0 && static_cast<uint16_t>(room) != sPreview.room && room != 0) sPreview = Preview{};
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false, S.cryAt = {};

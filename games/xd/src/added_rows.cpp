@@ -1,4 +1,5 @@
 #include "xd_pda_mail.h"
+#include "xd_fossils.h"
 #include "xd_added_rows.h"
 #include "xd_spare.h"
 #include "xd_gen4_abilities.h"
@@ -105,6 +106,7 @@ extern "C" void* PortXD_MsgOpen(void* bank) {
   xd::trap::AppendTexts(extra);
   xd::modern::AppendTexts(extra);
   xd::pdamail::AppendTexts(extra);
+  xd::fossils::AppendTexts(extra);
   PortXD_Gen4MoveTexts(
       [](void* ctx, uint32_t id, const char* text) {
         static_cast<std::vector<std::pair<uint32_t, std::string>>*>(ctx)->emplace_back((xd::data::kAddedTextGroup << 20) | id, text);

@@ -1586,6 +1586,7 @@ function movesTab(id,d){const n=natNo(id),eg=ENTX&&ENTX.egg?ENTX.egg[n]||[]:null
    (RUMOR), Mystery Gifts (GIFT), achievement rewards, the Day Care's eggs and evolving. Levels "now": next to the story's next boss */
 let WILD=null;window.XDWild=o=>{if(!o)return;const k=JSON.stringify(o);if(WILD&&k===JSON.stringify(WILD))return;WILD=o;if($('dexs').classList.contains('on')&&entryTab==='where')entry(entryId)};
 const REWMON={213:'visit10',147:'colo3',98:'dock',118:'item10',246:'win200'};
+const FOSSILS={138:['Helix Fossil','FireRed'],140:['Dome Fossil','LeafGreen'],345:['Root Fossil','Ruby'],347:['Claw Fossil','Sapphire'],142:['Old Amber','Emerald']};
 const lvNow=(story,lo,hi,m)=>{const b=WILD&&WILD.boss|0;if(!story||b<=0)return[m[1],m[2]];const a=Math.min(100,Math.max(2,b+lo));return[a,Math.min(100,Math.max(a,b+hi))]};
 const lvTxt=L=>`Lv ${L[0]}${L[1]!==L[0]?'–'+L[1]:''} now`;
 function whereMore(id,d,n){
@@ -1598,6 +1599,7 @@ function whereMore(id,d,n){
   if(at.length)out.push(B('FISHING',`${esc(at.join(', '))} · ${lvTxt(fLv(f0))}${f0[3]?' · rare':''}`))}
  const lk=String(d.name||'').toLowerCase().replace(/[^a-z]/g,''),lg=RUMOR[lk];if(lg)out.push(B('LEGENDARY',`${esc(lg.where)} · ${esc(lg.hint)}`));
  const gf=GIFT[lk];if(gf)out.push(B('GIFT',`Mystery Gift · ${esc(gf.why)}`));
+ const fo=FOSSILS[n];if(fo)out.push(B('FOSSIL',`${fo[0]} · the ${fo[1]} Link reward, then Kaminko revives it at his manor${WILD&&WILD.con?' (Complete Pokédex: after the story he has every fossil for you)':''}`));
  const ra=REWMON[n]&&ACH.find(a=>a.id===REWMON[n]);if(ra)out.push(B('REWARD',`${esc(ra.t)} · ${esc(typeof ra.d==='function'?ra.d():ra.d)}`));
  if(DEX&&d.evo&&d.evo.length>1&&d.evo[0][2]===id&&!lg&&!gf&&n!==298&&n!==360)out.push(B('EGG',`Day Care: leave ${esc(d.evo.slice(1).map(x=>x[0]).filter((x,k,a)=>a.indexOf(x)===k).join(' or '))}${n===32||n===29?' (Nidoran♀ eggs are either one)':''}`));
  const fr=DEX&&DEX[id]&&DEX[id].from;if(fr&&DEX[fr]){const e=(DEX[fr].ev||[]).find(e=>e[0]===id);out.push(B('EVOLVES',`from ${esc(DEX[fr].name)}${e&&e[2]?` (${esc(e[2])})`:''}`))}
@@ -1679,7 +1681,7 @@ $('stage').addEventListener('pointermove',e=>{if(!drag)return;const s=parseFloat
 addEventListener('pointerup',()=>{drag=null});
 /* ---- Gen 3 trade (companion_gba.cpp does the work in the game) ---- */
 let G3I=null,G3C=false;let GBA=null;const G3={xs:'party',xb:0,gs:'party',gb:0,px:'',pg:'',n:0,msg:'',cls:''};
-window.XDGba=o=>{if(!o)return;GBA=o;if(o.res&&G3.n&&o.res.n===G3.n){G3.n=0;G3.msg=o.res.msg;G3.cls=o.res.ok?'ok':'bad';if(o.res.ok){G3.px='';G3.pg='';G3.done=true;try{localStorage.setItem(K('xdtrades'),String(+(localStorage.getItem(K('xdtrades'))||0)+1))}catch(e){}}}
+window.XDGba=o=>{if(!o)return;GBA=o;if(o.res&&G3.n&&o.res.n===G3.n){G3.n=0;G3.msg=o.res.msg;G3.cls=o.res.ok?'ok':'bad';if(o.res.ok){G3.px='';G3.pg='';G3.done=true;try{localStorage.setItem(K('xdtrades'),String(+(localStorage.getItem(K('xdtrades'))||0)+1));/* 0.5.9: a trade with the game in the GBA slot links it (its fossil) */const sg=SLOT&&SLOT.game;if(sg&&String(GBA.game||'').includes(sg))localStorage.setItem(K('xdlink_'+sg),String(+(localStorage.getItem(K('xdlink_'+sg))||0)+1))}catch(e){}}}
  if(PAGES[cur]==='p4'&&!$('dexs').classList.contains('on'))gen3()};
 function g3row(m,side){const id=side+':'+m.w,picked=(side==='x'?G3.px:G3.pg)===m.w,can=!!m.ok;
  const sub=`${m.egg?'Egg':'Lv '+m.lv}${m.nick?` · ${esc(m.nick)}`:''}${m.why?` · ${esc(m.why)}`:''}`;
@@ -2161,6 +2163,8 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('lv30','PARTY','30','Getting Strong','Raise a Pokémon to level 30.',30,lv);a('lv50','PARTY','50','Veteran','Raise a Pokémon to level 50.',50,lv);a('lv100','PARTY','100','Max Level','Raise a Pokémon to level 100.',100,lv);
  a('six','PARTY','6','Full Team','Have 6 Pokémon in your party.',6,()=>data.party?data.party.filter(m=>!m.egg).length:null);
  a('trade1','TRADE','⇄','Link Cable','Trade with a Gen 3 game.',1,()=>+(localStorage.getItem(K('xdtrades'))||0));a('trade5','TRADE','⇄','Pen Pals','Trade 5 times with Gen 3 games.',5,()=>+(localStorage.getItem(K('xdtrades'))||0));
+ /* 0.5.9: link each GBA game (a trade while it is in the slot): its fossil, for Kaminko to revive */
+ [['linkfr','FireRed'],['linklg','LeafGreen'],['linkru','Ruby'],['linksa','Sapphire'],['linkem','Emerald']].forEach(([id,g])=>a(id,'TRADE','⇄',g+' Link',`Trade with ${g} while it's in the GBA slot.`,1,()=>+(localStorage.getItem(K('xdlink_'+g))||0)));
  /* the story: bosses beaten, in order (story.js steps) */
  const steps=()=>STORY&&STORY.steps?STORY.steps.filter(x=>x[0]).length:null,stepsAll=()=>STORY&&STORY.steps&&STORY.steps.length?STORY.steps.length:14;
  [[1,'A Rough Start','Deal with the trouble at the lab where it all begins.'],[3,'On the Trail','Beat 3 of the story\'s bosses.'],[7,'Halfway There','Beat 7 of the story\'s bosses.'],[11,'Deep Cover','Beat 11 of the story\'s bosses.']]

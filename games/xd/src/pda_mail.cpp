@@ -2,7 +2,7 @@
    legendary is unlocked (stream_overlay.cpp's chains), the letter is put in the P★DA's mailbox like the game's own mail.
 
    - Texts: added to the game's message bank (added_rows.cpp's PortXD_MsgOpen gathers them), group 0x7D0, ids 0xBD00 up:
-     0xBD00 the sender (DUKING), then per letter 0xBD10 + 2k the subject and 0xBD11 + 2k the letter itself.
+     0xBD00 the sender (DUKING; 0xBD01 KAMINKO for his letter, the last), then per letter 0xBD10 + 2k the subject and 0xBD11 + 2k the letter itself.
    - Rows: the game's mail table (mailData, MailData rows of text ids) is copied once into a bigger one with 14 rows at its end.
    - Mailbox: mailAddMailbox(id), kept in the save like any mail. Limits of the game's mailbox: 32 letters at most, and the
      "unread" mark exists only for ids below 32, so these arrive already marked read. Without this mod, the letters stay in the
@@ -29,11 +29,12 @@ void* PortMem_LowAlloc(size_t size, size_t align);
 
 namespace {
 constexpr uint32_t kBank = 0x7D0u << 20;
-constexpr uint32_t kSender = 0xBD00, kFirst = 0xBD10;
+constexpr uint32_t kSender = 0xBD00, kSenderKaminko = 0xBD01, kFirst = 0xBD10;
 
 struct Letter {
   const char* subject;
   const char* text;
+  bool kaminko = false;  // from KAMINKO, not DUKING
 };
 /* in unown_field.cpp's kHomes order. The texts are the player's own (2026-12-02), the older four with their places moved to
    the legendaries' new homes. */
@@ -66,6 +67,10 @@ const Letter kLetters[] = {
      "Hey there, my friend! I've received a rather unsettling report from the Cipher Lab! Apparently, there's something inside that's giving everyone the creeps! Folks say the air feels heavy, and that whatever's hiding in there has an incredible presence! Now, I've never been one to shy away from a Pokémon discovery, but I'd certainly take care going in! Bring your best Poké Balls, mate. You may need them!"},
     {"Energy on Citadark Isle",
      "All right, my friend! I've saved a particularly strange discovery for you! There's been word of an unusual energy coming from Citadark Isle, and nobody seems to know what to make of it! Some reckon it might be connected to something that came from beyond our world! Now, that's a discovery worth investigating! Head over there, mate, and see what's waiting. I have a feeling this one's going to be extraordinary!"},
+    /* 0.5.9: not a home's: Kaminko's, after the story with Complete Pokedex while a fossil is missing (fossils.cpp), last */
+    {"Fossils at the manor",
+     "Oh-ho! Kaminko here, inventor of genius! While digging out back of my manor to bury a... small mistake, I found fossils! Real, ancient ones! My Fossil Reviver is itching to bring the Pokémon inside back to life, and who better to look after them than you? Do stop by the manor soon! Chobin will tidy up. Probably.",
+     true},
 };
 constexpr int kCount = static_cast<int>(sizeof kLetters / sizeof kLetters[0]);
 int sFirstRow = 0;      // the mail id of letter 0 once the table is grown
@@ -100,6 +105,7 @@ int Count() { return kCount; }
 
 void AppendTexts(std::vector<std::pair<uint32_t, std::string>>& texts) {
   texts.emplace_back(kBank | kSender, "DUKING");
+  texts.emplace_back(kBank | kSenderKaminko, "KAMINKO");
   for (int k = 0; k < kCount; k++) {
     texts.emplace_back(kBank | (kFirst + 2u * static_cast<uint32_t>(k)), kLetters[k].subject);
     texts.emplace_back(kBank | (kFirst + 2u * static_cast<uint32_t>(k) + 1u), Wrap(kLetters[k].text));
@@ -119,7 +125,7 @@ extern "C" int PortXD_MailInstall(void) {
   std::memcpy(rows, mailData, sizeof(MailRow) * (n + 1));
   for (int k = 0; k < kCount; k++) {
     MailRow& r = rows[n + 1 + k];
-    r.senderName = kBank | kSender;
+    r.senderName = kBank | (kLetters[k].kaminko ? kSenderKaminko : kSender);
     r.subject = kBank | (kFirst + 2u * static_cast<uint32_t>(k));
     r.contents = kBank | (kFirst + 2u * static_cast<uint32_t>(k) + 1u);
     r.attachFileGroup = 0, r.openFlag = 0;

@@ -17,6 +17,7 @@
 #include "xd_pda_mail.h"
 #include "xd_day_care.h"
 #include "orre_ds_data.h"
+#include "xd_fossils.h"
 #include <zlib.h>
 #include <xd_save.h>
 
@@ -1479,6 +1480,7 @@ struct ClaimDef {
   int nat = 0;      // 0.5.8: a Pokemon reward (Pokedex number; -1: the player's pick of the Johto starters)
   int level = 0;
   bool shiny = false;
+  int fossil = -1;  // 0.5.9: one of ORRE DS's fossils (xd_fossils.h), not a Bag item
 };
 /* the Johto starters for "Hero of Orre": the claim id is storyend + c / y / t; the two not picked visit the Poke Spots
    (Cyndaquil the Rock, Chikorita the Oasis, Totodile the Cave) until the player catches them */
@@ -1498,6 +1500,9 @@ const ClaimDef kClaims[] = {
     {"colo3", "Dratini", 1, 147, 30, true},      {"cds", "King's Rock", 1},       {"bingo", "Rare Candy", 3},       {"mtsnag", "Ultra Ball", 10},
     {"mtpur", "Rare Candy", 3},     {"guest1", "Poke Snack", 10},    {"rare1", "Ultra Ball", 5},       {"cart", "Rare Candy", 3},
     {"five", "PP Max", 3},          {"rumor1", "Timer Ball", 10},    {"rumor4", "Rare Candy", 5},      {"shiny", "Ultra Ball", 10},
+    /* 0.5.9: a fossil for a trade with each GBA game (fossils.cpp; Kaminko revives them) */
+    {"linkfr", "Helix Fossil", 1, 0, 0, false, 0},  {"linklg", "Dome Fossil", 1, 0, 0, false, 1}, {"linkru", "Root Fossil", 1, 0, 0, false, 2},
+    {"linksa", "Claw Fossil", 1, 0, 0, false, 3},   {"linkem", "Old Amber", 1, 0, 0, false, 4},
     {"dock", "Krabby", 1, 98, 10},  {"item10", "Goldeen", 1, 118, 10}, {"win200", "Larvitar", 1, 246, 30, true},
 };
 constexpr int kClaimCount = static_cast<int>(sizeof kClaims / sizeof kClaims[0]);
@@ -1721,6 +1726,13 @@ void RewardsTick(int tick, bool quiet) {
   if (w.pdamail && !w.xg)
     for (int i = 0; i < homeCount; i++)
       if ((((chainLive >> i) & 1) && !got(i)) || i == sKitRumor) PortXD_MailDeliver(i);  // the test kit's unlock sends its letter too
+  /* 0.5.9: Kaminko's letter (Complete Pokedex, after the story, a fossil never had): come to the manor */
+  {
+    const engine::settings::Registry& reg = engine::settings::Global();
+    const size_t ci = reg.Find("gameplay.complete_dex");
+    xd::fossils::SetComplete(!w.xg && ci != engine::settings::kNoSetting && reg.ValueOf(ci).i != 0);
+  }
+  if (w.pdamail && !w.xg && xd::fossils::WantsLetter()) PortXD_MailDeliver(xd::pdamail::Count() - 1);
   /* rumors (the companion: SPECIAL page, Duking's mail on Home): one per home */
   std::string rumors;
   for (int i = 0; i < homeCount && i < kHomeIdCount; i++) {
@@ -1812,7 +1824,8 @@ void RewardsTick(int tick, bool quiet) {
             if (kClaims[i].nat == -1) k = i, pick = kJohto[j];
     const bool mon = k >= 0 && kClaims[k].nat != 0;
     const int nat = k < 0 ? 0 : kClaims[k].nat == -1 ? pick : kClaims[k].nat;
-    const ItemFound* item = k >= 0 && !mon ? FindItem(kClaims[k].item) : nullptr;
+    const bool fossil = k >= 0 && kClaims[k].fossil >= 0;
+    const ItemFound* item = k >= 0 && !mon && !fossil ? FindItem(kClaims[k].item) : nullptr;
     const auto rowIt = w.rowOf.find(nat);
     std::string msg;
     bool ok = false, done = true;
@@ -1821,9 +1834,15 @@ void RewardsTick(int tick, bool quiet) {
     else if (sClaimed.count(kClaims[k].ach)) msg = "This save already claimed it.";
     else if (mon && nat == 0) msg = "Pick one of the three first.";
     else if (mon && rowIt == w.rowOf.end()) msg = "This game has no " + std::string(kClaims[k].item) + ".";
-    else if (!mon && item == nullptr) msg = "This game has no item called " + std::string(kClaims[k].item) + ".";
+    else if (!mon && !fossil && item == nullptr) msg = "This game has no item called " + std::string(kClaims[k].item) + ".";
     else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
-    else if (mon) {
+    else if (fossil) {
+      xd::fossils::Give(kClaims[k].fossil);
+      sClaimed.insert(kClaims[k].ach);
+      ok = true;
+      msg = std::string(kClaims[k].item) + " is yours. Kaminko can revive it: talk to him at his manor. Save your game to keep it.";
+      std::fprintf(stderr, "[companion] reward %s: %s given\n", kClaims[k].ach, kClaims[k].item);
+    } else if (mon) {
       const int32_t r = kClaims[k].shiny ? PortXD_GiftPokemonShiny(rowIt->second, kClaims[k].level) : PortXD_GiftPokemon(rowIt->second, kClaims[k].level, 0, 0, 0, 0, 0);
       ok = r >= 0 || r == -1;
       if (ok) {
@@ -1870,9 +1889,10 @@ void RewardsTick(int tick, bool quiet) {
   for (int k = 0; k < kClaimCount; k++) {
     const int nat = kClaims[k].nat == -1 ? JohtoPick() : kClaims[k].nat;
     const bool mon = kClaims[k].nat != 0;
-    const ItemFound* item = mon ? nullptr : FindItem(kClaims[k].item);
+    const bool fossil = kClaims[k].fossil >= 0;
+    const ItemFound* item = mon || fossil ? nullptr : FindItem(kClaims[k].item);
     const int row = nat > 0 && w.rowOf.count(nat) ? w.rowOf.at(nat) : 0;
-    const bool found = mon ? (kClaims[k].nat == -1 || row != 0) : item != nullptr;
+    const bool found = fossil || (mon ? (kClaims[k].nat == -1 || row != 0) : item != nullptr);
     items += std::string(k ? "," : "") + "[\"" + kClaims[k].ach + "\"," + JsonString(item != nullptr ? item->name : std::string(kClaims[k].item)) + "," +
              JNum(kClaims[k].count) + "," + (found ? "1" : "0") + "," + (sClaimed.count(kClaims[k].ach) ? "1" : "0") + "," + JNum(kClaims[k].nat) + "," +
              JNum(kClaims[k].level) + "," + (kClaims[k].shiny ? "1" : "0") + "," + JNum(row) + "," + JNum(kClaims[k].nat == -1 ? nat : 0) + "]";
@@ -2937,7 +2957,7 @@ void KitTick(int tick, bool quiet) {
     for (int k = 0; k < kClaimCount; k++) {
       bool seen = false;
       for (int j = 0; j < k && !seen; j++) seen = std::strcmp(kClaims[j].item, kClaims[k].item) == 0;
-      if (seen || kClaims[k].nat != 0) continue;  // Pokemon rewards are not items
+      if (seen || kClaims[k].nat != 0 || kClaims[k].fossil >= 0) continue;  // Pokemon rewards and fossils are not items
       const ItemFound* it = FindItem(kClaims[k].item);
       items += std::string(items.empty() ? "" : ",") + "[" + JsonString(kClaims[k].item) + "," + (it ? "1" : "0") + "," + JsonString(it ? it->name : std::string()) + "]";
     }

@@ -361,7 +361,7 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
       sPend = Pending{};
       sPend.kind = kind, sPend.sel = sel, sPend.target = target, sPend.row = row, sPend.nonce = nonce;
       sPend.want = kind == 'm' ? 0 : kind == 's' ? 2 : sel; // 't': 1 bag, 3 run or call
-      if (kind == 'x') Done(false, "Cancelled.");
+      if (kind == 'x') Done(false, "Canceled.");
     } else if (nonce != 0) {
       sPend.nonce = nonce;
       Done(false, online ? "Not in online battles." : "Not in a battle.");

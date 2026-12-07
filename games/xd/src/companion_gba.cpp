@@ -525,7 +525,7 @@ extern "C" void PortXD_CompanionGba(const char* dirText, int tick, int quiet) {
     const bool safe = quiet && win == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
     if (cancel) {
       fs::remove(req, ec);
-      sResult = "{\"n\":" + std::to_string(cn) + ",\"ok\":0,\"msg\":" + Esc("Cancelled. Nothing was changed.") + "}";
+      sResult = "{\"n\":" + std::to_string(cn) + ",\"ok\":0,\"msg\":" + Esc("Canceled. Nothing was changed.") + "}";
     } else if (!PortXD_TradeOpen()) {
       fs::remove(req, ec);
       sResult = "{\"n\":" + std::to_string(cn) + ",\"ok\":0,\"msg\":" + Esc("Trading opens after your first visit to Gateon Port.") + "}";

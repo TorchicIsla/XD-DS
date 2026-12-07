@@ -37,6 +37,8 @@ std::vector<std::string> State();
 void SetState(const std::vector<std::string>& lines, const char* why);
 
 int LevelCapAt(unsigned story, unsigned* bossBattle);
+/* wild grass (0.5.9): the strongest level of the story's next boss (after the end, the final boss's), or 0 when unknown */
+int StoryBossLevel(unsigned story);
 int BattleMaxLevel(unsigned battle, std::string* who);
 void LogLevelCaps();
 int SpotLevelCap();

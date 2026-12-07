@@ -33,6 +33,7 @@
 #include <vector>
 
 extern "C" {
+uint32_t GSflagGet(uint32_t id);
 struct UfVec {
   float x, y, z;
 };
@@ -231,6 +232,7 @@ struct GrassWalk {
   uint32_t seed = 0;
 } G;
 constexpr int kGrassCalmSteps = 4;
+constexpr uint32_t kStoryFlag = 0x3C4;  // the story's progress (challenges.cpp, speedrun.cpp)
 uint32_t GrassRandom() {
   if (G.seed == 0) G.seed = 0x6C8E9CF5u ^ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count());
   G.seed ^= G.seed << 13, G.seed ^= G.seed >> 17, G.seed ^= G.seed << 5;
@@ -501,6 +503,12 @@ bool GrassStep(int32_t room) {
   }
   G.row = mon->row;
   G.level = static_cast<uint8_t>(mon->low + GrassRandom() % (static_cast<uint32_t>(mon->high - mon->low) + 1));
+  /* story_levels: the levels follow the story (the next boss's strongest Pokemon, after the end the final boss's) */
+  const int boss = g.story ? xd::challenges::StoryBossLevel(GSflagGet(kStoryFlag)) : 0;
+  if (boss > 0) {
+    const int lo = std::clamp(boss + g.storyLow, 2, 100), hi = std::clamp(boss + g.storyHigh, lo, 100);
+    G.level = static_cast<uint8_t>(lo + static_cast<int>(GrassRandom() % static_cast<uint32_t>(hi - lo + 1)));
+  }
   G.place = g.place;
   /* the place's own battle field, looked up here on the game's own thread (the lookup reads every battle: too much for the
      battle thread's small stack, as with the legendaries) */

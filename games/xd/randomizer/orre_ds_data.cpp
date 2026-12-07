@@ -315,6 +315,17 @@ bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& wh
       g.hasTint = true;
       for (int i = 0; i < 3; i++) g.tint[i] = static_cast<uint8_t>(c[i]);
     }
+    if (const json::Value* v = Field(e, "story_levels")) {
+      double lo = 0, hi = 0;
+      const auto num = [](const json::Value& x, double& d) {
+        if (x.kind != json::Value::Kind::Number || !std::isfinite(x.number) || x.number != std::floor(x.number)) return false;
+        d = x.number;
+        return d >= -60 && d <= 20;
+      };
+      if (v->kind != json::Value::Kind::Array || v->items.size() != 2 || !num(v->items[0], lo) || !num(v->items[1], hi) || lo > hi)
+        return why = g.place + ": story_levels is [lowest, highest] next to the story's next boss, each -60 to 20, such as [-10, -6]" + At(*v), false;
+      g.story = true, g.storyLow = static_cast<int8_t>(lo), g.storyHigh = static_cast<int8_t>(hi);
+    }
     const json::Value* patches = Field(e, "patches");
     if (patches == nullptr || patches->kind != json::Value::Kind::Array || patches->items.empty() || patches->items.size() > 8)
       return why = g.place + ": patches is a list of 1 to 8 patches" + At(e), false;

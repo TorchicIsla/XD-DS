@@ -70,6 +70,11 @@ struct Grass {
   std::vector<std::string> field;  // words that find the place's own battle field (as the legendary homes'); none: the Rock Poke Spot's
   bool hasTint = false;            // the grass's colour (dry grass in the desert): what mid-grey becomes, red, green, blue
   uint8_t tint[3] = {128, 128, 128};
+  /* story_levels: the levels follow the story, [lowest, highest] next to the strongest Pokemon of the story's next boss
+     (after the end, the final boss's): [-10, -6] is 10 to 6 below it. Without it, or when the story can't be read, each
+     Pokemon's own levels */
+  bool story = false;
+  int8_t storyLow = 0, storyHigh = 0;
   std::vector<GrassPatch> patches;
   std::vector<GrassMon> pokemon;
 };

@@ -145,6 +145,8 @@ int main() {
     check(mons, "wild_grass: every place has patches, Pokemon with their game rows and levels, and a rate of 10% a step");
     check(d.grass[0].pokemon[0].nat == 313 && d.grass[0].pokemon[0].low == 16 && d.grass[0].pokemon[0].high == 20 && d.grass[3].pokemon[2].nat == 351,
           "wild_grass: Relic Forest's Volbeat Lv 16-20; Kaminko's rare Castform");
+    check(d.grass[0].story && d.grass[0].storyLow == -10 && d.grass[0].storyHigh == -6 && d.grass[2].storyLow == -6 && d.grass[4].storyLow == -12,
+          "wild_grass: the levels follow the story (Relic Forest 10 to 6 below the next boss, Mt. Battle 6 to 2, the Outskirt Stand 12 to 8)");
     const std::string r = od::GrassRecipe(d.grass[0]);
     size_t pieces = 0, grouped = 0;
     for (size_t at = r.find("\"from\""); at != std::string::npos; at = r.find("\"from\"", at + 1)) pieces++;

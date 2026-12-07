@@ -398,6 +398,14 @@ int LevelCapAt(unsigned story, unsigned* bossBattle) {
   return 100;
 }
 
+int StoryBossLevel(unsigned story) {
+  const int next = LevelCapAt(story, nullptr);
+  if (next > 0 && next < 100) return next;
+  const Boss& last = kBosses[sizeof kBosses / sizeof kBosses[0] - 1];
+  const int final = BossLevel(last, nullptr, CapRule::kTop);
+  return final > 0 ? final : 0;
+}
+
 void LogLevelCaps() {
   if (!sRead) std::fprintf(stderr, "[level cap] the trainer data was not read at start-up\n");
   const char* env = std::getenv("XD_LEVEL_CAP_LOG");

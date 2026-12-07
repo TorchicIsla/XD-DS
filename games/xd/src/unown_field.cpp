@@ -291,6 +291,11 @@ struct State {
   int spot = -1;  // index in kSpots shown in this room
   void* seq = nullptr;
   bool loading = false, wantBattle = false, inBattle = false;
+  /* our battle's fight was seen (fightIsFight), and frames since it ended with our battle thread not back: a thread that
+     never comes back (a whiteout warp ends it) is noticed by this, not by the room (the battle's setup changes the room
+     for a moment, which must not end our battle) */
+  bool fightSeen = false;
+  int afterFight = 0;
   std::chrono::steady_clock::time_point loadingSince{};  // the watchdog: a thread of ours that never finishes
   int battleSpot = -1;
   UfVec at{}, face{};
@@ -456,7 +461,7 @@ int32_t BattleThread() {
                  sFieldSwapped ? ", its own place's" : field < 0 ? ": no field found for its place, the Rock Poke Spot's" : "");
   }
   if (armed) {
-    S.inBattle = true;
+    S.inBattle = true, S.fightSeen = false, S.afterFight = 0;
     scriptEncount(static_cast<uint16_t>(row), 1, 0);  // returns once the battle is over and the field is back
     if (sFieldSwapped) SetRowField(row, ownField), sFieldSwapped = false, sSwapRow = 0;
     S.won = fightFloorIsGcHeroWin(nullptr, fightGetFightResultId()) == 1;
@@ -802,7 +807,19 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr && sGrassRooms.empty() && !OverOn()) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
-  if (fight) return;
+  if (fight) {
+    if (S.inBattle) S.fightSeen = true, S.afterFight = 0;
+    return;
+  }
+  /* our battle's fight is over but its thread has not come back for 3 s: it never will (a whiteout warp ended it). The battle
+     is over: its lent field goes back, the borrowed row is disarmed, and nothing waits for it any more. */
+  if (S.inBattle && S.fightSeen && ++S.afterFight > 180) {
+    std::fprintf(stderr, "[%s] the battle thread never came back: the battle counts as over\n", Tag(S.battleSpot));
+    if (sSwapRow != 0) SetRowField(sSwapRow, sSwapOwn), sSwapRow = 0, sFieldSwapped = false;
+    S.inBattle = false, S.fightSeen = false, S.battleSpot = -1, S.won = false, S.afterBattle = false, S.loading = false;
+    O.battleSlot = -1, O.caught = false;
+    PortXD_WildDisarm();
+  }
   if (sRescale && !S.loading && S.seq != nullptr && room == S.room) sRescale = !Start(&ScaleThread);
   if (sMove && !S.loading && S.seq != nullptr && room == S.room) sMove = !Start(&MoveThread);
   /* back from its battle (the battle thread has finished, so the field is back): caught, or beaten, it goes. A beaten one
@@ -837,12 +854,9 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     S.battleSpot = -1;
     S.won = false;
   }
-  if (room != S.room) {  // a new room: its memory went with the old one, so the model is only forgotten
-    /* a battle thread that never came back (the room changed under it): the battle is over, so its lent field goes back
-       and it no longer counts as ours */
-    if (S.inBattle) std::fprintf(stderr, "[%s] the battle thread never came back: the battle counts as over\n", Tag(S.battleSpot));
-    if (sSwapRow != 0) SetRowField(sSwapRow, sSwapOwn), sSwapRow = 0, sFieldSwapped = false;
-    if (S.inBattle) S.inBattle = false, S.battleSpot = -1, S.won = false, S.afterBattle = false, PortXD_WildDisarm();
+  /* a new room: its memory went with the old one, so the model is only forgotten. Not while our battle runs: its setup changes
+     the room for a moment, and the battle (its Pokemon, its field, its RUN) must stay ours */
+  if (room != S.room && !S.inBattle) {
     S.settled = 0;
     if (sPreview.row != 0 && static_cast<uint16_t>(room) != sPreview.room && room != 0) sPreview = Preview{};
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false, S.cryAt = {};

@@ -1744,7 +1744,8 @@ void RewardsTick(int tick, bool quiet) {
   /* Celebi: every story Shadow Pokemon purified, the count XD's own extra ending reads (More Shadow Pokemon's Mt. Battle extras
      have achievements of their own and are left out) */
   const int shadowAll = v[2] > 0 ? v[2] : 0, shadowPur = v[3] > 0 ? v[3] : 0;
-  const int have[kGiftCount] = {v[12] == 1 ? 1 : 0, mewHave, shadowPur, afterKeyLair ? 1 : 0}, need[kGiftCount] = {1, mewNeed, shadowAll, 1};
+  const int have[kGiftCount] = {v[12] == 1 && afterStory ? 1 : 0,  // Jirachi: post-game only, like the legendaries
+                                 mewHave, shadowPur, afterKeyLair ? 1 : 0}, need[kGiftCount] = {1, mewNeed, shadowAll, 1};
   bool ready[kGiftCount];
   for (int k = 0; k < kGiftCount; k++) ready[k] = !w.xg && ((need[k] > 0 && have[k] >= need[k]) || ((sKitGift >> k) & 1));
   /* a gift the page asked for: given only in the field (no battle, menu or message box) */

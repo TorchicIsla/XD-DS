@@ -422,6 +422,24 @@ void SetRowField(uint32_t row, uint16_t field) {
   uint8_t* e = static_cast<uint8_t*>(fightEncountDataBiosGetPtr(static_cast<uint16_t>(row)));
   if (e != nullptr) std::memcpy(e + 6, &field, 2);
 }
+/* the battle's music (0.5.9): the borrowed Poke Spot row's own is the Poke Spots' theme (0x50D). The row's music comes first
+   (fightEncountGetBgmSndDataId), so it is lent like the field: the game's usual trainer battle theme for wild Pokemon and the
+   Unown, the admins' and bosses' for the legendaries (from the disc's battle rows: 0x467 plays in 169 battles, 0x57F in 20). */
+constexpr uint32_t kWildBgm = 0x467, kLegendBgm = 0x57F;
+uint32_t sBgmRow = 0, sBgmOwn = 0;  // the row whose music is lent, and its own
+uint32_t RowBgm(uint32_t row) {
+  const uint8_t* e = static_cast<const uint8_t*>(fightEncountDataBiosGetPtr(static_cast<uint16_t>(row)));
+  uint32_t v = 0;
+  if (e != nullptr) std::memcpy(&v, e + 0x10, 4);
+  return v;
+}
+void SetRowBgm(uint32_t row, uint32_t bgm) {
+  uint8_t* e = static_cast<uint8_t*>(fightEncountDataBiosGetPtr(static_cast<uint16_t>(row)));
+  if (e != nullptr) std::memcpy(e + 0x10, &bgm, 4);
+}
+void PutBgmBack() {
+  if (sBgmRow != 0) SetRowBgm(sBgmRow, sBgmOwn), sBgmRow = 0;
+}
 
 int32_t BattleThread() {
   if (S.startGen != S.gen || S.battleSpot < 0) return 1;
@@ -461,9 +479,12 @@ int32_t BattleThread() {
                  sFieldSwapped ? ", its own place's" : field < 0 ? ": no field found for its place, the Rock Poke Spot's" : "");
   }
   if (armed) {
+    sBgmOwn = RowBgm(row), sBgmRow = row;
+    SetRowBgm(row, legend ? kLegendBgm : kWildBgm);
     S.inBattle = true, S.fightSeen = false, S.afterFight = 0;
     scriptEncount(static_cast<uint16_t>(row), 1, 0);  // returns once the battle is over and the field is back
     if (sFieldSwapped) SetRowField(row, ownField), sFieldSwapped = false, sSwapRow = 0;
+    PutBgmBack();
     S.won = fightFloorIsGcHeroWin(nullptr, fightGetFightResultId()) == 1;
     S.inBattle = false;
     S.afterBattle = true;
@@ -816,6 +837,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   if (S.inBattle && S.fightSeen && ++S.afterFight > 180) {
     std::fprintf(stderr, "[%s] the battle thread never came back: the battle counts as over\n", Tag(S.battleSpot));
     if (sSwapRow != 0) SetRowField(sSwapRow, sSwapOwn), sSwapRow = 0, sFieldSwapped = false;
+    PutBgmBack();
     S.inBattle = false, S.fightSeen = false, S.battleSpot = -1, S.won = false, S.afterBattle = false, S.loading = false;
     O.battleSlot = -1, O.caught = false;
     PortXD_WildDisarm();

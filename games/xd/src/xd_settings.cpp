@@ -87,6 +87,13 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.complete_dex", C::Gameplay, "Complete Pokedex",
+                       "Every Pokemon of the GBA games can be found in Orre with one GBA game in the slot (any of the five): more wild Pokemon "
+                       "in the grass, the towns and the water, among them the fossils, Azurill and Wynaut. Needs Wild Pokemon in grass and "
+                       "Pokemon around Orre for theirs. Not on Pokemon XG. Takes effect the next time the game starts.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("gameplay.overworld_pokemon", C::Gameplay, "Pokemon around Orre",
                        "Wild Pokemon stand in the towns: the HQ Lab, Gateon Port, Agate Village, Pyrite Town, Phenac City and outside Realgam "
                        "Tower, 2 or 3 each visit. Walk up and press A for a battle. A caught one is gone for the day; one beaten or run from "

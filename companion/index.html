@@ -1238,11 +1238,13 @@ function minigames(){if(MG==='dc')daycare();else if(MG==='pal')stepPal();else if
 /* each fish: [No., lowest, highest, rare, story lowest, story highest]. The levels follow the story (0.5.9): next to the
    story's next boss (fish.js boss), as the game's kFish; the plain levels only when the game can't read the story */
 const FSPOTS=[
- {k:'gateon',name:'Gateon Port',w:'THE PIER',b:'OFTEN',sc:'port',f:[[129,10,18,0,-14,-8],[72,12,20,0,-12,-6],[320,16,24,0,-12,-6],[170,15,22,0,-12,-6],[370,14,22,0,-12,-6],[222,18,24,1,-8,-4]]},
- {k:'agate',name:'Agate Village',w:'THE STREAM',b:'OFTEN',sc:'river',f:[[129,10,18,0,-14,-8],[118,14,22,0,-12,-6],[60,12,20,0,-12,-6],[183,14,22,0,-12,-6],[339,16,24,0,-12,-6],[349,15,20,1,-8,-4]]},
+ {k:'gateon',name:'Gateon Port',w:'THE PIER',b:'OFTEN',sc:'port',f:[[129,10,18,0,-14,-8],[72,12,20,0,-12,-6],[320,16,24,0,-12,-6],[170,15,22,0,-12,-6],[370,14,22,0,-12,-6],[222,18,24,1,-8,-4],[211,14,22,0,-12,-6,1]]},
+ {k:'agate',name:'Agate Village',w:'THE STREAM',b:'OFTEN',sc:'river',f:[[129,10,18,0,-14,-8],[118,14,22,0,-12,-6],[60,12,20,0,-12,-6],[183,14,22,0,-12,-6],[339,16,24,0,-12,-6],[349,15,20,1,-8,-4],[79,14,22,0,-12,-6,1]]},
  {k:'phenac',name:'Phenac City',w:'THE FOUNTAIN',b:'SOMETIMES',sc:'fount',f:[[129,10,18,0,-14,-8],[54,14,22,0,-12,-6],[270,12,20,0,-12,-6],[283,12,20,0,-12,-6],[118,16,24,0,-12,-6],[120,18,24,1,-8,-4]]},
- {k:'hq',name:'Pokémon HQ Lab',w:'THE BEACH',b:'OFTEN',sc:'port',f:[[129,10,18,0,-14,-8],[72,12,20,0,-12,-6],[98,14,22,0,-12,-6],[90,16,24,0,-12,-6],[116,15,23,0,-12,-6],[131,25,30,1,-8,-4]]},
+ {k:'hq',name:'Pokémon HQ Lab',w:'THE BEACH',b:'OFTEN',sc:'port',f:[[129,10,18,0,-14,-8],[72,12,20,0,-12,-6],[98,14,22,0,-12,-6],[90,16,24,0,-12,-6],[116,15,23,0,-12,-6],[131,25,30,1,-8,-4],[223,14,22,0,-12,-6,1]]},
  {k:'citadark',name:'Citadark Isle',w:'THE DARK SEA',b:'SOMETIMES',sc:'dark',f:[[73,35,42,0,-6,-2],[319,36,44,0,-6,-2],[130,38,45,0,-6,-2],[171,36,42,0,-6,-2],[321,38,45,0,-6,-2],[230,38,44,1,-4,0]]}];
+/* a spot's fish now: the 7th 1 only with Complete Pokédex (fish.js complete) */
+const fishOf=s=>s?s.f.filter(f=>!f[6]||(FISHO&&FISHO.complete)):[];
 const fLv=f=>{const b=FISHO&&FISHO.boss|0;if(b<=0)return[f[1],f[2]];const lo=Math.min(100,Math.max(2,b+f[4]));return[lo,Math.min(100,Math.max(lo,b+f[5]))]};
 const FNAME={129:'Magikarp',72:'Tentacool',320:'Wailmer',170:'Chinchou',370:'Luvdisc',222:'Corsola',118:'Goldeen',60:'Poliwag',183:'Marill',339:'Barboach',349:'Feebas',54:'Psyduck',270:'Lotad',283:'Surskit',120:'Staryu',98:'Krabby',90:'Shellder',116:'Horsea',131:'Lapras',73:'Tentacruel',319:'Sharpedo',130:'Gyarados',171:'Lanturn',321:'Wailord',230:'Kingdra'};
 const FMAX=5;
@@ -1260,7 +1262,7 @@ const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 function fStop(){clearTimeout(FT);clearInterval(FIV);FT=0;FIV=0;FHOLD=false;if(FST==='wait'||FST==='bite'||FST==='hook')FST='idle'}
 window.XDFish=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(FISHO))return;FISHO=o;if(fRes()&&FST==='sent')FST='kept';if(PAGES[cur]==='pd'&&MG==='fish'&&!['wait','bite','hook'].includes(FST))fishing()};
 function fCast(){const s=fSpot();if(!s)return;fStop();FST='wait';FMSG='';fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
-function fBite(){const s=fSpot();if(FST!=='wait')return;if(!s){fStop();fishing();return}const rare=s.f.filter(f=>f[3]),norm2=s.f.filter(f=>!f[3]);
+function fBite(){const s=fSpot();if(FST!=='wait')return;if(!s){fStop();fishing();return}const rare=fishOf(s).filter(f=>f[3]),norm2=fishOf(s).filter(f=>!f[3]);
  const f=rare.length&&Math.random()<.06?rare[0]:norm2[Math.floor(Math.random()*norm2.length)];
  const L=fLv(f);FCUR={n:f[0],lv:L[0]+Math.floor(Math.random()*(L[1]-L[0]+1)),rare:!!f[3],cm:0,spot:s.name};FCUR.cm=Math.round((FCUR.rare?90:40)+Math.random()*60+FCUR.lv);
  FST='bite';fishing();FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG='It got away… Tap REEL when it bites!';fishing()}},1400)}
@@ -1280,8 +1282,8 @@ function fishing(){const el=mgShell();
  const on=!FISHO||FISHO.on,s=fSpot(),left=fLeft(),res=fRes();
  const today=left===null?'<span style="color:#888">--</span>':`${left} <small>OF ${FISHO.max||FMAX} LEFT</small>`;
  const ty=n=>fType(n).map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('');
- const list=sp=>`<div class="fdl">${sp.f.map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr ${FCUR&&FCUR.n===f[0]&&FST==='caught'?'here':''}">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${fLv(f).join('–')}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT CAUGHT YET'}</span></div></div></div>`}).join('')}</div>`;
- const found=sp=>sp.f.filter(f=>FLS.got[f[0]]).length;
+ const list=sp=>`<div class="fdl">${fishOf(sp).map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr ${FCUR&&FCUR.n===f[0]&&FST==='caught'?'here':''}">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${fLv(f).join('–')}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT CAUGHT YET'}</span></div></div></div>`}).join('')}</div>`;
+ const found=sp=>fishOf(sp).filter(f=>FLS.got[f[0]]).length;
  const logList=`<div class="fdl">${FSPOTS.map(sp=>`<div class="fr ${s===sp?'here':''}"><span class="fcir" style="--c:64px"><b style="color:#ffd84a">${found(sp)}</b></span><div><div class="nm tx">${esc(sp.name)}</div><div class="sub"><span class="lv tx">${found(sp)} OF ${sp.f.length} FOUND · ${sp.w}</span></div></div></div>`).join('')}</div>`;
  const hook=FST==='hook',bite=FST==='bite',wait=FST==='wait';
  const bx=hook?'62%':'58%',by=hook?'60%':'56%',sc=s?s.sc:'port',line=wait||bite||hook;
@@ -1307,11 +1309,11 @@ function fishing(){const el=mgShell();
   mid=`<div class="mid"><div class="frame info"><div class="hd tx"><span class="lv" style="font-family:var(--f);font-size:22px;letter-spacing:1px">SPOT</span><span>${s?esc(s.name):'<span style="color:#888">No water here</span>'}</span></div>${scene}</div>
   <div class="rows">${hook
    ?`${row('LINE',`<div class="hpw"><div class="hpl fln">LINE</div><div class="trk"><div class="fill" id="flin" style="width:20%;transition:none"></div></div><span class="nums" id="flinn">20</span></div>`)}${row('REEL',`<div class="xp"><i id="frel" style="width:22%"></i></div>`)}${row('FISH','<span style="display:flex;align-items:center;gap:16px">'+fc(FCUR.n,1,44)+'<span style="color:#888;font:700 28px var(--f)">?????</span></span>')}${row('SIZE',FCUR.cm>=110?'<span style="color:#ffd84a">BIG ONE!</span>':'<span style="color:#c9cdd8">A FAIR ONE</span>')}${row('TODAY',today)}`
-   :`${row('WATER',s?s.w:'<span style="color:#888">NONE</span>')}${row('BITES',s?s.b:'<span style="color:#888">--</span>')}${row('FOUND',s?`${found(s)} <small>OF ${s.f.length}</small>`:'<span style="color:#888">--</span>')}${row('TODAY',today)}${row('CAUGHT',FLS.total)}`}</div></div>`;
+   :`${row('WATER',s?s.w:'<span style="color:#888">NONE</span>')}${row('BITES',s?s.b:'<span style="color:#888">--</span>')}${row('FOUND',s?`${found(s)} <small>OF ${fishOf(s).length}</small>`:'<span style="color:#888">--</span>')}${row('TODAY',today)}${row('CAUGHT',FLS.total)}`}</div></div>`;
   const tip=hook?'<div class="cmsg tx">Hold <span class="hl">REEL</span> to pull. Ease off when <span class="hl">LINE</span> turns red!</div>'
    :wait?'<div class="cmsg tx">Wait for a bite, then tap <span class="hl">REEL</span>!</div>'
    :FST==='lost'?`<div class="cmsg tx no">${esc(FMSG)}</div>`:fBusy()?`<div class="cmsg tx">${esc(FISHO.wait||'Sending your last fish to your game…')}</div>`:'';
-  memo2=FLOG||!s?memo('FISH LOG',(FST==='lost'?tip:'')+logList,'moves'):memo(hook?'REEL IN':`FOUND HERE &nbsp;${found(s)}/${s.f.length}`,tip+list(s),'moves');
+  memo2=FLOG||!s?memo('FISH LOG',(FST==='lost'?tip:'')+logList,'moves'):memo(hook?'REEL IN':`FOUND HERE &nbsp;${found(s)}/${fishOf(s).length}`,tip+list(s),'moves');
   btn=hook||bite?`<div class="dcb"><button class="r reel ${bite?'go':''}" data-fa="reel">REEL ●</button><button data-fa="free">LET IT GO</button></div>`
    :wait?`<div class="dcb"><button class="r reel" data-fa="reel">REEL ●</button><button data-fa="free">STOP</button></div>`
    :`<div class="dcb"><button class="r" data-fa="cast" ${s&&!fBusy()?'':'disabled'}>CAST ▶</button><button data-fa="log" ${s?'':'disabled'}>${FLOG?'FOUND HERE':'FISH LOG'}</button></div>`;
@@ -1588,11 +1590,11 @@ const lvNow=(story,lo,hi,m)=>{const b=WILD&&WILD.boss|0;if(!story||b<=0)return[m
 const lvTxt=L=>`Lv ${L[0]}${L[1]!==L[0]?'–'+L[1]:''} now`;
 function whereMore(id,d,n){
  const B=(t,x)=>`<div><b>${t}</b> ${x}</div>`,out=[],after=WILD&&WILD.after;
- const wild=(list,on,tag)=>{if(!WILD||!on)return;const at=[];let L=null,rare=0,late=0;
-  for(const p of list||[])for(const m of p[4])if(m[0]===n){at.push(p[0]);L=L||lvNow(p[1],p[2],p[3],m);rare|=m[4];late|=m[3]}
-  if(at.length)out.push(B(tag,`${esc(at.join(', '))}${late&&!after?' · after the story':` · ${lvTxt(L)}`}${rare?' · rare':''}`))};
+ const wild=(list,on,tag)=>{if(!WILD||!on)return;const at=[];let L=null,rare=0,late=0,night=0;
+  for(const p of list||[])for(const m of p[4])if(m[0]===n&&(!m[5]||WILD.con)){at.push(p[0]);L=L||lvNow(p[1],p[2],p[3],m);rare|=m[4];late|=m[3];night|=m[6]|0}
+  if(at.length)out.push(B(tag,`${esc(at.join(', '))}${late&&!after?' · after the story':` · ${lvTxt(L)}`}${rare?' · rare':''}${night?' · at night':''}`))};
  wild(WILD&&WILD.g,WILD&&WILD.gon,'WILD GRASS');wild(WILD&&WILD.o,WILD&&WILD.oon,'OVERWORLD');
- if(FISHO&&FISHO.on){const at=[];let f0=null;for(const s of FSPOTS)for(const f of s.f)if(f[0]===n){at.push(s.name);f0=f0||f}
+ if(FISHO&&FISHO.on){const at=[];let f0=null;for(const s of FSPOTS)for(const f of fishOf(s))if(f[0]===n){at.push(s.name);f0=f0||f}
   if(at.length)out.push(B('FISHING',`${esc(at.join(', '))} · ${lvTxt(fLv(f0))}${f0[3]?' · rare':''}`))}
  const lk=String(d.name||'').toLowerCase().replace(/[^a-z]/g,''),lg=RUMOR[lk];if(lg)out.push(B('LEGENDARY',`${esc(lg.where)} · ${esc(lg.hint)}`));
  const gf=GIFT[lk];if(gf)out.push(B('GIFT',`Mystery Gift · ${esc(gf.why)}`));

@@ -63,6 +63,8 @@ struct GrassMon {
   uint16_t weight = 1;
   bool afterStory = false;  // after_story: met only once the story is over (the post-game starters)
   bool rare = false;        // rare (overworld): only in a room's rare slot, about 1 visit in 10
+  bool complete = false;    // complete: only with Settings > Enhanced > Complete Pokedex (the ones that make one GBA game enough)
+  bool night = false;       // night: only from 7 in the evening to 6 in the morning (the device's clock)
 };
 struct Grass {
   std::string place;    // for the log and the companion

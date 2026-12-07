@@ -3004,6 +3004,7 @@ struct FishKind {
   u16 nat;
   u8 lo, hi;
   int8_t olo, ohi;
+  bool complete = false;  // only with Complete Pokedex (the page: the spot's fish with a 7th 1)
 };
 const FishKind kFish[] = {
     {129, 10, 18, -14, -8},                                                                                   // Magikarp
@@ -3011,6 +3012,7 @@ const FishKind kFish[] = {
     {118, 14, 24, -12, -6}, {60, 12, 20, -12, -6},  {183, 14, 22, -12, -6}, {339, 16, 24, -12, -6}, {349, 15, 20, -8, -4},  // Agate Village
     {54, 14, 22, -12, -6},  {270, 12, 20, -12, -6}, {283, 12, 20, -12, -6}, {120, 18, 24, -8, -4},                          // Phenac City
     {98, 14, 22, -12, -6},  {90, 16, 24, -12, -6},  {116, 15, 23, -12, -6}, {131, 25, 30, -8, -4},                          // Pokemon HQ Lab
+    {79, 14, 22, -12, -6, true}, {211, 14, 22, -12, -6, true}, {223, 14, 22, -12, -6, true},  // Complete Pokedex: Slowpoke (Agate), Qwilfish (Gateon), Remoraid (HQ Lab)
     {73, 35, 42, -6, -2},   {319, 36, 44, -6, -2},  {130, 38, 45, -6, -2},  {171, 36, 42, -6, -2}, {321, 38, 45, -6, -2}, {230, 38, 44, -4, 0},  // Citadark Isle
 };
 /* the levels a fish of this kind has now: the story's, or its own when the story can't be read */
@@ -3023,6 +3025,11 @@ void FishLevels(const FishKind& k, int boss, int& lo, int& hi) {
 }
 constexpr int kFishPerDay = 5;
 }  // namespace
+bool SettingIsOn(const char* id) {
+  const es::Registry& reg = es::Global();
+  const size_t i = reg.Find(id);
+  return i != es::kNoSetting && reg.ValueOf(i).i != 0;
+}
 void FishTick(int tick, bool quiet) {
   if (!sWorld.ok || floordata == nullptr) return;
   static bool loaded = false;
@@ -3051,7 +3058,9 @@ void FishTick(int tick, bool quiet) {
     const bool parsed = std::sscanf(line.c_str(), "%d,%d,%ld", &nat, &level, &nonce) == 3;
     bool known = false;
     const int boss = xd::challenges::StoryBossLevel(GSflagGet(0x3C4));
+    const bool complete = SettingIsOn("gameplay.complete_dex");
     for (const FishKind& k : kFish) {
+      if (k.complete && !complete) continue;
       int lo = 0, hi = 0;
       FishLevels(k, boss, lo, hi);
       if (k.nat == nat && level >= lo && level <= hi) known = true;
@@ -3086,6 +3095,7 @@ void FishTick(int tick, bool quiet) {
   if (tick % 30 != 13) return;
   const std::string t = std::string("window.XDFish&&XDFish({\"on\":") + (sWorld.xg ? "0" : "1") + ",\"day\":" + std::to_string(day) +
                         ",\"boss\":" + std::to_string(xd::challenges::StoryBossLevel(GSflagGet(0x3C4))) +
+                        ",\"complete\":" + (SettingIsOn("gameplay.complete_dex") ? "1" : "0") +
                         ",\"count\":" + std::to_string(count) + ",\"max\":" + std::to_string(kFishPerDay) +
                         ",\"res\":" + (result.empty() ? "null" : result) + ",\"wait\":" + JsonString(wait) + "});\n";
   static std::string last;
@@ -3095,11 +3105,6 @@ void FishTick(int tick, bool quiet) {
 /* 0.5.9: the wild grass and overworld Pokemon for the Dex's WHERE tab (wild.js): each place, whether its kind is on, its
    story_levels and Pokemon ([No., lowest, highest, after the story only, rare]). The page works out the levels "now" from boss
    (the story's next boss, as fish.js), so the list itself only changes with the story and the settings. */
-bool SettingIsOn(const char* id) {
-  const es::Registry& reg = es::Global();
-  const size_t i = reg.Find(id);
-  return i != es::kNoSetting && reg.ValueOf(i).i != 0;
-}
 void WildTick(int tick) {
   if (tick % 120 != 61 || floordata == nullptr) return;
   const xd::orreds::Data& d = xd::orreds::Current();
@@ -3107,7 +3112,7 @@ void WildTick(int tick) {
     std::string t;
     for (const auto& m : list)
       t += std::string(t.empty() ? "" : ",") + "[" + std::to_string(m.nat) + "," + std::to_string(m.low) + "," + std::to_string(m.high) + "," +
-           (m.afterStory ? "1" : "0") + "," + (m.rare ? "1" : "0") + "]";
+           (m.afterStory ? "1" : "0") + "," + (m.rare ? "1" : "0") + "," + (m.complete ? "1" : "0") + "," + (m.night ? "1" : "0") + "]";
     return t;
   };
   const auto place = [&](const std::string& name, bool story, int lo, int hi, const std::vector<xd::orreds::GrassMon>& list) {
@@ -3120,6 +3125,7 @@ void WildTick(int tick) {
   const std::string t = std::string("window.XDWild&&XDWild({\"boss\":") + std::to_string(xd::challenges::StoryBossLevel(GSflagGet(0x3C4))) +
                         ",\"after\":" + (PortXD_StoryStep(13, nullptr, nullptr) == 1 ? "1" : "0") +
                         ",\"gon\":" + (!xg && SettingIsOn("gameplay.wild_grass") ? "1" : "0") + ",\"oon\":" + (!xg && SettingIsOn("gameplay.overworld_pokemon") ? "1" : "0") +
+                        ",\"con\":" + (!xg && SettingIsOn("gameplay.complete_dex") ? "1" : "0") +
                         ",\"g\":[" + g + "],\"o\":[" + o + "]});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "wild.js", t)) last = t;

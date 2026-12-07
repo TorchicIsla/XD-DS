@@ -290,11 +290,12 @@ bool ReadWildMons(const json::Value& e, const std::string& place, std::vector<Gr
       if (!Whole(*w, 1, 1000, n)) return why = place + ": weight is 1 to 1000" + At(*w), false;
       gm.weight = static_cast<uint16_t>(n);
     }
-    for (const char* flag : {"after_story", "rare"}) {
+    const std::pair<const char*, bool*> flags[] = {{"after_story", &gm.afterStory}, {"rare", &gm.rare}, {"complete", &gm.complete}, {"night", &gm.night}};
+    for (const auto& [flag, to] : flags) {
       const json::Value* f = Field(m, flag);
       if (f == nullptr) continue;
       if (f->kind != json::Value::Kind::Bool) return why = place + ": " + flag + " is true or false" + At(*f), false;
-      (flag[0] == 'a' ? gm.afterStory : gm.rare) = f->boolean;
+      *to = f->boolean;
     }
     out.push_back(gm);
   }
@@ -412,8 +413,8 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
     }
     if (!ReadWildMons(e, o.place, o.pokemon, why)) return false;
     bool common = false;
-    for (const GrassMon& m : o.pokemon) common = common || (!m.rare && !m.afterStory);
-    if (!common) return why = o.place + ": needs at least one Pokemon that is neither rare nor after_story" + At(e), false;
+    for (const GrassMon& m : o.pokemon) common = common || (!m.rare && !m.afterStory && !m.complete && !m.night);
+    if (!common) return why = o.place + ": needs at least one Pokemon that is none of rare, after_story, complete and night" + At(e), false;
     got.push_back(std::move(o));
   }
   out = std::move(got);

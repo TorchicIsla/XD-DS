@@ -149,7 +149,13 @@ int main() {
               d.overworld[1].spots.size() == 6 && d.overworld[1].pokemon[2].nat == 7 && d.overworld[1].pokemon[2].rare && d.overworld[1].pokemon[2].afterStory &&
               d.overworld[5].pokemon[3].nat == 357 && d.overworld[5].pokemon[3].rare && !d.overworld[5].pokemon[3].afterStory && d.overworld[3].storyLow == -10,
           "overworld: six towns (the HQ Lab to Realgam), their spots and Pokemon; Squirtle a post-game rare at Gateon, Tropius rare at Realgam");
-    check(d.grass[4].pokemon.back().nat == 255 && d.grass[4].pokemon.back().afterStory && !d.grass[4].pokemon[0].afterStory,
+    {
+      int complete = 0, night = 0;
+      for (const auto& g : d.grass) for (const auto& m : g.pokemon) complete += m.complete;
+      for (const auto& o : d.overworld) for (const auto& m : o.pokemon) complete += m.complete, night += m.night && m.nat == 92;
+      check(complete == 23 && night == 1 && d.grass[4].pokemon[4].nat == 29, "Complete Pokedex: 23 more wild Pokemon (Nidoran F at the Outskirt Stand), Gastly at night in Pyrite");
+    }
+    check(d.grass[4].pokemon[3].nat == 255 && d.grass[4].pokemon[3].afterStory && !d.grass[4].pokemon[0].afterStory,
           "wild_grass: Torchic comes to the Outskirt Stand after the story");
     {
       od::Data b = d;

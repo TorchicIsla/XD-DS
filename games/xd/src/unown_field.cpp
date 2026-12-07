@@ -504,6 +504,30 @@ bool PlaceFor(int i) {
 }
 
 bool StoryOver();
+/* Complete Pokedex (0.5.9): the Pokemon marked complete (the ones that make one GBA game enough) come only with it on */
+bool CompleteOn() {
+  static bool checked = false, on = false;
+  if (!checked) {
+    const auto& reg = engine::settings::Global();
+    on = reg.Find("gameplay.complete_dex") != engine::settings::kNoSetting && reg.Bool("gameplay.complete_dex").Get();
+    checked = floordata != nullptr;
+  }
+  return on;
+}
+bool NightNow() {
+  const std::time_t t = std::time(nullptr);
+  std::tm lt{};
+#if defined(_WIN32)
+  localtime_s(&lt, &t);
+#else
+  localtime_r(&t, &lt);
+#endif
+  return lt.tm_hour >= 19 || lt.tm_hour < 6;
+}
+/* may this one come now: after_story ones once the story is over, complete ones with Complete Pokedex, night ones at night */
+bool MayCome(const xd::orreds::GrassMon& m, bool storyOver) {
+  return (!m.afterStory || storyOver) && (!m.complete || CompleteOn()) && (!m.night || NightNow());
+}
 /* wild grass: the hero's walk in this room's patches, each frame. True when a battle was started (the frame stops there). */
 bool GrassStep(int32_t room) {
   const int place = GrassPlaceOf(room);
@@ -540,12 +564,12 @@ bool GrassStep(int32_t room) {
   if (GrassRandom() % 100 >= g.rate || g.pokemon.empty()) return false;
   uint32_t total = 0;
   const bool over = StoryOver();  // after_story ones (the post-game starters) only once the story is over
-  for (const xd::orreds::GrassMon& m : g.pokemon) total += m.afterStory && !over ? 0 : m.weight;
+  for (const xd::orreds::GrassMon& m : g.pokemon) total += MayCome(m, over) ? m.weight : 0;
   if (total == 0) return false;
   uint32_t pick = GrassRandom() % total;
   const xd::orreds::GrassMon* mon = &g.pokemon.front();
   for (const xd::orreds::GrassMon& m : g.pokemon) {
-    if (m.afterStory && !over) continue;
+    if (!MayCome(m, over)) continue;
     if (pick < m.weight) {
       mon = &m;
       break;
@@ -607,11 +631,11 @@ bool StoryOver() { return PortXD_StoryStep(13, nullptr, nullptr) == 1; }
 const xd::orreds::GrassMon* PickWild(const std::vector<xd::orreds::GrassMon>& list, bool rare, bool over) {
   uint32_t total = 0;
   for (const auto& m : list)
-    if (m.rare == rare && (!m.afterStory || over)) total += m.weight;
+    if (m.rare == rare && MayCome(m, over)) total += m.weight;
   if (total == 0) return nullptr;
   uint32_t pick = GrassRandom() % total;
   for (const auto& m : list) {
-    if (m.rare != rare || (m.afterStory && !over)) continue;
+    if (m.rare != rare || !MayCome(m, over)) continue;
     if (pick < m.weight) return &m;
     pick -= m.weight;
   }

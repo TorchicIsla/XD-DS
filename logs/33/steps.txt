@@ -1,6 +1,13 @@
-native build: exit 1
+companion page script: ok
+PASS
+native build: exit 0
                total        used        free      shared  buff/cache   available
-Mem:           15701        1410        2715          55       11967       14291
+Mem:            7932         956         417          56        6930        6976
 Swap:           3071           0        3071
-Filesystem            Size  Used Avail Use% Mounted on
-/dev/mapper/cow-root  145G   52G   93G  36% /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        72G   56G   16G  78% /
+gradle download: exit 0
+gradle unzip: exit 0
+last good build: 31 (0593abe5067f345cf9e123c106897a4d95cc9f9d), its changelog 388 lines
+companion page: v0.5.9 build 33, 1 lines of notes (since build 31)
+gradle: exit 0

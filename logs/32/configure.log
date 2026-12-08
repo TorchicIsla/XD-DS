@@ -12,7 +12,7 @@
 -- Detecting CXX compile features - done
 -- xd: 64-bit build
 -- xd: building libusb 1.0.30
--- xd: libusb 1.0.30 for SDL: /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/libusb-install/lib/libusb-1.0.so
+-- xd: libusb 1.0.30 for SDL: /home/runner/work/ORRe/ORRe/build/android/arm64/libusb-install/lib/libusb-1.0.so
 -- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1")
 -- Detecting Target CPU Architecture
 -- Detecting Target CPU Architecture - ARM64
@@ -356,7 +356,7 @@
 -- Performing Test HAVE_ARM_MODE - Failed
 -- Checking for module 'libusb-1.0>=1.0.16'
 --   Package 'libusb-1.0', required by 'virtual:world', not found
--- Found LibUSB: /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/libusb-install/lib/libusb-1.0.so (found version "1.0.16-or-higher")
+-- Found LibUSB: /home/runner/work/ORRe/ORRe/build/android/arm64/libusb-install/lib/libusb-1.0.so (found version "1.0.16-or-higher")
 -- Performing Test HAVE_LIBUSB_H
 -- Performing Test HAVE_LIBUSB_H - Success
 -- Performing Test VULKAN_PASSED_ANDROID_CHECKS
@@ -523,66 +523,70 @@
 -- CMAKE_C_FLAGS and CMAKE_PREFIX_PATH CMake variables correctly.
 -- 
 -- Aurora patches changed: resetting the Aurora checkout and applying them all
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0001-unsized-vertex-arrays.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0002-viewport-depth-clamp.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0003-raw-efb-copy-registers.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0004-raw-texture-address.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0005-raw-tlut-registers.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0006-call-display-list-by-address.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0007-channel-color-merge.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0008-missing-texcoord-reads-zero.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0009-efb-kept-between-frames.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0010-arb-mip-check-mip-count.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0011-gxbool-one-byte-in-c.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0012-viewport-origin-342.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0013-efb-528-lines.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0014-card-time-source.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0015-texobj-zeroed-padding.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0016-widescreen.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0017-present-hooks.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0018-dawn-threads.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0019-fifo-color-capture.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0020-gamecube-rumble-off.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0021-frame-replay-view-override.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0022-widescreen-efb-copies.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0023-gpu-wait-watch.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0024-texture-source-observer.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0025-sampler-set-keeper.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0026-pipeline-stats.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0027-widescreen-fills.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0028-gpu-timing.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0029-texture-cache-sweep.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0030-shared-shader-cache.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0031-frame-interpolation.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0032-frame-interpolation-steady-pieces.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0033-called-lists-kept.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0034-texture-observer-mipmapped.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0035-window-stays-hidden.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0036-hidden-window-still-draws.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0037-widescreen-camera-veils.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0038-skip-all-ones-position-index.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0039-viewport-whole-pixels.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0040-gx-fifo-faster-scans.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0041-gx-known-pipeline-fast-path.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0042-gx-batch-hash-memo-layout-key-memo.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0043-look-options.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0044-extra-pictures.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0045-overlay-on-every-picture.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0046-view-override-scene-first.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0047-xxhash-cpu-dispatch.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0050-gx-draw-state-cache.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0055-wide-whole-pixel.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0060-thp-decode-faster.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0061-gx-hash-memo-array-key-fast-scan.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0062-gx-storage-overflow-guard.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0063-gx-drain-wait-stat.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0064-gx-hash-on-write.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0065-gx-texture-notes-audit-stress.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0066-test-skip-draws.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0067-gx-frame-buffer-overflow-guard.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0068-pipeline-wait-limit.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0069-overlay-in-present-pass.patch
--- Applied Aurora patch /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/third_party/patches/aurora/0070-intel-d3d11-texture-upload.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0001-unsized-vertex-arrays.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0002-viewport-depth-clamp.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0003-raw-efb-copy-registers.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0004-raw-texture-address.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0005-raw-tlut-registers.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0006-call-display-list-by-address.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0007-channel-color-merge.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0008-missing-texcoord-reads-zero.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0009-efb-kept-between-frames.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0010-arb-mip-check-mip-count.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0011-gxbool-one-byte-in-c.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0012-viewport-origin-342.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0013-efb-528-lines.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0014-card-time-source.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0015-texobj-zeroed-padding.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0016-widescreen.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0017-present-hooks.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0018-dawn-threads.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0019-fifo-color-capture.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0020-gamecube-rumble-off.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0021-frame-replay-view-override.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0022-widescreen-efb-copies.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0023-gpu-wait-watch.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0024-texture-source-observer.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0025-sampler-set-keeper.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0026-pipeline-stats.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0027-widescreen-fills.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0028-gpu-timing.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0029-texture-cache-sweep.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0030-shared-shader-cache.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0031-frame-interpolation.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0032-frame-interpolation-steady-pieces.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0033-called-lists-kept.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0034-texture-observer-mipmapped.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0035-window-stays-hidden.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0036-hidden-window-still-draws.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0037-widescreen-camera-veils.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0038-skip-all-ones-position-index.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0039-viewport-whole-pixels.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0040-gx-fifo-faster-scans.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0041-gx-known-pipeline-fast-path.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0042-gx-batch-hash-memo-layout-key-memo.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0043-look-options.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0044-extra-pictures.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0045-overlay-on-every-picture.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0046-view-override-scene-first.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0047-xxhash-cpu-dispatch.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0050-gx-draw-state-cache.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0055-wide-whole-pixel.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0060-thp-decode-faster.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0061-gx-hash-memo-array-key-fast-scan.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0062-gx-storage-overflow-guard.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0063-gx-drain-wait-stat.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0064-gx-hash-on-write.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0065-gx-texture-notes-audit-stress.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0066-test-skip-draws.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0067-gx-frame-buffer-overflow-guard.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0068-pipeline-wait-limit.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0069-overlay-in-present-pass.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0070-intel-d3d11-texture-upload.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0071-intel-d3d11-single-level-textures.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0073-intel-d3d11-classic-staging.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0074-vertex-fetch-self-check.patch
+-- Applied Aurora patch /home/runner/work/ORRe/ORRe/third_party/patches/aurora/0075-readback-colour-with-msaa.patch
 -- Performing Test XD_HAVE_JTHREAD
 -- Performing Test XD_HAVE_JTHREAD - Failed
 -- Performing Test XD_HAVE_JTHREAD_EXPERIMENTAL
@@ -634,7 +638,7 @@ Call Stack (most recent call first):
 -- Found ZLIB: /usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/28/libz.so (found version "1.3.0.1")
 -- Looking for pow in m
 -- Looking for pow in m - found
--- Using standard libconf header: /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/_deps/png-src/scripts/pnglibconf.h.prebuilt
+-- Using standard libconf header: /home/runner/work/ORRe/ORRe/build/android/arm64/_deps/png-src/scripts/pnglibconf.h.prebuilt
 -- Checking for module 'freetype2'
 --   Package 'freetype2', required by 'virtual:world', not found
 -- aurora: Fetching Freetype
@@ -734,7 +738,7 @@ VERSION 0.14.1
 -- TRACY_VERBOSE: OFF
 -- TRACY_NO_INTERNAL_MESSAGE: OFF
 -- TRACY_DEMANGLE: OFF
--- Using the multi-header code from /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/_deps/nlohmann_json-src/include/
+-- Using the multi-header code from /home/runner/work/ORRe/ORRe/build/android/arm64/_deps/nlohmann_json-src/include/
 -- aurora: nod auto-resolved provider: vendor
 -- aurora: Building nod (provider=vendor, linkage=static)
 -- Rust Toolchain: stable-x86_64-unknown-linux-gnu
@@ -744,13 +748,13 @@ VERSION 0.14.1
 -- Required link flags for target aarch64-linux-android: 
 -- Determining required link libraries for target x86_64-unknown-linux-gnu
 -- Required static libs for host target x86_64-unknown-linux-gnu: gcc_s;util;rt;pthread;m;dl;c
--- Found Rust: /home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc (found version "1.100.0")
--- xd: building from decomp snapshot b577ade490 (snapshot/CURRENT.txt)
+-- Found Rust: /home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc (found version "1.100.1")
+-- xd: building from decomp snapshot 8a1059d195 (snapshot/CURRENT.txt)
 -- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter
 -- xd: disc tables: 946 tables in 171 files taken from main.dol, 45 still compiled in (docs/port-readiness/COMPILED_DATA.md)
 -- xd: launcher without updater (games/xd/updates.txt is empty)
--- borealis: Android application properties: /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/borealis-android.properties
+-- borealis: Android application properties: /home/runner/work/ORRe/ORRe/build/android/arm64/borealis-android.properties
 -- xd: linker aliases for the kept inline constructors: OFF
--- Configuring done (75.6s)
--- Generating done (0.5s)
--- Build files have been written to: /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64
+-- Configuring done (96.9s)
+-- Generating done (0.8s)
+-- Build files have been written to: /home/runner/work/ORRe/ORRe/build/android/arm64

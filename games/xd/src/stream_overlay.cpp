@@ -133,6 +133,7 @@ int PortXD_OrreHard(void);                            // orre_ds_battle.cpp (0.5
 int PortXD_OrreHardOpen(void);
 int PortXD_OrreHardSet(int want);
 uint32_t PortXD_RouteFloor(void);  // routes.cpp
+void PortXD_RouteCheck(void);       // routes.cpp
 bool PortXD_DevGameAction(const char* action); // dev_menu.cpp: the companion's own game actions (fast travel, PURIFY NOW)
 const char* PortXD_DevMenuLastStatus(void);
 bool itemDataCheckValid(u16 id);
@@ -2678,7 +2679,7 @@ void KitTick(int tick, bool quiet) {
     } else if (v == "route") {  // 0.6.0: Route 1 (routes.cpp), the first new room between towns
       const uint32_t r = PortXD_RouteFloor();
       if (r == 0) msg = "Route 1 was not made (see the [routes] and [mods] lines in the log).";
-      else send("warp " + std::to_string(r) + " 0"), msg = ok ? "Warped to Route 1 (room 0x" + Hex(r) + ")." : msg;
+      else PortXD_RouteCheck(), send("warp " + std::to_string(r) + " 0"), msg = ok ? "Warped to Route 1 (room 0x" + Hex(r) + ")." : msg;
     } else if (v == "rwarp") {  // a mapped room (the kit's ROOMS list), by its id
       const long room = std::strtol(a, nullptr, 10);
       if (room <= 0 || room > 0x1F3) msg = "No such room.";

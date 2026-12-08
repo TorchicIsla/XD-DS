@@ -9,7 +9,10 @@
 
    Route 1 runs from Gateon Port (south end) to Agate Village (north end). This first version is for testing: the test kit
    warps in, and walking off either end takes you to that town's main entrance. */
+#include "data/xd_toc.h"
 #include "xd_user_folder.h"
+
+#include <port_disc.h>
 #include "xd_xg.h"
 
 #include <data_mods.h>
@@ -38,6 +41,7 @@ void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
 extern void* floordata;
 extern int32_t* floordata_number;
 bool PortXD_DevGameAction(const char* action);
+int32_t DVDConvertPathToEntrynum(const char* path);
 }
 
 namespace {
@@ -162,6 +166,42 @@ void Prepare(engine::mods::LoadOptions& options, std::vector<engine::mods::DataM
 }
 
 }  // namespace xd::routes
+
+/* 0.6.0 test 3: before the warp, what the game will need to open the room, in the log: its row's archive groups, their
+   names in the archive list (GSfsys.toc, as the game reads it, with the mods' changes) and whether the disc finds each file.
+   (Test 2 and 3 never got there: the game kept failing to open a file.) */
+extern "C" void PortXD_RouteCheck(void) {
+  const uint32_t route = RouteFloor();
+  if (route == 0 || floordata == nullptr || floordata_number == nullptr) return;
+  const FloorRow* rows = static_cast<const FloorRow*>(floordata);
+  const FloorRow* row = nullptr;
+  for (int32_t i = 0; i < *floordata_number; i++)
+    if (rows[i].floorID == route) row = &rows[i];
+  if (row == nullptr) {
+    std::fprintf(stderr, "[routes] check: no row for room 0x%X among %d\n", static_cast<unsigned>(route), static_cast<int>(*floordata_number));
+    return;
+  }
+  std::fprintf(stderr, "[routes] check: room 0x%X (row %d of %d): area %u kind %u map 0x%X groups %u %u %u %u %u\n", static_cast<unsigned>(route),
+               static_cast<int>(row - rows), static_cast<int>(*floordata_number), row->area, row->kind, static_cast<unsigned>(row->mapResID),
+               static_cast<unsigned>(row->groupID[0]), static_cast<unsigned>(row->groupID[1]), static_cast<unsigned>(row->groupID[2]),
+               static_cast<unsigned>(row->groupID[3]), static_cast<unsigned>(row->groupID[4]));
+  size_t size = 0;
+  uint8_t* raw = PortDisc_ReadFile("GSfsys.toc", &size);
+  std::vector<uint8_t> toc;
+  if (raw != nullptr) toc.assign(raw, raw + size), PortDisc_Free(raw);
+  xd::toc::Toc t;
+  if (!xd::toc::Read(toc, t)) {
+    std::fprintf(stderr, "[routes] check: GSfsys.toc not read (%zu bytes)\n", size);
+    return;
+  }
+  for (uint32_t g : row->groupID) {
+    if (g == 0) continue;
+    const std::string name = xd::toc::Name(toc, t, g);
+    const std::string file = name + ".fsys";
+    std::fprintf(stderr, "[routes] check: group %u = \"%s\" (%u groups in the list): disc entry %d\n", static_cast<unsigned>(g), name.c_str(),
+                 static_cast<unsigned>(t.count), name.empty() ? -1 : static_cast<int>(DVDConvertPathToEntrynum(file.c_str())));
+  }
+}
 
 /* the test kit's ROUTE 1: "warp <floor> 0" (0 when the route was not made) */
 extern "C" uint32_t PortXD_RouteFloor(void) { return RouteFloor(); }

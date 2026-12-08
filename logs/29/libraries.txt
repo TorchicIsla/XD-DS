@@ -1,2 +1,2 @@
-405992768 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/games/xd/libxdgame.so
-69104 /home/runner/work/Pokemon-XD-PC-Port/Pokemon-XD-PC-Port/build/android/arm64/games/xd/libmain.so
+423659040 /home/runner/work/ORRe/ORRe/build/android/arm64/games/xd/libxdgame.so
+69024 /home/runner/work/ORRe/ORRe/build/android/arm64/games/xd/libmain.so

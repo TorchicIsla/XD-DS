@@ -569,7 +569,7 @@ void AddGrassRooms(engine::mods::LoadResult& result, const engine::mods::DiscVie
 }
 }
 
-namespace xd::routes { void Prepare(engine::mods::LoadOptions& options, std::vector<engine::mods::DataModFile>& files); }  // routes.cpp
+namespace xd::routes { void AddRoutes(engine::mods::LoadResult& result, const engine::mods::DiscView& disc); }  // routes.cpp
 extern "C" const char* PortXD_LanguageText(void);
 extern "C" bool PortXD_LanguageMenuTable(void);
 
@@ -796,7 +796,6 @@ extern "C" bool PortXD_LoadMods(void) {
   xd::modern::Prepare(xd::pt::BootModernTypes(), xd::gen4::Loaded(), gen4Files);
   xd::rulegen::PrepareNumbers(xd::gen4::Loaded() ? xd::pt::BootRuleGen() : 3, gen4Files);
   xd::rulegen::PrepareLearnsets(xd::gen4::Loaded() ? xd::pt::BootLearnsetGen() : 3, gen4Files);
-  xd::routes::Prepare(options, gen4Files);  // ORRE DS's routes (0.6.0): new rooms between the towns, built from the player's disc
   {
     std::string layers = "base disc";
     if (std::strcmp(xd::languages::Active()->id, "us") != 0) layers += std::string(" > Languages (") + xd::languages::Active()->name + ")";
@@ -958,6 +957,7 @@ extern "C" bool PortXD_LoadMods(void) {
   RepairDuplicateTocIds(result);
   AddLooksShinyArchives(result);
   AddGrassRooms(result, options.disc);
+  xd::routes::AddRoutes(result, options.disc);  // ORRE DS's routes (0.6.0): built over an unused room, like the grass
   xd::pt::AfterModsLoaded(result, options.modsFolder, options.listFile, options.disc);
   for (const em::Message& m : result.messages) {
     static const char* const kLabel[] = {"", "warning: ", "problem: "};

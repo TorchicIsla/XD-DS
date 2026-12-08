@@ -1,11 +1,12 @@
 /* ORRE DS's routes (0.6.0): new rooms between the towns, walked instead of jumping on the world map.
 
-   A route is a NEW room of the game, made the way a mod makes one (docs/modding/rooms.md): ORRE DS hands the mods' loader a
-   built-in data file that adds the room ("floors": a copy of S2_out_2, a small outdoor room with no people, its own pieces
-   hidden and the route laid 1500 to the east of them) and a folder with
-   the room's recipe (data/routes/route_1.json, built into the program: names of rooms and pieces of the player's own disc)
-   and its walkable ground (a flat strip, parts/ground.glb, written here). The game builds the room from the player's disc
-   at start-up. The new room comes after every room of the game, so no room of the game changes number.
+   A route is built over one of the game's unused rooms, in place, the way ORRE DS's wild grass changes its rooms (the path
+   that works on the Thor): the developers' empty test room TEST000 (a floor no player ever reaches) is rebuilt at start-up
+   from a recipe (data/routes/route_1.json, built into the program: names of rooms and pieces of the player's own disc) plus
+   a walkable ground strip made here (parts/ground.glb). No room is added and no room changes number, so saves are not
+   touched. (Tests 1-3 added a NEW room the way a mod does; the game never managed to open its new archive on the Thor.)
+
+   The test room keeps its own entrance and camera: on arrival the hero is put at the route's south end.
 
    Route 1 runs from Gateon Port (south end) to Agate Village (north end). This first version is for testing: the test kit
    warps in, and walking off either end takes you to that town's main entrance. */
@@ -15,22 +16,20 @@
 #include <port_disc.h>
 #include "xd_xg.h"
 
-#include <data_mods.h>
+#include "data/xd_room_lib.h"
+
 #include <mods.h>
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
 #include <string>
 #include <vector>
 
 extern const char kRoute1RecipeText[];
 extern const unsigned long kRoute1RecipeText_size;
-
-namespace fs = std::filesystem;
 
 extern "C" {
 int32_t GSfloorGetCurrent(void);
@@ -38,6 +37,7 @@ bool GSfloorIsFloorPushed(void);
 uint8_t fightIsFight(void);
 int32_t windowGetActiveID(void);
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
+void peopleSetPos(uint32_t groupID, uint32_t peopleID, void* pos);
 extern void* floordata;
 extern int32_t* floordata_number;
 bool PortXD_DevGameAction(const char* action);
@@ -47,7 +47,6 @@ int32_t DVDConvertPathToEntrynum(const char* path);
 namespace {
 
 struct RouteVec { float x, y, z; };
-constexpr const char* kMod = "orreds_routes";
 constexpr float kEnd = 462.f;  // past this (either way along z) the route ends; the canyon runs from z 470 (south) to -470 (north)
 constexpr uint32_t kGateon = 0x99, kAgate = 0x84;
 
@@ -60,10 +59,8 @@ struct FloorRow {
   uint32_t groupID[5];
 };
 
-/* 0.6.0 test 2: the route is a copy of S2_out_2, not of the empty test room TEST000 (the warp into a copy of that never
-   finished, most likely because it has no script); the copied room's own walls and exits stay where they were, 1500 west
-   of the route, out of reach */
-constexpr float kRouteX = 1500.f;
+constexpr float kRouteX = 0.f;
+constexpr const char* kRouteRoom = "TEST000";  // the unused room the route is built over
 float PathX(float z) { return kRouteX + 45.f * std::sin(z / 170.f); }
 
 /* the route's walkable ground: a strip 220 wide along the path, 20 long a step, as glTF (the room builder makes its triangles
@@ -108,34 +105,36 @@ std::vector<uint8_t> GroundGlb() {
   return out;
 }
 
-bool WriteIfChanged(const fs::path& p, const void* data, size_t size) {
-  {
-    std::ifstream in(p, std::ios::binary);
-    if (in) {
-      std::string old((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-      if (old.size() == size && std::memcmp(old.data(), data, size) == 0) return true;
-    }
-  }
-  std::error_code ec;
-  fs::create_directories(p.parent_path(), ec);
-  std::ofstream out(p, std::ios::binary | std::ios::trunc);
-  out.write(static_cast<const char*>(data), static_cast<std::streamsize>(size));
-  return static_cast<bool>(out);
-}
-
 uint32_t sRouteFloor = 0;
 bool sLooked = false;
 
-/* the route's floor: a new room gets a number above every room of the game (the log's "floordata #4002"), so it is the
-   highest; the game's own rooms stay below 0x400. (0.6.0 test 1 looked for an archive group above 5000 instead, and found a
-   room of the game: the title screen's demo.) */
+/* the archive list as the game reads it (GSfsys.toc): group number -> archive name */
+bool ReadToc(std::vector<uint8_t>& bytes, xd::toc::Toc& t) {
+  size_t size = 0;
+  uint8_t* raw = PortDisc_ReadFile("GSfsys.toc", &size);
+  if (raw == nullptr) return false;
+  bytes.assign(raw, raw + size);
+  PortDisc_Free(raw);
+  return xd::toc::Read(bytes, t);
+}
+
+bool sBuilt = false;
+
+/* the route's floor: the room whose archive is TEST000 */
 uint32_t RouteFloor() {
+  if (!sBuilt) return 0;
   if (sLooked || floordata == nullptr || floordata_number == nullptr) return sRouteFloor;
   sLooked = true;
+  std::vector<uint8_t> bytes;
+  xd::toc::Toc t;
+  if (!ReadToc(bytes, t)) {
+    std::fprintf(stderr, "[routes] the archive list could not be read: no Route 1\n");
+    return 0;
+  }
   const FloorRow* rows = static_cast<const FloorRow*>(floordata);
-  for (int32_t i = 0; i < *floordata_number; i++)
-    if (rows[i].floorID >= 0x400 && rows[i].floorID > sRouteFloor) sRouteFloor = rows[i].floorID;
-  std::fprintf(stderr, "[routes] Route 1 is room 0x%X%s\n", static_cast<unsigned>(sRouteFloor), sRouteFloor == 0 ? " (not made: see the [mods] lines)" : "");
+  for (int32_t i = 0; i < *floordata_number && sRouteFloor == 0; i++)
+    if (rows[i].groupID[0] != 0 && xd::toc::Name(bytes, t, rows[i].groupID[0]) == kRouteRoom) sRouteFloor = rows[i].floorID;
+  std::fprintf(stderr, "[routes] Route 1 is room 0x%X (%s)%s\n", static_cast<unsigned>(sRouteFloor), kRouteRoom, sRouteFloor == 0 ? ": the game has no such room" : "");
   return sRouteFloor;
 }
 
@@ -143,26 +142,43 @@ uint32_t RouteFloor() {
 
 namespace xd::routes {
 
-/* called while the mods load (mods_boot.cpp): the built-in data file and folder of the routes */
-void Prepare(engine::mods::LoadOptions& options, std::vector<engine::mods::DataModFile>& files) {
+/* called after the mods load (mods_boot.cpp, next to the wild grass): TEST000.fsys rebuilt as Route 1 */
+void AddRoutes(engine::mods::LoadResult& result, const engine::mods::DiscView& disc) {
   if (xd::xg::On()) return;  // XD's rooms only
-  const fs::path folder = xd::SettingsFolder() / L"cache" / L"orreds_routes";
-  const fs::path room = folder / L"rooms" / L"route_1";
-  const std::vector<uint8_t> glb = GroundGlb();
-  if (!WriteIfChanged(room / L"room.json", kRoute1RecipeText, kRoute1RecipeText_size) ||
-      !WriteIfChanged(room / L"parts" / L"ground.glb", glb.data(), glb.size())) {
-    std::fprintf(stderr, "[routes] could not write the routes' files in %s: no routes\n", folder.string().c_str());
+  const std::string file = xd::rooms::FindArchiveFile(disc.files, kRouteRoom);
+  if (file.empty()) {
+    std::fprintf(stderr, "[routes] the disc has no %s.fsys: no Route 1\n", kRouteRoom);
     return;
   }
-  engine::mods::DataModFile d;
-  d.mod = kMod;
-  d.builtIn = true;
-  d.modName = "ORRE DS routes";
-  d.label = "orreds_routes/data/story_rooms.json";
-  d.text = "{ \"add\": { \"floors\": { \"route_1\": { \"copy\": \"S2_out_2\" } } } }";
-  files.push_back(std::move(d));
-  options.builtInFolders[kMod] = folder;
-  std::fprintf(stderr, "[routes] Route 1 (Gateon Port to Agate Village) handed to the room builder\n");
+  for (const engine::mods::Replacement& r : result.files)
+    if (r.discPath == file) {
+      std::fprintf(stderr, "[routes] a mod changes %s: no Route 1\n", file.c_str());
+      return;
+    }
+  const std::vector<uint8_t> glb = GroundGlb();
+  const auto read = [&](const std::string& path, std::vector<uint8_t>& out) { return disc.read && disc.read(path, out); };
+  const auto part = [&](const std::string& path, std::vector<uint8_t>& out) {
+    if (path != "parts/ground.glb") return false;
+    out = glb;
+    return true;
+  };
+  const auto t0 = std::chrono::steady_clock::now();
+  xd::rooms::BuiltRoom room;
+  if (!xd::rooms::BuildRoom(std::string(kRoute1RecipeText, kRoute1RecipeText_size), kRouteRoom, read, disc.files, room, part)) {
+    for (const std::string& why : room.problems) std::fprintf(stderr, "[routes] Route 1: %s\n", why.c_str());
+    std::fprintf(stderr, "[routes] Route 1 could not be made\n");
+    return;
+  }
+  const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+  std::fprintf(stderr, "[routes] Route 1 (Gateon Port to Agate Village) built over %s: %d pieces, %zu KB, %lld ms\n", file.c_str(), room.out.pieces,
+               room.archive.size() >> 10, ms);
+  engine::mods::Replacement r;
+  r.discPath = file;
+  r.data = std::move(room.archive);
+  r.rebuilt = true;
+  r.from = "ORRE DS routes";
+  result.files.push_back(std::move(r));
+  sBuilt = true;
 }
 
 }  // namespace xd::routes
@@ -213,11 +229,25 @@ extern "C" void PortXD_RoutesFrame(void) {
     wait--;
     return;
   }
+  static int32_t lastFloor = -1;
+  static int arrive = 0;
   const uint32_t route = RouteFloor();
-  if (route == 0 || GSfloorGetCurrent() != static_cast<int32_t>(route)) return;
+  const int32_t cur = GSfloorGetCurrent();
+  if (cur != lastFloor) {
+    lastFloor = cur;
+    arrive = route != 0 && cur == static_cast<int32_t>(route) ? 20 : 0;  // a few frames in, the room is up
+  }
+  if (route == 0 || cur != static_cast<int32_t>(route)) return;
   if (fightIsFight() != 0 || GSfloorIsFloorPushed() || windowGetActiveID() != 0) return;
   RouteVec p{};
   peopleGetPos(0, 0x64, &p);
+  if (arrive > 0 && --arrive == 0) {  // the test room's own entrance is at its middle: the route starts at its south end
+    RouteVec start{PathX(440.f), 0.f, 440.f};
+    std::fprintf(stderr, "[routes] Route 1: arrived at (%.0f, %.0f, %.0f): put at the south end\n", p.x, p.y, p.z);
+    peopleSetPos(0, 0x64, &start);
+    return;
+  }
+  if (arrive > 0) return;
   const uint32_t to = p.z > kEnd ? kGateon : p.z < -kEnd ? kAgate : 0;
   if (to == 0) return;
   std::fprintf(stderr, "[routes] Route 1: off the %s end at (%.0f, %.0f): to room 0x%X\n", to == kGateon ? "south" : "north", p.x, p.z, static_cast<unsigned>(to));

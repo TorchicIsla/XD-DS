@@ -149,7 +149,52 @@ struct Placed {
   uint16_t room = 0;
   UfVec at{}, face{};
 } sPlaced[kSpotCount];
-uint16_t RoomOf(int i) { return i >= 0 && i < kSpotCount && sPlaced[i].set ? sPlaced[i].room : kSpots[i].room; }
+/* 0.6.0: where each letter waits in its room, picked from the rooms' own floors (the test kit's room maps): tucked into a
+   corner, up against a wall (raised, as if stuck to it), in a dead-end nook, and E in a corner of a house in Agate. Faces
+   out into the room. The test kit's PLACE HERE still moves any of them (unown_places.txt wins); M and B (Mt. Battle) keep
+   their place by the entrance. */
+struct Fixed {
+  char letter;
+  uint16_t room;
+  float x, y, z, face;
+};
+const Fixed kFixed[] = {
+    {'O', 0xA4, -82.6f, 2.0f, -30.6f, 0.785f},  // corner
+    {'H', 0x8C, 9.5f, 10.0f, -72.8f, -1.374f},  // wall
+    {'I', 0x8C, -74.5f, 2.0f, -92.8f, 1.046f},  // corner
+    {'G', 0x99, -7.5f, 3.0f, 227.5f, 0.785f},  // nook
+    {'W', 0x99, -430.5f, 9.0f, -177.5f, 2.553f},  // wall
+    {'A', 0x84, 137.5f, -4.0f, 71.6f, 0.982f},  // corner
+    {'E', 0x86, 2.1f, 2.0f, -1.3f, -0.196f},  // house
+    {'C', 0x0A, -2.3f, 10.0f, -113.1f, -1.767f},  // wall
+    {'P', 0x77, -55.2f, 2.0f, -69.2f, 1.767f},  // nook
+    {'Y', 0x77, 178.8f, 10.0f, -531.2f, -2.160f},  // wall
+    {'X', 0x5A, 59.0f, 2.0f, 65.0f, 1.178f},  // corner
+    {'Q', 0x5B, -25.0f, 10.0f, -53.0f, 0.393f},  // wall
+    {'V', 0x5C, -25.0f, 2.0f, -43.0f, 0.589f},  // corner
+    {'F', 0x64, -50.2f, 34.0f, -116.2f, 2.356f},  // nook
+    {'N', 0x64, 74.8f, 10.0f, 36.2f, -0.589f},  // wall
+    {'D', 0x65, 51.0f, 2.0f, -2.2f, 1.571f},  // corner
+    {'L', 0x24, -5.0f, 10.0f, -32.0f, -0.196f},  // wall
+    {'K', 0xA9, -1.5f, 2.0f, -83.0f, 2.945f},  // corner
+    {'S', 0xA5, -50.5f, 2.0f, -26.3f, 0.589f},  // nook
+    {'R', 0x2E, -45.0f, 1.0f, 48.6f, 2.356f},  // corner
+    {'T', 0x2E, 47.0f, 1.0f, -45.4f, -0.785f},  // corner
+    {'U', 0x2E, 47.0f, 1.0f, 48.6f, -2.356f},  // nook
+    {'J', 0x40, -67.0f, 10.0f, 39.0f, -0.196f},  // wall
+    {'Z', 0x53, 9.0f, 2.0f, 83.0f, -1.767f},  // corner
+};
+const Fixed* FixedOf(int i) {
+  if (i < 0 || i >= kSpotCount) return nullptr;
+  for (const Fixed& f : kFixed)
+    if (f.letter == kSpots[i].letter) return &f;
+  return nullptr;
+}
+uint16_t RoomOf(int i) {
+  if (i >= 0 && i < kSpotCount && sPlaced[i].set) return sPlaced[i].room;
+  if (const Fixed* f = FixedOf(i)) return f->room;
+  return kSpots[i].room;
+}
 bool sRespawn = false;  // a letter or a legendary preview was placed in this room: what stands here makes way, then it shows
 /* a spot by index: the 26 letters, or the legendary (from its Poké Spot's first entrance, further in than the Unown there) */
 Spot SpotAt(int i) {
@@ -519,6 +564,10 @@ bool PlaceFor(int i) {
   }
   if (i >= 0 && i < kSpotCount && sPlaced[i].set) {  // the test kit's PLACE HERE
     S.at = sPlaced[i].at, S.face = sPlaced[i].face;
+    return true;
+  }
+  if (const Fixed* f = FixedOf(i)) {  // 0.6.0: its own corner or wall of the room
+    S.at = UfVec{f->x, f->y, f->z}, S.face = UfVec{0.f, f->face, 0.f};
     return true;
   }
   const Spot sp = SpotAt(i);
@@ -1177,7 +1226,7 @@ extern "C" int PortXD_UnownLetterOf(uint32_t rnd) {
 extern "C" void PortXD_UnownSetCaughtMask(uint32_t mask) { sCaught = mask; }
 extern "C" int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter) {
   if (i < 0 || i >= kSpotCount) return 0;
-  *room = RoomOf(i), *entrance = sPlaced[i].set ? 0 : kSpots[i].entrance, *letter = kSpots[i].letter;
+  *room = RoomOf(i), *entrance = sPlaced[i].set || FixedOf(i) != nullptr ? 0 : kSpots[i].entrance, *letter = kSpots[i].letter;
   return 1;
 }
 /* PLACE HERE: letter i five steps in front of the player, facing them; returns where (for the file and the log) */

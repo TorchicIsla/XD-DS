@@ -4,6 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.9
 ### New
+- **Route 1 (testing):** the first new route, a short canyon from Gateon Port to Agate Village, built from your own disc when the game starts (desert at the Gateon end, grass and bushes toward Agate). For now only the test kit's ROOMS ▸ Route 1 takes you there; walking off either end takes you to that town.
 - **"Emerald Added!":** choosing a GBA ROM now shows what it unlocked for that game: contests, its Poké Spot visitors (with their pictures), its Pokédex entries, the Walker's sprites and its Link reward fossil.
 - **Orre Walker, where you are:** the world map's own photo of the place you're in pans slowly behind your pal as it walks. Places without a photo keep the green hills.
 - **Contest moves come alive:** each appeal now plays the move's own effect from your Emerald ROM on Hoenn TV (Ember's flames fly at the judge, Thunderbolt's sparks and orb, Razor Leaf's leaves and the hit), with the Pokémon's cry. The contest also takes Emerald's pace: the Pokémon comes on, its move runs for as long as it does in Emerald, then the hearts. **FAST** on the contest screen keeps the old quick steps. If you picked your ROM before this build, choose it again in ⚙ DATA ▸ GBA ROM to add the effects.

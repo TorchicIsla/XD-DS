@@ -227,6 +227,7 @@ extern "C" uint32_t PortXD_RouteFloor(void) { return RouteFloor(); }
 
 /* each frame: on the route, walking off an end goes to that town's main entrance (Gateon Port south, Agate Village north) */
 extern "C" void PortXD_RoutesFrame(void) {
+  if (!xd::routes::kRoutesOn) return;  // shelved: and the floors are not up yet on the first frames, so nothing here may ask for them
   static int wait = 0;
   if (wait > 0) {
     wait--;
@@ -235,6 +236,7 @@ extern "C" void PortXD_RoutesFrame(void) {
   static int32_t lastFloor = -1;
   static int arrive = 0;
   const uint32_t route = RouteFloor();
+  if (route == 0) return;  // no Route 1 room built: nothing to watch
   const int32_t cur = GSfloorGetCurrent();
   if (cur != lastFloor) {
     lastFloor = cur;

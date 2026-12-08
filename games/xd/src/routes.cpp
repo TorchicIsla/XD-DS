@@ -1,7 +1,7 @@
 /* ORRE DS's routes (0.6.0): new rooms between the towns, walked instead of jumping on the world map.
 
    A route is built over one of the game's unused rooms, in place, the way ORRE DS's wild grass changes its rooms (the path
-   that works on the Thor): the developers' empty test room TEST000 (a floor no player ever reaches) is rebuilt at start-up
+   that works on the Thor): the last of the developers' empty test rooms, TEST004 (a floor no player ever reaches) is rebuilt at start-up
    from a recipe (data/routes/route_1.json, built into the program: names of rooms and pieces of the player's own disc) plus
    a walkable ground strip made here (parts/ground.glb). No room is added and no room changes number, so saves are not
    touched. (Tests 1-3 added a NEW room the way a mod does; the game never managed to open its new archive on the Thor.)
@@ -17,6 +17,8 @@
 #include "xd_xg.h"
 
 #include "data/xd_room_lib.h"
+
+#include <game/pxdvs/app/floor/floorData.h>
 
 #include <mods.h>
 
@@ -50,17 +52,11 @@ struct RouteVec { float x, y, z; };
 constexpr float kEnd = 462.f;  // past this (either way along z) the route ends; the canyon runs from z 470 (south) to -470 (north)
 constexpr uint32_t kGateon = 0x99, kAgate = 0x84;
 
-/* FloorData (decomp: floorData.h), only as far as needed */
-struct FloorRow {
-  uint8_t area, kind;
-  uint16_t floorID;
-  uint32_t mapResID;
-  uint32_t gfx, chars, positions, fieldCamera, placeName, preFunc, mainFunc, postFunc, offscreen;
-  uint32_t groupID[5];
-};
+using FloorRow = FloorData;  // decomp: floorData.h (the port's own layout of the rows)
 
 constexpr float kRouteX = 0.f;
-constexpr const char* kRouteRoom = "TEST000";  // the unused room the route is built over
+constexpr const char* kRouteRoom = "TEST004";  // the unused room the route is built over (0.6.0 test 5: not TEST000, which the
+                                               // game may read at start-up: test 4 crashed while booting)
 float PathX(float z) { return kRouteX + 45.f * std::sin(z / 170.f); }
 
 /* the route's walkable ground: a strip 220 wide along the path, 20 long a step, as glTF (the room builder makes its triangles
@@ -162,6 +158,7 @@ void AddRoutes(engine::mods::LoadResult& result, const engine::mods::DiscView& d
     out = glb;
     return true;
   };
+  std::fprintf(stderr, "[routes] Route 1: building over %s\n", file.c_str());
   const auto t0 = std::chrono::steady_clock::now();
   xd::rooms::BuiltRoom room;
   if (!xd::rooms::BuildRoom(std::string(kRoute1RecipeText, kRoute1RecipeText_size), kRouteRoom, read, disc.files, room, part)) {

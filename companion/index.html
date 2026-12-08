@@ -748,7 +748,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .con8{gap:12px}.cpk{display:flex;gap:8px;flex:none}.cpk button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;border-radius:12px;color:#fff;background:linear-gradient(180deg,#262a36,#181a22);box-shadow:inset 0 0 0 2px #3a4054;font:800 15px var(--f)}
 .cpk button.on{box-shadow:inset 0 0 0 3px #2bb3c4}.cpk button:disabled{opacity:.35}.cpk button>*{pointer-events:none}
 .ccat,.crank{display:flex;gap:8px;flex:none}.ccat button,.crank button{flex:1;height:52px;border:0;color:#fff;font:italic 900 19px var(--f);letter-spacing:1px;background:linear-gradient(180deg,#3b3f4c,#1d1f27);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
-.ccat button.on{background:var(--c)}.crank button.on{background:linear-gradient(180deg,#ff5a50,#b5141a)}.crank button:disabled{opacity:.4}
+.cspd button{height:40px;font-size:16px}.cspd button.on{background:linear-gradient(180deg,#3ab0c4,#1a6a7a)!important}.ccat button.on{background:var(--c)}.crank button.on{background:linear-gradient(180deg,#ff5a50,#b5141a)}.crank button:disabled{opacity:.4}
 .cnds{display:flex;flex-direction:column;gap:6px}.cnd{display:flex;align-items:center;gap:12px;font:800 18px var(--f)}.cnd span{width:90px}.cnd i{flex:1;height:14px;border-radius:7px;background:#2a2d38;overflow:hidden}.cnd i b{display:block;height:100%}.cnd em{width:44px;text-align:right;font-style:normal;color:#c9cdd8}
 .ribs{display:flex;gap:6px;margin-top:10px;min-height:48px;align-items:center;font:700 17px var(--f)}.ribs img{width:48px;height:48px;image-rendering:pixelated}
 .clh{display:flex;align-items:center;gap:14px;flex:none}.clh b{font:italic 900 26px var(--f)}.lmp{margin-left:auto;display:flex;gap:6px}.lmp i{width:20px;height:20px;border-radius:50%;background:#3a3220;box-shadow:0 0 0 2px #111}.lmp i.on{background:radial-gradient(circle at 40% 35%,#fff6c0,#ffc21a 45%,#a86a00);box-shadow:0 0 0 2px #111,0 0 10px #ffc21a}
@@ -1346,7 +1346,12 @@ function daycare(){if(MG!=='dc')return;const el=mgShell();
 let GART=null,CD=null,PAL=null,PALN=0,PALPICK=false,PALWALK=0,PALWT=0,CONG=null;
 const CATS=['COOL','BEAUTY','CUTE','SMART','TOUGH'],CATC=['#e8483c','#3d8fe0','#f07ab0','#4bb85a','#e8b23c'],RANKS=['NORMAL','SUPER','HYPER','MASTER'];
 const PALITEMS={2:'Ultra Ball',3:'Great Ball',4:'Poké Ball',13:'Potion',14:'Antidote',15:'Burn Heal',17:'Awakening',18:'Parlyz Heal',22:'Super Potion',68:'Rare Candy',69:'PP Up',103:'TinyMushroom',106:'Pearl',108:'Stardust',109:'Star Piece',110:'Nugget',138:'Leppa Berry',139:'Oran Berry',141:'Lum Berry',142:'Sitrus Berry'};
-window.XDGbaArt=o=>{if(!o)return;const was=GART&&GART.t;GART=o;if(o.contest&&o.t!==was)load('contestdata.js','cdf');if(PAGES[cur]==='pd')minigames();if(PAGES[cur]==='p5')settings()};
+window.XDGbaArt=o=>{if(!o)return;const was=GART&&GART.t;GART=o;if(o.contest&&o.t!==was)load('contestdata.js','cdf');if(o.fx&&o.t!==was)load('contestfx.js','cfxf');if(PAGES[cur]==='pd')minigames();if(PAGES[cur]==='p5')settings()};
+/* 0.5.9: each move's animation from the player's Emerald (how long it runs, in frames, sets the appeal's pace) */
+let CFX=null;window.XDContestFx=o=>{if(o)CFX=o};
+/* the contest's pace: Emerald's (each Pokémon comes on, its move plays for as long as it does in Emerald, then the hearts) or
+   Fast (one quick step each, as before) */
+let CONFAST=(()=>{try{return localStorage.getItem('xdconfast')==='1'}catch(e){return false}})();
 window.XDContestData=o=>{if(!o||!o.moves)return;CD=o;if(PAGES[cur]==='pd'&&(MG==='con'||MG==='home')&&CON.phase==='lobby')minigames()};
 const emRow=r=>r>0&&r<412&&!(r>=252&&r<=276);
 const palEm=()=>!!(GART&&GART.sprites)&&SET.palpic!=='xd';
@@ -1435,6 +1440,7 @@ function conLobby(el){
   <div class="cpk">${party.map(m=>`<button data-csel="${m.pid}" class="${m.pid===CON.sel?'on':''}" ${m.egg||m.shadow?'disabled':''}>${mgSpr(m.row,m.sh,84,true)}<small>${m.egg?'EGG':m.shadow?'SHADOW':'Lv'+m.lv}</small></button>`).join('')}</div>
   <div class="ccat">${CATS.map((c,i)=>`<button data-ccat="${i}" class="${i===CON.cat?'on':''}" style="--c:${CATC[i]}">${c}</button>`).join('')}</div>
   <div class="crank">${RANKS.map((r,i)=>{const ok=mon&&i<=have;return `<button data-crank="${i}" class="${i===CON.rank?'on':''}" ${ok?'':'disabled'}>${ok?'':'🔒 '}${r}${mon&&have>i?' ✓':''}</button>`}).join('')}</div>
+  <div class="crank cspd"><button data-cspd="0" class="${CONFAST?'':'on'}">EMERALD PACE</button><button data-cspd="1" class="${CONFAST?'on':''}">FAST</button></div>
   ${memo(mon?esc((nameOf(mon.row)||'No.'+mon.row).toUpperCase()):'CONTEST',`${mon?`<div class="cnds">${bars}</div><div class="ribs">${ribs||'<span style="color:#888">No contest ribbons yet</span>'}</div>`:'<div class="cmsg" style="color:#888">No Pokémon can enter (eggs and Shadow Pokémon can\'t).</div>'}
    ${CON.msg?`<div class="cmsg tx">${esc(CON.msg)}</div>`:''}${wait?`<div class="cmsg tx">${esc(CONG&&CONG.wait||'Asking your game…')}</div>`:''}
    <div class="cmsg tx" style="font-size:19px;color:#a9a9b2">${won?'It already won this ribbon. Try the next rank.':CON.rank>0?`Open because it won the ${RANKS[CON.rank-1]} rank.`:'Win Normal rank to open Super, and so on.'} Your game holds still while the contest is on the top screen.</div>`,'moves')}
@@ -1474,9 +1480,18 @@ function conTurn(myMove){if(CON.busy)return;CON.busy=true;const order=CON.order,
   if((ef[0]===3||ef[0]===4)&&k>0&&ef[2]){let n=0;for(let q=0;q<k;q++){const j=order[q];if(!ent[j].out&&!prot[j]){app[j]-=ef[2];n++}}if(n)notes.push('It startled the others!')}
   app[i]+=h;e.last=mv;if(d[1]===2)e.outNext=1;
   ev.push({i,mv,msg:`${e.name}'s ${d[4]||'move'}!`,add:h,note:notes.join(' ')})}
- let t=0;const step=1700;
- ev.forEach((x,n)=>conLater(()=>{const e=ent[x.i];if(x.add!=null)e.hearts=Math.max(0,e.hearts+x.add);if(x.mv)conCry(e.row);
-  conShow({phase:'appeal',now:x.i,msg:x.msg,note:x.note,add:x.add,key:CON.round+'.'+n});contests()},t+=n?step:0));
+ let t=0,step=1700;const fast=CONFAST;
+ const hearts=(x,n)=>{const e=ent[x.i];if(x.add!=null)e.hearts=Math.max(0,e.hearts+x.add);return{phase:'appeal',now:x.i,msg:x.msg,note:x.note,add:x.add,key:CON.round+'.'+n}};
+ ev.forEach((x,n)=>{const k=CON.round+'.'+n;
+  if(fast){conLater(()=>{if(x.mv)conCry(ent[x.i].row);conShow(Object.assign(hearts(x,n),x.mv?{mv:x.mv,fxk:k,fast:1}:{}));contests()},t);t+=step;return}
+  /* Emerald's pace: on it comes (0.7 s), the move with its cry for as long as its animation runs, then the hearts (1.5 s) */
+  if(!x.mv){conLater(()=>{conShow(hearts(x,n));contests()},t);t+=1400;return}
+  const fx=CFX&&CFX[x.mv],run=Math.max(600,Math.min(4000,(fx?fx[0]:48)*1000/60));
+  conLater(()=>{conShow({phase:'appeal',now:x.i,msg:x.msg})},t);
+  conLater(()=>{conCry(ent[x.i].row);conShow({phase:'appeal',now:x.i,msg:x.msg,mv:x.mv,fxk:k})},t+700);
+  conLater(()=>{conShow(hearts(x,n));contests()},t+700+run);
+  t+=700+run+1500});
+ t-=step;
  conLater(()=>{for(let i=0;i<4;i++){const e=ent[i];const jam=Math.min(0,app[i]-0);/* the jams already counted as they happened */
    if(e.outNext){e.out=1;e.outNext=0}}
   // the jams: taken off after the round (the hearts shown above were the appeals)
@@ -1513,6 +1528,7 @@ $('pd').onclick=e=>{const m=e.target.closest('[data-mg]');if(m){if(MG!==m.datase
  const pl=e.target.closest('[data-pal]');if(pl&&!pl.disabled){const a=pl.dataset.pal;if(a==='change'){PALPICK=true;stepPal()}else if(a==='back'){PALPICK=false;stepPal()}else{if(a.startsWith('pick'))PALPICK=false;palAsk(a)}return}
  const cs=e.target.closest('[data-csel]');if(cs&&!cs.disabled){CON.sel=+cs.dataset.csel;CON.rank=-1;CON.msg='';contests();return}
  const cc=e.target.closest('[data-ccat]');if(cc){CON.cat=+cc.dataset.ccat;CON.rank=-1;CON.msg='';contests();return}
+ const cpd=e.target.closest('[data-cspd]');if(cpd){CONFAST=cpd.dataset.cspd==='1';try{localStorage.setItem('xdconfast',CONFAST?'1':'0')}catch(_){}contests();return}
  const cr=e.target.closest('[data-crank]');if(cr&&!cr.disabled){CON.rank=+cr.dataset.crank;contests();return}
  const cm=e.target.closest('[data-cmv]');if(cm&&!cm.disabled){conTurn(+cm.dataset.cmv);contests();return}
  const co=e.target.closest('[data-con]');if(co&&!co.disabled){const a=co.dataset.con;
@@ -1785,7 +1801,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  const devNext=KIT?!!KIT.next:false,devNow=KIT?!!KIT.on:false;
  const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
  const lnext=KIT?!!KIT.lnext:false,lnRow=`${gh('LAUNCHER')}<div class="setr"><div>Open the launcher next start<small>${lnext?'<b style="color:#ffd84a">The launcher opens the next time you start the app, then this turns off.</b>':'The app goes straight into the game. Turn this on to see the launcher once, for its settings, mods or updates. Holding a button while the app opens does the same.'}</small></div><button class="sw ${lnext?'on':''}" data-lnext="1" aria-pressed="${lnext}"></button></div>`;
- const T2=`${devRow}${lnRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries (and, from Emerald, the contests and the Orre Walker sprites) and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
+ const T2=`${devRow}${lnRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.${GART&&GART.contest&&!GART.fx?' Choose it again to add the contest moves\' effects.':''}`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries (and, from Emerald, the contests and the Orre Walker sprites) and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
 ${gh('ORRE DS DATA')}<div class="setr"><div>Data file<small>${dataText()}</small></div><div class="two2"><button class="g3btn" data-dfile="data">CHOOSE FILE</button><button class="g3btn" data-dfile="dataexport">SAVE A COPY</button></div></div>${DUSE&&DUSE.source!=='built-in'&&!(DFILE&&DFILE.what==='off'&&DFILE.ok)?`<div class="setr"><div>Back to the built-in values<small>Puts your file aside. The game uses the built-in values from its next start.</small></div><button class="g3btn" data-dfile="dataoff">BUILT-IN</button></div>`:''}
 
  ${gh('YOUR DATA')}<div class="setr"><div>Backup<small>${esc(BKMSG||'Settings, achievements, places visited and trades, in one file you can keep or move to another device.')}</small></div><div class="two2"><button class="g3btn" data-bk="save">BACKUP</button><button class="g3btn" data-bk="load">RESTORE</button></div></div>`;

@@ -1374,7 +1374,7 @@ const SlotGame kSlotGames[5] = {
     {"Emerald",
      {{331, 324, 185, 161, 0, 0, 0, 0}, {R_ + 252, 370, 366, 0, 0, 0, 0, 0}, {200, 215, 163, 0, 0, 0, 0, 0}}},  // 0.5.9: Absol, Feebas, Corphish, Chinchou, Beldum, Mantine (Greevil) are Shadow Pokemon now
     {"FireRed",
-     {{R_ + 4, R_ + 140, R_ + 138, 209, 39, 0, 0, 0}, {43, 25, R_ + 1, 79, 172, 0, 0, 0}, {35, 63, 238, 174, 132, 0, 0, 0}}},  // 0.5.9: Nidoran♂, Aerodactyl, Horsea, Porygon are Shadow Pokemon now; Jigglypuff to the Rock
+     {{R_ + 4, 209, 39, 0, 0, 0, 0, 0}, {43, 25, R_ + 1, 79, 172, 0, 0, 0}, {35, 63, 238, 174, 132, 0, 0, 0}}},  // 0.5.9: Nidoran♂, Aerodactyl, Horsea, Porygon are Shadow Pokemon now; Jigglypuff to the Rock; Kabuto, Omanyte only from Kaminko's fossils
     {"LeafGreen",
      {{352, 234, 241, 29, 0, 0, 0, 0}, {R_ + 357, 223, 339, 129, R_ + 7, 0, 0, 0},  // 0.5.9: Lileep, Seviper are Shadow Pokemon now; Unown is found around Orre
       {358, 235, 173, 66, 312, 0, 0, 0}}},

@@ -17,6 +17,8 @@ import java.nio.charset.StandardCharsets;
  *   gbaart/rail.png, spot.png            the railing in front of them (32 x 16) and half the floor's spotlight (40 x 16)
  *   gbaart/judge.png                     the judge at his desk (64 x 64)
  *   contestdata.js                       every move's contest category, effect and combos; the 48 contest effects
+ *   gbaart/fx/<tag>.png, contestfx.js    0.5.9: each move's effect pictures from its battle animation (a strip of frames each),
+ *                                        and how long that animation runs (its waits, added up), for the contest's top screen
  *   gbaart.js                            what was made (the page locks CONTESTS until it says the data is there)
  * Rows are the game's own species rows (Gen 3 order, the same as XD's). The picture and palette tables are found by
  * their contents, so every Emerald works for them; the contest tables, ribbons and curtain are checked at the places they
@@ -53,11 +55,13 @@ final class GbaArt {
         } catch (Exception e) {
             note += (note.isEmpty() ? "" : " ") + "Contests: the data couldn't be written.";
         }
+        boolean fx = false;
+        try { fx = moveFx(d, folder, dir); } catch (RuntimeException ignored) { } // the TV's own burst without them
         try { ribbons(d, dir); } catch (RuntimeException ignored) { } // the page draws plain ribbons without them
         try { curtain(d, dir); } catch (RuntimeException ignored) { } // and a plain curtain
         String floor = null;
         try { floor = stage(d, dir); } catch (RuntimeException ignored) { } // and the drawn crowd and judge
-        return status(sprites > 300, contest, note).replace("\"v\":1", "\"v\":2" + (floor != null ? ",\"stage\":1,\"floor\":\"" + floor + "\"" : ""));
+        return status(sprites > 300, contest, note).replace("\"v\":1", "\"v\":3" + (fx ? ",\"fx\":1" : "") + (floor != null ? ",\"stage\":1,\"floor\":\"" + floor + "\"" : ""));
     }
 
     private static String status(boolean sprites, boolean contest, String note) {
@@ -361,4 +365,157 @@ final class GbaArt {
         }
         png(new File(dir, "curtain.png"), px, w, h);
     }
+    /* ---- 0.5.9: the moves' effects (battle animations) ---- */
+
+    /** a table of {pointer, ..., tag at +tagAt}, 8 bytes an entry, whose tags count up from 10000 (the battle animations' own
+     *  picture and palette tags) */
+    private static int findTagTable(byte[] d, int tagAt) {
+        for (int b = 0; b + 64 < d.length; b += 4) {
+            boolean ok = true;
+            for (int i = 0; i < 6 && ok; i++) ok = u16(d, b + 8 * i + tagAt) == 10000 + i && ptr(d, b + 8 * i) >= 0;
+            if (ok) return b;
+        }
+        return -1;
+    }
+
+    /** gBattleAnims_Moves: 355 pointers to scripts, most of which begin by loading pictures (opcode 0 and a tag 10000 up) */
+    private static int findMoveAnims(byte[] d) {
+        for (int b = 0x100000; b + 4 * 355 < d.length; b += 4) {
+            if (ptr(d, b) < 0) continue;
+            int ok = 0, k = 1;
+            for (; k < 40; k++) {
+                int s = ptr(d, b + 4 * k);
+                if (s < 0) break;
+                if (d[s] == 0 && u16(d, s + 1) >= 10000 && u16(d, s + 1) < 10500) ok++;
+            }
+            if (k == 40 && ok >= 25) return b;
+        }
+        return -1;
+    }
+
+    /** sizes of the GBA's sprite shapes: [shape][size] = {w, h} */
+    private static final int[][][] OAM = {{{8, 8}, {16, 16}, {32, 32}, {64, 64}}, {{16, 8}, {32, 8}, {32, 16}, {64, 32}}, {{8, 16}, {8, 32}, {16, 32}, {32, 64}}};
+
+    /** one script read through: the picture tags it loads, the sizes of its sprites (by their template), and its waits in frames
+     *  (delay n, and about 20 frames for each wait for the effects to finish); calls and jumps followed, the contest's branch taken */
+    private static final class Walk {
+        final java.util.LinkedHashSet<Integer> tags = new java.util.LinkedHashSet<>();
+        final java.util.HashMap<Integer, int[]> size = new java.util.HashMap<>();
+        int frames = 0, steps = 0;
+    }
+
+    private static void walk(byte[] d, int at, Walk w, int depth) {
+        java.util.ArrayDeque<Integer> ret = new java.util.ArrayDeque<>();
+        int p = at;
+        while (p >= 0 && p < d.length && w.steps++ < 4000) {
+            int op = d[p] & 0xFF;
+            switch (op) {
+                case 0x00: w.tags.add(u16(d, p + 1)); p += 3; break;
+                case 0x01: case 0x09: case 0x1E: p += 3; break;
+                case 0x02: {  // createsprite: template, battler, argc, args
+                    int t = ptr(d, p + 1);
+                    if (t >= 0 && t + 8 <= d.length) {
+                        int tag = u16(d, t), oam = ptr(d, t + 4);
+                        if (oam >= 0 && oam + 4 <= d.length && !w.size.containsKey(tag)) {
+                            int shape = (d[oam + 1] & 0xFF) >> 6, sz = (d[oam + 3] & 0xFF) >> 6;
+                            if (shape < 3) w.size.put(tag, OAM[shape][sz]);
+                        }
+                    }
+                    p += 7 + 2 * (d[p + 6] & 0xFF);
+                    break;
+                }
+                case 0x03: p += 7 + 2 * (d[p + 6] & 0xFF); break;   // createvisualtask
+                case 0x04: w.frames += d[p + 1] & 0xFF; p += 2; break;  // delay
+                case 0x05: w.frames += 20; p += 1; break;           // waitforvisualfinish
+                case 0x06: case 0x07: case 0x0D: case 0x15: case 0x16: case 0x17: case 0x20: case 0x29: case 0x2F: p += 1; break;
+                case 0x08: if (ret.isEmpty()) return; p = ret.pop(); break;  // end (or the end of a call)
+                case 0x0A: case 0x0B: case 0x14: case 0x18: case 0x1A: case 0x22: case 0x23: case 0x28: case 0x2A: case 0x2B: case 0x2C: case 0x2D: case 0x2E: p += 2; break;
+                case 0x0C: p += 3; break;
+                case 0x0E: if (depth + ret.size() > 8) return; ret.push(p + 5); p = ptr(d, p + 1); break;  // call
+                case 0x0F: if (ret.isEmpty()) return; p = ret.pop(); break;  // return
+                case 0x10: p += 4; break;
+                case 0x11: p = ptr(d, p + 1); break;                 // the first of two turns
+                case 0x12: p += 6; break;                            // jumpifmoveturn: go on
+                case 0x13: p = ptr(d, p + 1); break;                 // goto
+                case 0x19: p += 4; break;
+                case 0x1B: case 0x26: case 0x27: p += 7; break;
+                case 0x1C: p += 6; break;
+                case 0x1D: p += 5; break;
+                case 0x1F: p += 6 + 2 * (d[p + 5] & 0xFF); break;   // createsoundtask
+                case 0x21: p += 8; break;                            // jumpargeq: go on
+                case 0x24: p = ptr(d, p + 1); break;                 // jumpifcontest: a contest takes it
+                case 0x25: p += 4; break;
+                default: return;                                     // not known: stop here (what was read stays)
+            }
+        }
+    }
+
+    /** writes gbaart/fx/<tag>.png (frames side by side) for every picture a move loads, and contestfx.js:
+     *  XDContestFx({"<move>":[frames,[tag,w,h,count],...],...}). True when it was written. */
+    private static boolean moveFx(byte[] d, File folder, File dir) {
+        int pics = findTagTable(d, 6), pals = findTagTable(d, 4), anims = findMoveAnims(d);
+        if (pics < 0 || pals < 0 || anims < 0) return false;
+        java.util.HashMap<Integer, Integer> picAt = new java.util.HashMap<>(), palAt = new java.util.HashMap<>();
+        for (int i = 0; i < 400; i++) {
+            int tg = u16(d, pics + 8 * i + 6);
+            if (tg != 10000 + i) break;
+            picAt.put(tg, pics + 8 * i);
+        }
+        for (int i = 0; i < 400; i++) {  // the palettes skip tags (pictures that share one), so by tag, not by place
+            int tg = u16(d, pals + 8 * i + 4);
+            if (tg < 10000 || tg >= 10500 || ptr(d, pals + 8 * i) < 0) break;
+            palAt.put(tg, pals + 8 * i);
+        }
+        File fx = new File(dir, "fx");
+        fx.mkdirs();
+        java.util.HashMap<Integer, int[]> made = new java.util.HashMap<>();  // tag -> {w, h, count}
+        StringBuilder js = new StringBuilder("window.XDContestFx&&XDContestFx({");
+        int moves = 0;
+        for (int m = 1; m < 355; m++) {
+            int s = ptr(d, anims + 4 * m);
+            if (s < 0) continue;
+            Walk w = new Walk();
+            walk(d, s, w, 0);
+            StringBuilder list = new StringBuilder();
+            int n = 0;
+            for (int tag : w.tags) {
+                if (n >= 3) break;
+                int[] got = made.get(tag);
+                if (got == null && picAt.containsKey(tag) && palAt.containsKey(tag)) {
+                    int[] wh = w.size.containsKey(tag) ? w.size.get(tag) : new int[] {16, 16};
+                    int pe = picAt.get(tag);
+                    byte[] g = lz(d, ptr(d, pe));
+                    int palPtr = ptr(d, palAt.get(tag));
+                    byte[] pb = lz(d, palPtr);
+                    if (pb == null && palPtr >= 0 && palPtr + 32 <= d.length) pb = java.util.Arrays.copyOfRange(d, palPtr, palPtr + 32);
+                    int tilesPer = wh[0] / 8 * (wh[1] / 8), size = u16(d, pe + 4);
+                    int count = g == null || tilesPer == 0 ? 0 : Math.min(Math.min(size, g.length) / 32 / tilesPer, 16);
+                    if (count > 0 && pb != null && pb.length >= 32) {
+                        int[] pal = palette(pb, 0, 16, true), px = new int[wh[0] * count * wh[1]];
+                        for (int f = 0; f < count; f++) {
+                            int[] one = tiles(g, f * tilesPer * 32, tilesPer, wh[0] / 8, pal, 0);
+                            for (int y = 0; y < wh[1]; y++) System.arraycopy(one, y * wh[0], px, y * wh[0] * count + f * wh[0], wh[0]);
+                        }
+                        png(new File(fx, tag + ".png"), px, wh[0] * count, wh[1]);
+                        got = new int[] {wh[0], wh[1], count};
+                    } else {
+                        got = new int[] {0, 0, 0};
+                    }
+                    made.put(tag, got);
+                }
+                if (got == null || got[2] == 0) continue;
+                list.append(",[").append(tag).append(',').append(got[0]).append(',').append(got[1]).append(',').append(got[2]).append(']');
+                n++;
+            }
+            js.append(moves++ == 0 ? "" : ",").append('"').append(m).append("\":[").append(Math.max(24, Math.min(w.frames, 240))).append(list).append(']');
+        }
+        js.append("});\n");
+        try {
+            writeFile(new File(folder, "contestfx.js"), js.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            return false;
+        }
+        return true;
+    }
+
 }

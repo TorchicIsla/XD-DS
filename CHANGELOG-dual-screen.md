@@ -4,6 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.9
 ### New
+- **A tidier side rail:** HOME, PARTY, PURIFY, MAP, REWARDS and MORE. MORE opens big tiles for DEX, MINIGAMES, TRADE and TIPS; its dot lights when something inside needs you, and B from one of them goes back to MORE.
 - **Route 1 (testing):** the first new route, a short canyon from Gateon Port to Agate Village, built from your own disc when the game starts (desert at the Gateon end, grass and bushes toward Agate). For now only the test kit's ROOMS ▸ Route 1 takes you there; walking off either end takes you to that town.
 - **"Emerald Added!":** choosing a GBA ROM now shows what it unlocked for that game: contests, its Poké Spot visitors (with their pictures), its Pokédex entries, the Walker's sprites and its Link reward fossil.
 - **Orre Walker, where you are:** the world map's own photo of the place you're in pans slowly behind your pal as it walks. Places without a photo keep the green hills.

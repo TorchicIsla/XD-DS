@@ -642,7 +642,12 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 #rail button svg{width:34px;height:34px}
 #rail button.on{background:linear-gradient(180deg,#ff5a50,#b5141a);color:#fff;box-shadow:0 0 14px rgba(255,70,60,.5)}
 #rail button i{position:absolute;top:8px;right:16px;width:14px;height:14px;border-radius:50%;background:#ffd84a;box-shadow:0 0 8px #ffd84a;display:none}
-#rail button.dot i{display:block}
+#rail button.dot i{display:block}#rail button.inmore{display:none}
+/* 0.6.0: MORE: the pages that left the rail, as big tiles */
+.more9{height:100%;padding:24px 28px;box-sizing:border-box}.more9 .sub{font:800 18px var(--f);color:#2bb3c4;letter-spacing:2px;margin:0 0 18px}
+.more9 .g{display:grid;grid-template-columns:1fr 1fr;gap:16px}.more9 .t{display:flex;gap:18px;align-items:center;background:#17171c;border-radius:14px;padding:22px;box-shadow:inset 0 0 0 3px #2a2a33;color:#fff;position:relative;border:0;text-align:left;font:inherit}
+.more9 .t svg{width:64px;height:64px;color:#c3c9d8;flex:none}.more9 .t b{display:block;font:italic 900 28px var(--f)}.more9 .t span{font:700 17px/1.3 var(--f);color:#aab}
+.more9 .t .n{position:absolute;top:12px;right:14px;background:#ffd84a;color:#111;font:900 15px var(--f);border-radius:10px;padding:2px 9px}
 /* 0.5.9: the rail in the P*DA's colours; each button on the P*DA's own panel bar (art/pda_bar.png, from the player's disc) */
 #rail{background:linear-gradient(180deg,#0b2a35,#06141c);border-right:3px solid #2bb3c4;box-shadow:inset -6px 0 14px rgba(0,0,0,.55),4px 0 14px rgba(0,0,0,.6)}
 #rail button{background:url(art/pda_bar.png) center/100% 100% no-repeat,linear-gradient(180deg,#123a48,#0a1f29);color:#8ee8f2;text-shadow:0 1px 2px #000}
@@ -893,13 +898,14 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <nav id="rail">
  <button data-go="ph"><svg viewBox="0 0 30 30"><path d="M4 15L15 5l11 10M8 12v13h14V12" fill="none" stroke="currentColor" stroke-width="3"/></svg>HOME</button>
  <button data-go="p0"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M3 15h24" stroke="currentColor" stroke-width="3"/><circle cx="15" cy="15" r="4" fill="currentColor"/></svg>PARTY</button>
- <button data-go="p3"><svg viewBox="0 0 30 30"><rect x="5" y="3" width="20" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 10h10M10 15h10M10 20h6" stroke="currentColor" stroke-width="2.5"/></svg>DEX</button>
  <button data-go="p2"><svg viewBox="0 0 30 30"><path d="M15 27s-11-7-11-15a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 8-11 15-11 15z" fill="#c89aff"/></svg>PURIFY</button>
- <button data-go="pd"><i></i><svg viewBox="0 0 30 30"><path d="M5 27L22 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22 4q4 9 3 15" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="25" cy="21" r="4" fill="#ff4a44"/><path d="M21 21h8" stroke="#fff" stroke-width="2"/></svg>MINIGAMES</button>
  <button data-go="p1"><svg viewBox="0 0 30 30"><path d="M3 6l8-3 8 3 8-3v21l-8 3-8-3-8 3z" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="15" cy="13" r="3" fill="#ff4a44"/></svg>MAP</button>
- <button data-go="p4"><svg viewBox="0 0 30 30"><path d="M4 10h20l-5-5M26 20H6l5 5" fill="none" stroke="#ffd84a" stroke-width="3"/></svg>TRADE</button>
  <button data-go="p7"><svg viewBox="0 0 30 30"><path d="M8 4h14v7a7 7 0 0 1-14 0z" fill="#ffd84a"/><rect x="13" y="18" width="4" height="5" fill="#ffd84a"/><rect x="9" y="23" width="12" height="4" rx="1" fill="#ffd84a"/></svg>REWARDS</button>
- <button data-go="p8"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 13v8M15 8v1" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>TIPS</button>
+ <button data-go="pm"><i></i><svg viewBox="0 0 30 30"><circle cx="7" cy="15" r="3" fill="currentColor"/><circle cx="15" cy="15" r="3" fill="currentColor"/><circle cx="23" cy="15" r="3" fill="currentColor"/></svg>MORE</button>
+ <button data-go="p3" class="inmore"><svg viewBox="0 0 30 30"><rect x="5" y="3" width="20" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 10h10M10 15h10M10 20h6" stroke="currentColor" stroke-width="2.5"/></svg>DEX</button>
+ <button data-go="pd" class="inmore"><i></i><svg viewBox="0 0 30 30"><path d="M5 27L22 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22 4q4 9 3 15" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="25" cy="21" r="4" fill="#ff4a44"/><path d="M21 21h8" stroke="#fff" stroke-width="2"/></svg>MINIGAMES</button>
+ <button data-go="p4" class="inmore"><svg viewBox="0 0 30 30"><path d="M4 10h20l-5-5M26 20H6l5 5" fill="none" stroke="#ffd84a" stroke-width="3"/></svg>TRADE</button>
+ <button data-go="p8" class="inmore"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 13v8M15 8v1" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>TIPS</button>
 </nav>
  <section class="panel" id="ph"></section>
  <section class="panel" id="p0"></section>
@@ -912,6 +918,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
  <section class="panel" id="p7"></section>
  <section class="panel" id="p8"></section>
  <section class="panel" id="pd"></section>
+ <section class="panel" id="pm"></section>
  <div id="atoast"></div>
  <section class="dexs" id="dexs"></section>
  <div id="stat"></div>
@@ -2295,9 +2302,17 @@ $('p3').addEventListener('click',e=>{if(e.target.closest('#dty')){memoTP=!memoTP
  if(v==='done'){memoKP=false;dex();return}const was=!!memoQ;memoQ=v==='bs'?memoQ.slice(0,-1):v==='clr'?'':(memoQ+v).slice(0,12);
  if(!!memoQ!==was||v==='clr'){dex();return}$('dq').innerHTML=memoQ?esc(memoQ):'<i>Search by name or number</i>';dexGrid()});
 $('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.em)memoEm=!memoEm;else if(f.dataset.g4)memoG4=!memoG4;else if(f.dataset.m)memoMode=SUB.mm=f.dataset.m;else memoFilter=SUB.mf=f.dataset.f;subSave();dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
-const PAGES=['ph','p0','p1','p2','p3','p4','p5','p6','p7','p8','pd'],TITLES=['POKéMON XD','PARTY','MAP','PURIFY','STRATEGY MEMO','GEN 3 TRADE','SETTINGS','BATTLE','REWARDS','TIPS','MINIGAMES'];let cur=0;
+const PAGES=['ph','p0','p1','p2','p3','p4','p5','p6','p7','p8','pd','pm'],TITLES=['POKéMON XD','PARTY','MAP','PURIFY','STRATEGY MEMO','GEN 3 TRADE','SETTINGS','BATTLE','REWARDS','TIPS','MINIGAMES','MORE'];let cur=0;
 function batbUpd(){const b=$('batb');if(b)b.classList.toggle('on',!!(BAT&&BAT.on)&&PAGES[cur]!=='p6')}
-function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();fStop();if(PAGES[cur]==='pd'){if(typeof CON==='undefined'||!['live','done','wait'].includes(CON.phase))MG='home';minigames()}if(PAGES[cur]==='p0')party();document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===PAGES[cur]));$('troph').classList.toggle('off',cur!==0);batbUpd();mailUpdate();$('gear').classList.toggle('off',PAGES[cur]==='p5');if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1'){ZM.z=1;ZM.x=0;ZM.y=0;map()}if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
+/* 0.6.0: MORE holds the pages that left the rail; its dot is lit while any of theirs is (their rail buttons stay, hidden, so
+   whatever lights a dot still does) */
+const INMORE=['p3','pd','p4','p8'],MOREINFO={p3:['DEX','Every Pokémon: where to find it, moves, entries'],pd:['MINIGAMES','Fishing, Contests, Orre Walker, Day Care'],p4:['TRADE','Gen 3 trades with your GBA game'],p8:['TIPS','How things work, by topic']};
+function morePage(){const el=$('pm');el.innerHTML=`<div class="more9"><div class="sub">EVERYTHING ELSE IN ORRE DS</div><div class="g">${INMORE.map(k=>{const b=document.querySelector(`#rail [data-go="${k}"]`),[n,d]=MOREINFO[k];
+ return `<button class="t" data-mgo="${k}">${b?b.querySelector('svg').outerHTML:''}<div><b>${n}</b><span>${d}</span></div>${b&&b.classList.contains('dot')?'<span class="n">NEW</span>':''}</button>`}).join('')}</div></div>`}
+function moreDot(){const m=document.querySelector('#rail [data-go="pm"]');if(!m)return;const on=INMORE.some(k=>{const b=document.querySelector(`#rail [data-go="${k}"]`);return b&&b.classList.contains('dot')});if(m.classList.contains('dot')!==on)m.classList.toggle('dot',on);if(PAGES[cur]==='pm')morePage()}
+new MutationObserver(moreDot).observe($('rail'),{subtree:true,attributes:true,attributeFilter:['class']});
+$('pm').addEventListener('click',e=>{const t=e.target.closest('[data-mgo]');if(t)show(PAGES.indexOf(t.dataset.mgo))});
+function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();fStop();if(PAGES[cur]==='pd'){if(typeof CON==='undefined'||!['live','done','wait'].includes(CON.phase))MG='home';minigames()}if(PAGES[cur]==='p0')party();document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===PAGES[cur]||(b.dataset.go==='pm'&&INMORE.includes(PAGES[cur]))));if(PAGES[cur]==='pm')morePage();$('troph').classList.toggle('off',cur!==0);batbUpd();mailUpdate();$('gear').classList.toggle('off',PAGES[cur]==='p5');if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1'){ZM.z=1;ZM.x=0;ZM.y=0;map()}if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===PAGES[cur]));
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
@@ -2312,7 +2327,7 @@ window.XDKey=k=>{if(k==='up'||k==='dn'||k==='lt'||k==='rt'){kmove(k);return}
  if(k==='b'){if($('dexs').classList.contains('on')){closeDex();return}
   if(PAGES[cur]==='p6'&&BASK){BASK=null;battle();return}if(PAGES[cur]==='p6'&&BV!=='top'){BV='top';battle();return}
   if(PAGES[cur]==='p3'&&memoKP){memoKP=false;dex();return}
-  if(PAGES[cur]==='p4'&&G3C){G3C=false;gen3();return}if(PAGES[cur]==='p4'&&G3I){G3I=null;gen3();return}if(cur!==0)show(0);return}
+  if(PAGES[cur]==='p4'&&G3C){G3C=false;gen3();return}if(PAGES[cur]==='p4'&&G3I){G3I=null;gen3();return}if(INMORE.includes(PAGES[cur])){show(PAGES.indexOf('pm'));return}if(cur!==0)show(0);return}
  if(k==='l'||k==='r')show(cur+(k==='r'?1:-1))};
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='b')closeDex();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.n)entry(+e.target.dataset.n);if(e.key==='q')show(cur-1);if(e.key==='e')show(cur+1);if(cur===0&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){sel=(sel+(e.key==='ArrowRight'?1:-1)+data.party.length)%data.party.length;party()}});
 const fit=()=>{const s=Math.min(innerWidth/1240,innerHeight/1080);$('stage').style.transform=`scale(${s})`;$('stage').style.margin=`${(1080*s-1080)/2}px ${(1240*s-1240)/2}px`};

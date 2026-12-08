@@ -133,22 +133,22 @@
   ],
   "overworld": [
     {"place": "Pokemon HQ Lab, outside", "room": "0x8F", "story_levels": [-12, -8], "field": ["HQ Lab"],
-     "spots": [[58, 0, -58], [40, 0, -100], [-52, 0, 52], [102, 0, -40], [-8, 0, 10]],
+     "spots": [[180.0, 14.0, -190.0], [90.0, 14.0, -152.0], [56.0, 0.0, -56.0], [200.0, 14.0, -64.0], [208.0, 14.0, -294.0]],
      "pokemon": [{"species": "Pichu", "levels": [8, 12], "weight": 40}, {"species": "Minun", "levels": [8, 12], "weight": 30}, {"species": "Abra", "levels": [8, 12], "weight": 30}]},
     {"place": "Gateon Port", "room": "0x99", "story_levels": [-12, -8], "field": ["Gateon"],
-     "spots": [[154.5, 1, -240.5], [40.5, 1, -261.5], [97.5, 1, 176.5], [193.5, -1, 29.5], [187.5, 1, 179.5], [1.5, -1, 5.5]],
+     "spots": [[31.5, 1.0, -243.5], [106.5, 1.0, 158.5], [124.5, 1.0, -234.5], [1.5, -1.0, -15.5], [190.5, -1.0, 8.5], [-67.5, -1.0, -48.5]],
      "pokemon": [{"species": "Wingull", "levels": [10, 14], "weight": 55}, {"species": "Tentacool", "levels": [10, 14], "weight": 45}, {"species": "Squirtle", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}]},
     {"place": "Agate Village", "room": "0x84", "story_levels": [-10, -6], "field": ["Agate", "Eagun"],
-     "spots": [[-172.5, 80, -108.4], [-126.5, 40, 67.6], [213.5, 160, -74.4], [-4.5, 120, -144.4], [243.5, 160, -108.4], [161.5, 80, 31.6]],
+     "spots": [[-96.5, 98.0, -52.4], [93.5, 120.0, -150.4], [-60.5, 40.0, 55.6], [13.5, -6.0, 125.6]],
      "pokemon": [{"species": "Pikachu", "levels": [14, 18], "weight": 50}, {"species": "Lotad", "levels": [14, 18], "weight": 50}, {"species": "Bulbasaur", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}, {"species": "Snubbull", "levels": [14, 18], "weight": 30, "complete": true}, {"species": "Miltank", "levels": [14, 18], "weight": 25, "complete": true}]},
     {"place": "Pyrite Town", "room": "0x77", "story_levels": [-10, -6], "field": ["Pyrite"],
-     "spots": [[46.8, 0, 104.8], [112.8, 0, -276.2], [-52.2, 0, -246.2], [52.8, 0, 230.8], [85.8, 0, -612.2], [19.8, 0, 170.8]],
+     "spots": [[94.8, 0.0, -588.2], [-61.2, 0.0, -228.2], [91.8, 0.0, -267.2], [-151.2, 0.0, -69.2], [10.8, 0.0, -252.2], [-79.2, 0.0, -96.2]],
      "pokemon": [{"species": "Murkrow", "levels": [20, 26], "weight": 40}, {"species": "Kecleon", "levels": [20, 26], "weight": 30}, {"species": "Sneasel", "levels": [20, 26], "weight": 30}, {"species": "Aipom", "levels": [20, 26], "weight": 30, "complete": true}, {"species": "Chimecho", "levels": [20, 26], "weight": 20, "complete": true}, {"species": "Gastly", "levels": [20, 26], "weight": 25, "complete": true, "night": true}]},
     {"place": "Phenac City", "room": "0x64", "story_levels": [-8, -4], "field": ["Phenac"],
-     "spots": [[-30.2, 0, -1.2], [139.8, 0, -11.2], [152.2, 32, -76.2], [157.2, 0, 183.8], [-157.8, 0, -3.8], [-42.8, 32, -241.2]],
+     "spots": [[-42.8, 32.0, -213.8], [69.8, 0.0, 191.2], [189.8, 32.0, -176.2], [-195.2, 32.0, -168.8], [119.8, 0.0, 103.8], [-47.8, 0.0, 136.2]],
      "pokemon": [{"species": "Corsola", "levels": [26, 32], "weight": 50}, {"species": "Barboach", "levels": [26, 32], "weight": 50}, {"species": "Mudkip", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}, {"species": "Jigglypuff", "levels": [26, 32], "weight": 30, "complete": true}, {"species": "Clefairy", "levels": [26, 32], "weight": 25, "complete": true}, {"species": "Azurill", "levels": [26, 32], "weight": 20, "complete": true}]},
     {"place": "Realgam Tower, outside", "room": "0x3A", "story_levels": [-6, -2], "field": ["Realgam"],
-     "spots": [[-29.1, -14.5, 44.6], [28.9, -14.5, 46.6], [-7.1, -14.5, 194.6], [42.9, -14.5, 196.6], [-53.1, -14.5, 196.6]],
+     "spots": [[96.9, -14.5, 68.6], [-97.1, -14.5, 72.6], [72.9, -14.5, 150.6], [-43.1, -14.5, 126.6], [-103.1, -14.5, 144.6]],
      "pokemon": [{"species": "Girafarig", "levels": [44, 50], "weight": 35}, {"species": "Stantler", "levels": [44, 50], "weight": 35}, {"species": "Smeargle", "levels": [44, 50], "weight": 30}, {"species": "Tropius", "levels": [44, 50], "weight": 1, "rare": true}, {"species": "Wobbuffet", "levels": [44, 50], "weight": 25, "complete": true}, {"species": "Smoochum", "levels": [44, 50], "weight": 25, "complete": true}, {"species": "Wynaut", "levels": [44, 50], "weight": 20, "complete": true}]}
   ]
 }

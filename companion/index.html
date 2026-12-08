@@ -425,6 +425,13 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
 .sheet .body h4{margin:16px 0 6px;font:800 17px var(--f);color:#ffd84a;letter-spacing:1px}.sheet .body h4:first-child{margin-top:0}
 .sheet .body ul{margin:0;padding-left:22px}.sheet .body li{margin:4px 0}.sheet .body b{color:#fff}.sheet .body p{margin:0 0 10px}
 .sheet .yn{display:flex;gap:16px;margin-top:16px}.sheet .yn button{flex:1;height:70px;border:0;border-radius:12px;font:900 26px var(--f);color:#fff;background:#2a2a30;box-shadow:inset 0 0 0 3px #666}
+.sheet.romadd{box-shadow:0 0 0 3px #3a3e4b,0 0 0 5px var(--gc),0 0 30px var(--gg),0 20px 50px rgba(0,0,0,.7)!important;background:radial-gradient(ellipse at 50% 0,var(--gg),transparent 55%),#0b0a0e}
+.romadd .ttl{text-align:center;margin-bottom:12px}.romadd .ttl .k{font:800 17px var(--f);letter-spacing:3px;color:#aaa}
+.romadd .ttl h2{font:italic 900 54px var(--f);color:#fff;text-shadow:0 0 18px var(--gc),0 0 4px var(--gc);margin:2px 0}.romadd .ttl .s{font:800 18px var(--f);letter-spacing:2px;color:var(--gc)}
+.romadd .body{display:block}.romadd .ru{flex:none;background:#17171c;border-left:4px solid var(--gc);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.romadd .ru b{display:block;font:900 21px var(--f);color:var(--gc);letter-spacing:1px}.romadd .ru p{margin:2px 0 0;font:700 19px/1.35 var(--f);color:#eee}
+.romadd .ru .ics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.romadd .ru .ics img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated}
+.romadd .yn button.y{background:linear-gradient(180deg,var(--gc),var(--gd))!important;font-style:normal}
 .sheet .yn button.y{background:linear-gradient(180deg,#f0423e,#c8161c);box-shadow:inset 0 0 0 3px #111}
 .icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:4px 6px 16px}.ico{border:0;border-radius:14px;background:#141418;box-shadow:inset 0 0 0 3px #333;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#bbb;font:800 16px var(--f)}
 .ico img{width:96px;height:96px;border-radius:24px}.ico.on{box-shadow:inset 0 0 0 4px #ffd84a;color:#fff}
@@ -736,7 +743,11 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .wk8 .wkh{position:absolute;left:0;right:0;top:22%;height:42%;background:radial-gradient(ellipse 120px 80px at 110px 110px,#6fae5a 98%,transparent),radial-gradient(ellipse 160px 100px at 330px 120px,#5c9c4c 98%,transparent);background-size:440px 100%}
 .wk8 .wkg{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,#d8c08a 0 30%,#c9ad72 30% 34%,#4f9a3e 34%)}
 .wk8 .wks{position:absolute;left:0;right:0;bottom:0;height:22%;background:repeating-linear-gradient(90deg,transparent 0 50px,#3f8a30 50px 56px,transparent 56px 120px,#5bb04a 120px 124px,transparent 124px 240px)}
-.wk8.walk .wkh{animation:mscf 14s linear infinite}.wk8.walk .wks{animation:mscn 1.6s linear infinite}
+.wk8.walk .wkh{animation:mscf 14s linear infinite}
+/* 0.5.9: where you are: the world map's own photo of the place (art/place_*.png, from the disc) behind your pal, panning slowly
+   while it walks; places without one keep the hills */
+.wk8 .wkp{position:absolute;left:0;right:0;top:0;bottom:30%;overflow:hidden}.wk8 .wkp img{position:absolute;left:0;top:0;width:130%;height:100%;object-fit:cover}
+.wk8.ph .wkh{display:none}.wk8.ph.walk .wkp img{animation:wkpan 40s ease-in-out infinite alternate}@keyframes wkpan{to{transform:translateX(-23%)}}.wk8.walk .wks{animation:mscn 1.6s linear infinite}
 .wkm{position:absolute;left:50%;bottom:6%;transform:translateX(-50%)}.wk8.walk .wkm>*,.mgc .wkm>*{animation:mbob .55s ease-in-out infinite}
 .wkz{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:4px 12px;border-radius:6px;background:rgba(10,10,14,.7);font:700 17px var(--f);white-space:nowrap}
 .dcy{position:absolute;inset:0;background:linear-gradient(180deg,#bfe6c8,#7fc48e 60%,#4f9a5e)}
@@ -1368,7 +1379,8 @@ function mgHome(el){
  const fishPv=`<span class="pvph" style="background-image:url(art/place_1FB9.png)"></span><i class="mbob"></i><em>5 SPOTS · 30 POKéMON</em>`;
  const lock=!conReady();
  const conPv=`<span class="stg8 ${lock?'gray':''}"><i class="cw"></i><i class="rl"></i><i class="fl"></i>${['cl','cr'].map(c=>`<i class="cu8 ${c}" ${GART&&GART.contest?'style="background-image:url(gbaart/curtain.png)"':''}></i>`).join('')}</span>${lock?`<span class="lk"><svg width="40" height="40" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffd84a"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd84a" stroke-width="2.5"/></svg><b>NEEDS AN EMERALD ROM</b><small>${esc(conLockWhy())}</small></span>`:''}`;
- const palPv=`<span class="wk8 walk"><i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
+ const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
+ const palPv=`<span class="wk8 walk ${wph?'ph':''}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
  const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?`<em>EGG · ${DC.egg.steps|0} / ${DC.egg.need|0} STEPS</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
  el.innerHTML=`<div class="mgh"><div class="mghd"><span>PICK A MINIGAME</span><small>Played here while you're in the field</small></div><div class="mgg">
   ${card('fish',fishPv,'FISHING','Cast at the water in five places. Keep up to 5 a day.')}
@@ -1380,7 +1392,8 @@ function mgHome(el){
 window.XDStepPal=o=>{if(!o)return;if(PAL&&o.pid&&o.pid===PAL.pid&&o.steps>PAL.steps){PALWALK=Date.now();clearTimeout(PALWT);PALWT=setTimeout(()=>{if(PAGES[cur]==='pd'&&MG==='pal')stepPal()},2600)}
  const k=JSON.stringify(o);if(k===JSON.stringify(PAL))return;PAL=o;if(PAGES[cur]==='pd'&&(MG==='pal'||MG==='home'))minigames()};
 function palAsk(cmd){PALN=Date.now();try{window.XDNative&&XDNative.steppal&&XDNative.steppal(cmd+','+PALN)}catch(_){}stepPal()}
-function stepPal(){if(MG!=='pal')return;const el=mgShell();
+const wkPhoto=ph=>ph?`<i class="wkp"><img src="${ph}" alt="" onerror="const w=this.closest('.wk8');w&&w.classList.remove('ph');this.parentNode.remove()"></i>`:'';
+function stepPal(){if(MG!=='pal')return;const el=mgShell();const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
  if(!PAL){el.innerHTML=`<div class="fi8">${memo('ORRE WALKER','<div class="cmsg" style="color:#888">Waiting for the game…</div>')}</div>`;return}
  const party=(PAL.party||[]).filter(m=>!m.egg),mon=party.find(m=>m.pid===PAL.pid);
  const res=PAL.res&&PALN&&PAL.res.n===PALN?PAL.res:null,busy=PALN&&!res;
@@ -1392,7 +1405,7 @@ function stepPal(){if(MG!=='pal')return;const el=mgShell();
  const walking=Date.now()-PALWALK<2500,fr=Math.min(255,mon.friend|0);
  const finds=PAL.finds||[];
  el.innerHTML=`<div class="fi8"><div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${mon.lv}</span><span>${esc(nick(mon))}</span></div>
-  <div class="wk8 ${walking?'walk':''}" style="flex:1;margin:14px;border-radius:12px"><i class="wkh"></i><i class="wkg"></i><i class="wks"></i><span class="wkm">${mgSpr(mon.row,mon.sh,200,!walking)}</span>${walking?'':'<span class="wkz tx">Walk in the game and your pal walks too</span>'}</div></div>
+  <div class="wk8 ${walking?'walk':''} ${wph?'ph':''}" style="flex:1;margin:14px;border-radius:12px">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i><span class="wkm">${mgSpr(mon.row,mon.sh,200,!walking)}</span>${walking?'':'<span class="wkz tx">Walk in the game and your pal walks too</span>'}</div></div>
   <div class="rows">${row('STEPS',`${(PAL.steps|0).toLocaleString()} <small>TOGETHER</small>`)}${row('CLOSER',`<div class="xp"><i style="width:${fr/255*100}%"></i></div>`)}${row('NEXT FIND',`${PAL.next|0} <small>STEPS</small>`)}${row('PICTURE',palEm()?'EMERALD':'XD ICON')}</div></div>
   ${memo(`FOUND &nbsp;${finds.length}/3`,`${msg}${finds.length?`<div class="fnd8">${finds.map(i=>`<span class="tx">${esc(PALITEMS[i]||('Item '+i))}</span>`).join('')}</div>`:'<div class="cmsg" style="color:#888">Nothing yet. Keep walking!</div>'}`,'moves')}
   <div class="dcb"><button class="r" data-pal="collect" ${finds.length&&!busy?'':'disabled'}>COLLECT ▶</button><button data-pal="change">CHANGE PAL</button><button data-pal="stop">REST</button></div></div>`}
@@ -1579,10 +1592,14 @@ function info(id){ /* sample entries, or the live species from dex.js */
  const found=d.ws.length?`Shadow · ${d.ws[0][0]}`:d.wp.length?`Poké Spot · ${d.wp[0][0]}`:'';
  return {name:d.name,types:[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))],ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,tm:d.tm||[],tu:d.tu||[],cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
-let ENT=null,ENTX=null,ROMST=null,entT=0,MSUB=SUB.ms||'lv';window.XDEntries=o=>{if(o&&o.e){ENT=o.e;ENTX=o;if(PAGES[cur]==='p3')dex();if($('dexs').classList.contains('on'))entry(entryId);if(PAGES[cur]==='p5')settings()}};
+let ENT=null,ENTX=null,ROMST=null,entT=0,MSUB=SUB.ms||'lv';window.XDEntries=o=>{if(o&&o.e){ENT=o.e;ENTX=o;if(ROMPOP&&o.game){const t=ROMPOP;ROMPOP=0;try{localStorage.setItem('xdromseen',t)}catch(e){}setTimeout(()=>romSheet(o.game),1500)}if(PAGES[cur]==='p3')dex();if($('dexs').classList.contains('on'))entry(entryId);if(PAGES[cur]==='p5')settings()}};
 let DUSE=null,DFILE=null;window.XDDataUse=o=>{if(!o)return;DUSE=o;if(PAGES[cur]==='p5')settings()};
 window.XDDataFile=o=>{if(!o||(DFILE&&DFILE.t===o.t))return;DFILE=o;if(PAGES[cur]==='p5')settings()};
-window.XDRom=o=>{if(!o)return;const was=ROMST&&ROMST.t;ROMST=o;if(o.ok&&o.t!==was)load('entries.js','entf');if(PAGES[cur]==='p5')settings()};
+/* 0.5.9: a GBA ROM just picked shows what it unlocked ("EMERALD ADDED!"), once, when its entries are in. A pick already
+   there when the page opens (rom.js from before) shows nothing. */
+let ROMPOP=0;const ROMSEEN=()=>{try{return +localStorage.getItem('xdromseen')||0}catch(e){return 0}};
+window.XDRom=o=>{if(!o)return;const was=ROMST&&ROMST.t;ROMST=o;if(o.ok&&o.t!==was)load('entries.js','entf');
+ if(o.ok&&o.t!==ROMSEEN()){if(was==null&&!ROMSEEN()){try{localStorage.setItem('xdromseen',o.t)}catch(e){}}else ROMPOP=o.t}if(PAGES[cur]==='p5')settings()};
 const entOf=id=>{const n=DEX&&DEX[id]?DEX[id].n:id;return ENT&&ENT[n]||null};
 /* ---- MOVES and WHERE tabs: the disc's moves (level-up, TM/HM, tutors) and, with the Emerald ROM, egg moves, Emerald
    tutors and where it's found in Emerald (GBA tag) ---- */
@@ -1606,6 +1623,23 @@ function movesTab(id,d){const n=natNo(id),eg=ENTX&&ENTX.egg?ENTX.egg[n]||[]:null
    (RUMOR), Mystery Gifts (GIFT), achievement rewards, the Day Care's eggs and evolving. Levels "now": next to the story's next boss */
 let WILD=null;window.XDWild=o=>{if(!o)return;const k=JSON.stringify(o);if(WILD&&k===JSON.stringify(WILD))return;WILD=o;if($('dexs').classList.contains('on')&&entryTab==='where')entry(entryId)};
 const REWMON={213:'visit10',147:'colo3',98:'dock',118:'item10',246:'win200'};
+/* what each GBA game brings (the guests mirror kSlotGames in stream_overlay.cpp, by Pokédex number; rare ones count too) */
+const GBAG={Ruby:{c:'#ff4a5a',d:'#a8121e',g:'rgba(255,60,70,.28)',v:[327,263,255,190,307,265,311,270,191,193,72,320,313,325,198,202,74,290]},
+ Sapphire:{c:'#4a8cff',d:'#1a4ab8',g:'rgba(60,120,255,.28)',v:[206,225,203,278,258,298,222,211,360,314,351,92,109,95]},
+ Emerald:{c:'#3ee08a',d:'#178a4a',g:'rgba(40,220,120,.25)',v:[331,324,185,161,252,370,366,200,215,163]},
+ FireRed:{c:'#ff5a3c',d:'#b8241a',g:'rgba(255,80,50,.28)',v:[4,209,39,43,25,1,79,172,35,63,238,174,132]},
+ LeafGreen:{c:'#8ee04a',d:'#4a9a1a',g:'rgba(140,220,70,.25)',v:[352,234,241,29,357,223,339,129,7,358,235,173,66,312]}};
+function romSheet(game){const G=GBAG[game];if(!G)return;const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();
+ const em=game==='Emerald',fo=Object.keys(FOSSILS).find(n=>FOSSILS[n][1]===game),ic=n=>{const r=fRow(+n);return r?`<img src="${FD}${r}_small.png" alt="" onerror="this.remove()">`:''};
+ const U=(h,p,ics)=>`<div class="ru"><b>✓ ${h}</b><p>${p}</p>${ics?`<div class="ics">${ics}</div>`:''}</div>`;
+ let b='';
+ if(em&&GART&&GART.contest)b+=U('CONTESTS','Hoenn TV is open in MINIGAMES: five categories, four ranks, real ribbons that trade back'+(GART.fx?', and every move\'s own effect':'')+'.');
+ b+=U('POKé SPOT VISITORS',`${game}'s Pokémon now visit the Poké Spots (two a day at each) once you've dealt with the trouble at the lab${SET.slot?'':', with the GBA slot setting on in ⚙'}.`,G.v.map(ic).join(''));
+ b+=U('POKéDEX',em&&GART&&GART.sprites?`Emerald's own entries and sprites in DEX, for all 386.`:`${game}'s own Pokédex entries in DEX.`);
+ if(em&&GART&&GART.sprites)b+=U('ORRE WALKER','Your pal walks with Emerald\'s animated sprites.');
+ if(fo)b+=U('LINK REWARD',`Trade with ${game} for the ${FOSSILS[fo][0].toUpperCase()}. Kaminko revives it.`,ic(fo));
+ if(!em)b+=U('ALSO WITH EMERALD','Contests and the Walker\'s sprites come from an Emerald ROM.');
+ st.insertAdjacentHTML('beforeend',`<div class="sheet romadd" style="--gc:${G.c};--gd:${G.d};--gg:${G.g}"><div class="ttl"><div class="k">GBA GAME ADDED</div><h2>${game.toUpperCase()} ADDED!</h2><div class="s">HERE'S WHAT YOU UNLOCKED</div></div><div class="body">${b}</div><div class="yn"><button class="y" data-shok="1">GREAT!</button></div></div>`)}
 const FOSSILS={138:['Helix Fossil','FireRed'],140:['Dome Fossil','LeafGreen'],345:['Root Fossil','Ruby'],347:['Claw Fossil','Sapphire'],142:['Old Amber','Emerald']};
 const lvNow=(story,lo,hi,m)=>{const b=WILD&&WILD.boss|0;if(!story||b<=0)return[m[1],m[2]];const a=Math.min(100,Math.max(2,b+lo));return[a,Math.min(100,Math.max(a,b+hi))]};
 const lvTxt=L=>`Lv ${L[0]}${L[1]!==L[0]?'–'+L[1]:''} now`;

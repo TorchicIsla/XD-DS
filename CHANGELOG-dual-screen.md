@@ -4,6 +4,8 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.9
 ### New
+- **"Emerald Added!":** choosing a GBA ROM now shows what it unlocked for that game: contests, its Poké Spot visitors (with their pictures), its Pokédex entries, the Walker's sprites and its Link reward fossil.
+- **Orre Walker, where you are:** the world map's own photo of the place you're in pans slowly behind your pal as it walks. Places without a photo keep the green hills.
 - **Contest moves come alive:** each appeal now plays the move's own effect from your Emerald ROM on Hoenn TV (Ember's flames fly at the judge, Thunderbolt's sparks and orb, Razor Leaf's leaves and the hit), with the Pokémon's cry. The contest also takes Emerald's pace: the Pokémon comes on, its move runs for as long as it does in Emerald, then the hearts. **FAST** on the contest screen keeps the old quick steps. If you picked your ROM before this build, choose it again in ⚙ DATA ▸ GBA ROM to add the effects.
 - **MINIGAMES home:** MINIGAMES opens on four cards (FISHING, CONTESTS, ORRE WALKER, DAY CARE), each with a picture of what it is; ◀ ALL goes back to them.
 - **Orre Walker:** pick a party Pokémon to walk with you. Your steps in the field are its steps: every 128 it grows a little closer to you (friendship), and every 500 it may find something (berries, Potions, Poké Balls, now and then a Nugget, PP Up or Rare Candy), up to 3 waiting. COLLECT puts them in your Bag the next time you stand still in the field. It walks on screen with Emerald's animated sprite when your Emerald ROM is in, or XD's own animated box icon: ⚙ COMPANION ▸ MINIGAMES ▸ Orre Walker pictures chooses.

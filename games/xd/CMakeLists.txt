@@ -1243,7 +1243,7 @@ elseif (APPLE)
     ${PROJECT_SOURCE_DIR}/platform/os/include)
   set_source_files_properties(src/boot.c PROPERTIES COMPILE_OPTIONS "${XD_MAC_COMPAT_OPTION}")
 endif ()
-set_property(SOURCE src/dev_menu.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
+set_property(SOURCE src/dev_menu.cpp src/routes.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
   "${XD_AURORA_DIR}/include" "${XD_SNAPSHOT_DIR}/include") # (as xd_use_decomp_headers)
 set_property(SOURCE src/script_global_ext.cpp src/script_gifts.cpp src/script_teams.cpp src/script_ext.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
   "${XD_AURORA_DIR}/include" "${XD_SNAPSHOT_DIR}/include") # (as xd_use_decomp_headers)

@@ -1,7 +1,8 @@
 /* ORRE DS's routes (0.6.0): new rooms between the towns, walked instead of jumping on the world map.
 
    A route is a NEW room of the game, made the way a mod makes one (docs/modding/rooms.md): ORRE DS hands the mods' loader a
-   built-in data file that adds the room ("floors": a copy of TEST000, one of the game's empty test rooms) and a folder with
+   built-in data file that adds the room ("floors": a copy of S2_out_2, a small outdoor room with no people, its own pieces
+   hidden and the route laid 1500 to the east of them) and a folder with
    the room's recipe (data/routes/route_1.json, built into the program: names of rooms and pieces of the player's own disc)
    and its walkable ground (a flat strip, parts/ground.glb, written here). The game builds the room from the player's disc
    at start-up. The new room comes after every room of the game, so no room of the game changes number.
@@ -55,7 +56,11 @@ struct FloorRow {
   uint32_t groupID[5];
 };
 
-float PathX(float z) { return 45.f * std::sin(z / 170.f); }
+/* 0.6.0 test 2: the route is a copy of S2_out_2, not of the empty test room TEST000 (the warp into a copy of that never
+   finished, most likely because it has no script); the copied room's own walls and exits stay where they were, 1500 west
+   of the route, out of reach */
+constexpr float kRouteX = 1500.f;
+float PathX(float z) { return kRouteX + 45.f * std::sin(z / 170.f); }
 
 /* the route's walkable ground: a strip 220 wide along the path, 20 long a step, as glTF (the room builder makes its triangles
    the room's ground; the sand floor drawn on top hides it) */
@@ -150,7 +155,7 @@ void Prepare(engine::mods::LoadOptions& options, std::vector<engine::mods::DataM
   d.builtIn = true;
   d.modName = "ORRE DS routes";
   d.label = "orreds_routes/data/story_rooms.json";
-  d.text = "{ \"add\": { \"floors\": { \"route_1\": { \"copy\": \"TEST000\" } } } }";
+  d.text = "{ \"add\": { \"floors\": { \"route_1\": { \"copy\": \"S2_out_2\" } } } }";
   files.push_back(std::move(d));
   options.builtInFolders[kMod] = folder;
   std::fprintf(stderr, "[routes] Route 1 (Gateon Port to Agate Village) handed to the room builder\n");

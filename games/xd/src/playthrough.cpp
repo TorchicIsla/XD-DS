@@ -1323,7 +1323,14 @@ bool TitleInputImpl(PADStatus* status, int select, u16 newButtons) {
       }
     } else if (select == 1 && !(sAsk && !sEngineAnswered)) {
       if (watched) xd::speedrun::Continue(sCardState == CardState::Setup ? sCardSetup : ep::Setup{}, sCardId.key, sCardState == CardState::Setup);
-      ContinueSetUp(sCardState == CardState::Setup ? &sCardSetup : nullptr, "continue");
+      /* the choice is noted as with the setup screen on: without it the late safety net, seeing nothing chosen, applied the
+         save's setup a second time a few seconds into the game ("CONTINUE reached the game without the title menu seeing it") */
+      sChosen = Chosen::Continue;
+      sChosenFrame = PortVI_GetFlipCount();
+      sCurrentUnknown = sCardState != CardState::Setup;
+      AdoptSplit();
+      if (sCardState == CardState::Setup) sCurrent = sCardSetup;
+      ContinueSetUp(sCardState == CardState::Setup ? &sCurrent : nullptr, "continue");
       RandomizerFixAtContinue();
     }
     if (select == 1 && sAsk && !sEngineAnswered) {

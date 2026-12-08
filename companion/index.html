@@ -1600,7 +1600,7 @@ function info(id){ /* sample entries, or the live species from dex.js */
  return {name:d.name,types:[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))],ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,tm:d.tm||[],tu:d.tu||[],cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
 let ENT=null,ENTX=null,ROMST=null,entT=0,MSUB=SUB.ms||'lv';window.XDEntries=o=>{if(o&&o.e){ENT=o.e;ENTX=o;if(ROMPOP&&o.game){const t=ROMPOP;ROMPOP=0;try{localStorage.setItem('xdromseen',t)}catch(e){}setTimeout(()=>romSheet(o.game),1500)}if(PAGES[cur]==='p3')dex();if($('dexs').classList.contains('on'))entry(entryId);if(PAGES[cur]==='p5')settings()}};
-let DUSE=null,DFILE=null;window.XDDataUse=o=>{if(!o)return;DUSE=o;if(PAGES[cur]==='p5')settings()};
+let DUSE=null,DFILE=null;window.XDDataUse=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DUSE))return;DUSE=o;if(PAGES[cur]==='p5')settings()};
 window.XDDataFile=o=>{if(!o||(DFILE&&DFILE.t===o.t))return;DFILE=o;if(PAGES[cur]==='p5')settings()};
 /* 0.5.9: a GBA ROM just picked shows what it unlocked ("EMERALD ADDED!"), once, when its entries are in. A pick already
    there when the page opens (rom.js from before) shows nothing. */
@@ -1705,8 +1705,14 @@ function modelBox(row,m){
 }
 window.XDModels=m=>{const before=JSON.stringify(MODELS);MODELS=m||{};if(JSON.stringify(MODELS)===before)return;for(const k in IMGS)delete IMGS[k];
  if($('dexs').classList.contains('on'))entry(entryId);else if(PAGES[cur]==='p0')party();else if(PAGES[cur]==='ph')home()};
+/* 0.6.0 heat: the models' drawing loop runs only while a model is on screen (it ran every frame, 60 times a second, for good);
+   a change to the page that adds a model starts it again */
+let FDRUN=false;
+function frameKick(){if(!FDRUN&&document.querySelector('.mv3[data-row]')){FDRUN=true;requestAnimationFrame(frameDraw)}}
+new MutationObserver(frameKick).observe($('stage'),{childList:true,subtree:true});
 function frameDraw(t){
- for(const box of document.querySelectorAll('.mv3[data-row]')){
+ const boxes=document.querySelectorAll('.mv3[data-row]');if(!boxes.length||document.hidden){FDRUN=false;return}
+ for(const box of boxes){
   const row=+box.dataset.row,st=mst(row),M=MODELS[row]||{};
   if(st.want==='idle'&&M.idle){st.want='';st.mode='idle';st.paused=false;st.t0=t;const b=box.querySelector('[data-act=play]');if(b)b.textContent=playLabel(row)}
   if(st.want==='spin'&&M.spin){st.want='';const h=box.querySelector('.hint');if(h)h.textContent='◀ DRAG TO TURN ▶'}
@@ -1726,7 +1732,7 @@ function frameDraw(t){
  }
  requestAnimationFrame(frameDraw);
 }
-requestAnimationFrame(frameDraw);
+frameKick();document.addEventListener('visibilitychange',frameKick);
 $('stage').addEventListener('click',e=>{const b=e.target.closest('.mv3 [data-act]');if(!b)return;e.stopPropagation();const box=b.closest('.mv3'),row=+box.dataset.row,st=mst(row),M=MODELS[row]||{};
  if(b.dataset.act==='reset'){st.mode='still';st.paused=true;st.pt=0;st.spin=0;st.vel=0;if(st.want==='idle')st.want=''}
  else if(!M.idle){st.want=st.want==='idle'?'':'idle';if(st.want)wantModel('i'+row)}
@@ -1921,7 +1927,7 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kb" style="margin-bottom:8px">${B('data-kv="unudge up"','▲ Raise','1 step up')}${B('data-kv="unudge down"','▼ Lower','1 step down')}${B('data-kv="unudge in"','◀ Closer','toward you')}${B('data-kv="unudge out"','▶ Farther','toward the wall')}${B('data-kv="unudge left"','↺ Turn left','15°')}${B('data-kv="unudge right"','↻ Turn right','15°')}</div>
  <div class="kd" style="margin:8px 0 4px">Size: which looks right next to Michael? It changes the Unown in front of you at once (back to ×1.5 when the game closes); tell me the one you like.</div>
  <div class="kb">${[10,15,20,25,30,40].map(t=>B(`data-kv="usize ${t}"`,'×'+t/10,'',(KIT.usize||15)===t)).join('')}</div>`:''}
- ${KITTAB==='rooms'?`<div class="kh">ROUTES · new rooms between towns</div><div class="kd" style="margin-bottom:8px">Route 1 runs from Gateon Port (south end) to Agate Village (north end). Walking off an end takes you to that town.</div><div class="kb">${B('data-kv="route 1"','Route 1','Gateon to Agate')}</div><div class="kh">ROOMS · every mapped room</div><div class="kd" style="margin-bottom:8px">Warp to any room the maps cover, to look for Unown and legendary spots.</div>
+ ${KITTAB==='rooms'?`<div class="kh">ROOMS · every mapped room</div><div class="kd" style="margin-bottom:8px">Warp to any room the maps cover, to look for Unown and legendary spots.</div>
  <div class="kb">${KROOMS.map(r=>B(`data-kv="rwarp ${r[0]}"`,r[1],'0x'+r[0].toString(16).toUpperCase())).join('')}</div>
  <div class="kh">MAP UNOWN ROOMS · walls for new spots</div><div class="kd" style="margin-bottom:8px">Warps to each room an Unown stands in and records where you can walk and where the walls and buildings are (from the game's own collision), about 30 rooms, including the places planned for the legendaries. Maps from 0.5.7.1 had no buildings, so run it again on this version. Don't touch the controls; the screen may stay black. If it stops, restart the game and press it again: it goes on with the rooms left. Then SAVE A REPORT and send it.${MAPS?`<br><b>${MAPS.on?`Room ${MAPS.at} of ${MAPS.n}${MAPS.pct>=0?` · mapping ${MAPS.pct}%`:''}…`:`${MAPS.done} rooms mapped.`}</b>`:''}</div>
  <div class="kb">${B('data-kv="maps go"','Map Unown rooms')}${B('data-kv="maps stop"','Stop')}${B('data-kv="maps forget"','Forget earlier maps','start over')}</div>
@@ -2350,11 +2356,11 @@ let STATUS=null;window.XDStatus=x=>{STATUS=x};
 let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
- load('party.js','feed');let pt=0;setInterval(()=>{if(!SET.lite||++pt%2===0)load('party.js','feed')},1000);
+ load('party.js','feed');let pt=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++pt%2===0))load('party.js','feed')},1000);
  load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
  const slow=()=>{load('rom.js','romf');load('datause.js','dusef');load('datafile.js','dfilef');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('daycare.js','dcf');load('fish.js','fishf');load('wild.js','wildf');load('gbaart.js','gartf');load('steppal.js','palf');load('contest.js','conf');load('travel.js','trvf');load('spots.js','spotf');load('rewards.js','rewf');load('kit.js','kitf');if(KIT&&KIT.on){load('survey.js','survf');load('maps.js','mapsf');if(!KITEMS)load('kit_items.js','kitif')}load('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
-let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
+let bt=0;setInterval(()=>{bt++;if(document.hidden)return;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }
 function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-22 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+(MAPS&&MAPS.text?'\n\n==== map unown rooms ====\n'+MAPS.text:'')+(SURVEY&&SURVEY.text?'\n\n==== room survey ====\n'+SURVEY.text:'')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');

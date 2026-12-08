@@ -139,7 +139,13 @@ uint32_t RouteFloor() {
 namespace xd::routes {
 
 /* called after the mods load (mods_boot.cpp, next to the wild grass): TEST000.fsys rebuilt as Route 1 */
+/* Routes are shelved for a later update (0.6.0): the developers' test rooms load with no control of the player, a new room's
+   archive was never opened on the Thor, and the usable unused rooms (Realgam's outside, the Pyrite Cave) need the route
+   trimmed under the room size limit. See the project's routes-research notes. Off: no room is rebuilt. */
+constexpr bool kRoutesOn = false;
+
 void AddRoutes(engine::mods::LoadResult& result, const engine::mods::DiscView& disc) {
+  if (!kRoutesOn) return;
   if (xd::xg::On()) return;  // XD's rooms only
   const std::string file = xd::rooms::FindArchiveFile(disc.files, kRouteRoom);
   if (file.empty()) {

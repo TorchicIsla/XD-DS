@@ -117,16 +117,15 @@ bool WriteIfChanged(const fs::path& p, const void* data, size_t size) {
 uint32_t sRouteFloor = 0;
 bool sLooked = false;
 
-/* the route's floor: the first room past the game's own (a new room's archive group starts above 5000) */
+/* the route's floor: a new room gets a number above every room of the game (the log's "floordata #4002"), so it is the
+   highest; the game's own rooms stay below 0x400. (0.6.0 test 1 looked for an archive group above 5000 instead, and found a
+   room of the game: the title screen's demo.) */
 uint32_t RouteFloor() {
   if (sLooked || floordata == nullptr || floordata_number == nullptr) return sRouteFloor;
   sLooked = true;
   const FloorRow* rows = static_cast<const FloorRow*>(floordata);
   for (int32_t i = 0; i < *floordata_number; i++)
-    if (rows[i].floorID != 0 && rows[i].groupID[0] > 5000) {
-      sRouteFloor = rows[i].floorID;
-      break;
-    }
+    if (rows[i].floorID >= 0x400 && rows[i].floorID > sRouteFloor) sRouteFloor = rows[i].floorID;
   std::fprintf(stderr, "[routes] Route 1 is room 0x%X%s\n", static_cast<unsigned>(sRouteFloor), sRouteFloor == 0 ? " (not made: see the [mods] lines)" : "");
   return sRouteFloor;
 }

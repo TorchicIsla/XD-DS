@@ -1,10 +1,10 @@
-Cacheable calls:    28385 / 33573 (84.55%)
-  Hits:                 0 / 28385 ( 0.00%)
+Cacheable calls:    34563 / 40988 (84.32%)
+  Hits:                 0 / 34563 ( 0.00%)
     Direct:             0
     Preprocessed:       0
-  Misses:           28385 / 28385 (100.0%)
-Uncacheable calls:   5188 / 33573 (15.45%)
+  Misses:           34563 / 34563 (100.0%)
+Uncacheable calls:   6425 / 40988 (15.68%)
 Local storage:
-  Cache size (GiB):   3.6 /   5.0 (71.44%)
-  Hits:                 0 / 28385 ( 0.00%)
-  Misses:           28385 / 28385 (100.0%)
+  Cache size (GiB):   4.5 /   5.0 (89.46%)
+  Hits:                 0 / 34563 ( 0.00%)
+  Misses:           34563 / 34563 (100.0%)

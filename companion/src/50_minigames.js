@@ -131,7 +131,9 @@ const conLockWhy=()=>ED==='xg'?'Contests are off on Pokémon XG.':GART&&!GART.co
 
 /* the home: four cards */
 function mgHome(el){
- const card=(k,pv,title,sub,lock)=>`<button class="mgc ${lock?'lock':''}" data-mg="${k}"><span class="pv">${pv}</span><span class="t2"><b>${title}</b><span>${sub}</span></span></button>`;
+ /* 0.5.9: a div, not a button: the Thor's WebView drew nothing inside a rounded, clipped <button> (the previews showed empty
+    even standing still). role=button keeps it in the controller's highlight list. */
+ const card=(k,pv,title,sub,lock)=>`<div class="mgc ${lock?'lock':''}" role="button" data-mg="${k}"><span class="pv">${pv}</span><span class="t2"><b>${title}</b><span>${sub}</span></span></div>`;
  const party=PAL&&PAL.party||[],pal=party.find(m=>m.pid===(PAL&&PAL.pid)),walker=pal||party.find(m=>!m.egg);
  const fishPv=`<span class="pvph" style="background-image:url(art/place_1FB9.png)"></span><i class="mbob"></i><em>5 SPOTS · 30 POKéMON</em>`;
  const lock=!conReady();

@@ -725,9 +725,9 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 @keyframes mbob{50%{transform:translateY(-6px)}}@keyframes mscf{to{background-position-x:440px}}@keyframes mscn{to{background-position-x:240px}}/* 0.5.9: the land goes by to the right: the sprites face left, so the pal walks the way it looks */
 .mgh{display:flex;flex-direction:column;gap:14px;height:100%}.mghd{display:flex;align-items:baseline;gap:14px}.mghd span{font:italic 900 30px var(--f);letter-spacing:1px}.mghd small{font:700 18px var(--f);color:#8a8fa0}
 .mgg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px}
-.mgc{display:flex;flex-direction:column;height:100%;width:100%;min-height:0;padding:0;border:0;border-radius:16px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(180deg,#2c2f3b,#1c1e27);box-shadow:inset 0 0 0 2px #444a5c;font-family:var(--f)}
+.mgc{display:flex;flex-direction:column;height:100%;width:100%;min-height:0;padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;color:#fff;background:linear-gradient(180deg,#2c2f3b,#1c1e27);box-shadow:inset 0 0 0 2px #444a5c;font-family:var(--f)}
 .mgc.lock{box-shadow:inset 0 0 0 2px #5a4a2a}.mgc.lock .t2 b{color:#9aa0b2}.mgc.lock .t2 span{color:#8a8fa0}
-.mgc .pv{position:relative;display:block;flex:1 1 auto;min-height:220px;overflow:hidden;background:#0e2a44}.mgc .pv>*{pointer-events:none}
+.mgc .pv{position:relative;display:block;flex:1 1 auto;min-height:220px;overflow:hidden;background:#0e2a44;border-radius:16px 16px 0 0;isolation:isolate}.mgc .pv>*{pointer-events:none}
 /* the previews stand still: on the Thor's WebView (109, overlays on) moving pieces inside the card's rounded clip took the whole preview with them (the cards showed empty, Dec 8). Still pictures also cost no heat. */
 .mgc .pv *{animation:none!important}
 .mgc .t2{flex:none;padding:12px 18px 16px;display:flex;flex-direction:column;gap:6px}.mgc .t2 b{font:italic 900 32px var(--f);letter-spacing:1px}.mgc .t2 span{font:600 19px/1.35 var(--f);color:#c9cdd8}

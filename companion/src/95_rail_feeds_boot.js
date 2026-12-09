@@ -11,7 +11,7 @@ function batbUpd(){const b=$('batb');if(b)b.classList.toggle('on',!!(BAT&&BAT.on
 /* 0.6.0: MORE holds the pages that left the rail; its dot is lit while any of theirs is (their rail buttons stay, hidden, so
    whatever lights a dot still does) */
 const INMORE=['p3','pd','p4','p8'],MOREINFO={p3:['DEX','Every Pokémon: where to find it, moves, entries'],pd:['MINIGAMES','Fishing, Contests, Orre Walker, Day Care'],p4:['TRADE','Gen 3 trades with your GBA game'],p8:['TIPS','How things work, by topic']};
-function morePage(){const el=$('pm');el.innerHTML=`<div class="more9"><div class="sub">EVERYTHING ELSE IN ORRE DS</div><div class="g">${INMORE.map(k=>{const b=document.querySelector(`#rail [data-go="${k}"]`),[n,d]=MOREINFO[k];
+function morePage(){const el=$('pm');el.innerHTML=`<div class="more9"><div class="sub">EVERYTHING ELSE IN XD: DS</div><div class="g">${INMORE.map(k=>{const b=document.querySelector(`#rail [data-go="${k}"]`),[n,d]=MOREINFO[k];
  return `<button class="t" data-mgo="${k}">${b?b.querySelector('svg').outerHTML:''}<div><b>${n}</b><span>${d}</span></div>${b&&b.classList.contains('dot')?'<span class="n">NEW</span>':''}</button>`}).join('')}</div></div>`}
 function moreDot(){const m=document.querySelector('#rail [data-go="pm"]');if(!m)return;const on=INMORE.some(k=>{const b=document.querySelector(`#rail [data-go="${k}"]`);return b&&b.classList.contains('dot')});if(m.classList.contains('dot')!==on)m.classList.toggle('dot',on);if(PAGES[cur]==='pm')morePage()}
 new MutationObserver(moreDot).observe($('rail'),{subtree:true,attributes:true,attributeFilter:['class']});

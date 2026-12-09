@@ -16,13 +16,13 @@ function md(t){const out=[];let ul=false;for(const raw of String(t||'').split('\
   if(/^- /.test(l)){if(!ul){out.push('<ul>');ul=true}out.push('<li>'+esc(l.slice(2)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</li>');continue}
   if(ul){out.push('</ul>');ul=false}if(/^###? /.test(l))out.push('<h4>'+esc(l.replace(/^#+ /,'')).toUpperCase()+'</h4>');else if(l)out.push('<p>'+esc(l).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</p>')}
  if(ul)out.push('</ul>');return out.join('')}
-const CREDITS=`<h4>ORRE DS</h4><p>A fan project: the Android build of the Pokémon XD PC Port, with a companion on the second screen.</p>
+const CREDITS=`<h4>XD: DS</h4><p>A fan project: the Android build of the Pokémon XD PC Port, with a companion on the second screen.</p>
 <h4>BUILT ON</h4><ul><li><b>Pokémon XD: Gale of Darkness PC Port</b> by the PC Port contributors (MIT License)</li><li><b>The Pokémon XD decompilation</b> project, which the port is built from</li></ul>
 <h4>WHAT IS AND ISN'T INCLUDED</h4><ul><li>No game files, ROMs or pictures are in the app. Names, pictures, models and text are read from <b>your own disc</b> while you play.</li><li>Pokédex entries and the Emerald extras come from <b>your own</b> Pokémon Emerald ROM, read once and not kept.</li><li>Trades use <b>your own</b> GBA save; it is backed up before every trade.</li></ul>
 <h4>NOTICE</h4><p>Pokémon and all related names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. This project is not affiliated with or endorsed by them. You need your own legally obtained copy of the game.</p>`;
 function sheet(what){const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!what)return;
  const body=what==='new'?(NOTES?md(NOTES):'<p>The notes for this version come with the app.</p>'):CREDITS;
- st.insertAdjacentHTML('beforeend',`<div class="sheet"><button class="shx" data-shok="1" aria-label="Close">✕</button><h2>${what==='new'?'WHAT\'S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">ORRE DS v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}${what==='new'&&SINCE?' · SINCE BUILD '+esc(SINCE):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
+ st.insertAdjacentHTML('beforeend',`<div class="sheet"><button class="shx" data-shok="1" aria-label="Close">✕</button><h2>${what==='new'?'WHAT\'S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">XD: DS v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}${what==='new'&&SINCE?' · SINCE BUILD '+esc(SINCE):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
  if(what==='new')try{localStorage.setItem('xdseen',VER)}catch(e){}}
 $('stage').addEventListener('click',e=>{if(e.target.closest('[data-shok]'))sheet(null)});
 /* ---- controller: Select + the D-pad moves a highlight on the bottom screen, Select + A taps it ---- */

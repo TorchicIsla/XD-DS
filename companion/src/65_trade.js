@@ -1,7 +1,7 @@
 /* 0.5.9: legality tags (a guide, not a full checker). The game sends "lg" (ok, orre, chk) and "lw" (why); a Pokémon tagged
    LEGAL also has its moves checked here against what its family can learn (level-up, TM/HM, XD's tutors and, with a GBA ROM
    in settings, egg moves and Emerald's tutors). Without a ROM an unknown move is let through: it may be an egg move. */
-const LGT={ok:['LEGAL','lgok'],orre:['ORRE DS ONLY','lgor'],chk:['CHECK','lgck']};
+const LGT={ok:['LEGAL','lgok'],orre:['XD: DS ONLY','lgor'],chk:['CHECK','lgck']};
 const LGWHY={ok:'Passes legality checkers, as far as this check can tell.',orre:'Works in your GBA game, but legality checkers will flag it: the original XD never had it.',chk:'Something about it doesn’t match a real Pokémon.'};
 const mvKey=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function lgOf(m){if(!m||!m.lg)return null;let lg=m.lg,lw=m.lw||'';

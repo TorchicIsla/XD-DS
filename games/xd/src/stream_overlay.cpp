@@ -1201,6 +1201,29 @@ void CompanionLive(int tick) {
                  floordata != nullptr ? static_cast<unsigned>(GSfloorGetCurrent()) : 0u);
   }
   clk.slow.clear(), clk.total = 0;
+  /* 0.5.9 (logs): frame pacing once a minute, for comparing builds and devices (OPTIMIZATION_ROADMAP stage 1): the
+     frames shown, the average and the slowest 1% of frame times (as a frame rate: the "1% low"), and how many frames
+     missed a refresh (over 20 ms), missed two (over 33 ms) or were a freeze (over 100 ms) */
+  {
+    static std::vector<float> times;
+    static StepClock::C::time_point since = start;
+    if (gap > 0 && gap < 60000) times.push_back(static_cast<float>(gap));
+    if (start - since >= std::chrono::seconds(60) && !times.empty()) {
+      const double secs = std::chrono::duration<double>(start - since).count();
+      double sum = 0;
+      int over20 = 0, over33 = 0, over100 = 0;
+      for (const float t : times) sum += t, over20 += t > 20.f, over33 += t > 33.4f, over100 += t > 100.f;
+      std::vector<float> sorted = times;
+      const size_t k = sorted.size() - 1 - sorted.size() / 100;  // the frame time the slowest 1% are at or above
+      std::nth_element(sorted.begin(), sorted.begin() + static_cast<std::ptrdiff_t>(k), sorted.end());
+      const float p99 = sorted[k];
+      std::fprintf(stderr, "[frame pacing] %.0f s: %zu frames (%.1f/s), average %.2f ms, slowest 1%% %.1f ms (1%% low %.1f fps), "
+                           "over 20 ms: %d, over 33 ms: %d, over 100 ms: %d\n",
+                   secs, times.size(), times.size() / secs, sum / times.size(), static_cast<double>(p99),
+                   p99 > 0 ? 1000.0 / p99 : 0.0, over20, over33, over100);
+      times.clear(), since = start;
+    }
+  }
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
   if (floor != lastFloor) lastFloor = floor, sameSince = tick;

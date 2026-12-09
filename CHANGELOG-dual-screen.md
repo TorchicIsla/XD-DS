@@ -60,6 +60,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 - **Controller button for the bottom screen:** ⚙ ▸ COMPANION ▸ CONTROLLER picks SELECT, L3 or R3, held or as a SWITCH (one press moves the D-pad, A, B, L and R to the bottom screen, the next gives them back; a badge shows while they're there). L3 and R3 aren't used by the game.
 - **Developer options hidden:** the developer menu switch and the test kit no longer show in the settings. Tap the version line in ⚙ ▸ ABOUT 7 times, or press Up Up Down Down Left Right Left Right with the controller on the bottom screen, to show or hide them.
+- **Reports measure more** (for comparing builds and Thor models): once a minute, the frame pacing (frames shown, the slowest 1% as a "1% low", frames over 20, 33 and 100 ms), the battery (level, temperature, current), Android's thermal status and headroom, the app's memory as Android counts it, the device and its memory size, and what the companion page costs (feed reloads, running animations, long tasks, script memory).
 ### Fixed
 - **REWARDS rows overlapped:** a row with a reward (and the Johto starter pick on Hero of Orre) ran over the row below instead of growing to fit. Rows now grow with what they hold.
 - **MINIGAMES cards drew no pictures on the Thor:** the cards are no longer buttons (the Thor's WebView drew nothing inside a rounded, clipped button), and the picture keeps its own layer.

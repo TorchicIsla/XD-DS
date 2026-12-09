@@ -52,7 +52,13 @@ let memoKey='';window.XDMemo=m=>{if(!m||!m.order)return;const mk=JSON.stringify(
 window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}}map();if(PAGES[cur]==='ph')home();if(PAGES[cur]==='pd'&&MG==='fish'){if(FST==='wait'&&!fSpot())fStop();if(!['wait','bite','hook'].includes(FST))fishing()}};
 let STATUS=null;window.XDStatus=x=>{STATUS=x};
 let dexLoaded=false;
-const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
+/* 0.5.9 (logs, OPTIMIZATION_ROADMAP stage 1): once a minute the page tells the log what it costs: feed files reloaded,
+   animations running (each keeps the bottom screen redrawing 60 times a second), long tasks (over 50 ms), its script
+   memory and how many elements it has. Only counting: nothing changes how the page works. */
+let LOADS=0,LONGT=0,LONGMS=0;try{new PerformanceObserver(l=>{for(const e of l.getEntries()){LONGT++;LONGMS+=e.duration}}).observe({entryTypes:['longtask']})}catch(_){}
+setInterval(()=>{try{if(!window.XDNative||!XDNative.stats)return;const an=document.getAnimations?document.getAnimations().filter(a=>a.playState==='running').length:-1;const m=performance.memory;
+ XDNative.stats(`${document.hidden?'hidden':'shown'}, page ${PAGES[cur]||'?'}: ${LOADS} feed reloads, ${an} animations running, ${LONGT} long tasks (${Math.round(LONGMS)} ms), script memory ${m&&Number.isFinite(m.usedJSHeapSize)?Math.round(m.usedJSHeapSize/1048576):'?'} MB, ${document.getElementsByTagName('*').length} elements`);LOADS=LONGT=LONGMS=0}catch(_){}},60000);
+const load=(f,id)=>{LOADS++;const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');let pt=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++pt%2===0))load('party.js','feed')},1000);
  load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);

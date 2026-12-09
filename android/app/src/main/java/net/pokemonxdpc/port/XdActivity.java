@@ -145,6 +145,67 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         super.onCreate(savedInstanceState);
         displays.registerDisplayListener(this, handler);
         handler.post(poll);
+        handler.postDelayed(stats, 60_000);
+    }
+
+    /* 0.5.9 (logs, OPTIMIZATION_ROADMAP stage 1): once a minute, for comparing builds and Thor models: the battery (level,
+       charging, temperature, the current drawn), Android's own thermal status and headroom (supported APIs: nothing is set,
+       AYN's thermal control stays in charge), the app's memory as Android counts it (PSS, Java and native) and the device
+       (model, memory size, so a Base, Pro or Max can be told apart in a report). Read on a background thread. */
+    private final Runnable stats = new Runnable() {
+        @Override
+        public void run() {
+            final Context app = getApplicationContext();
+            new Thread(() -> {
+                try { Log.i(TAG, statsLine(app)); } catch (Throwable t) { Log.w(TAG, "[device stats] failed", t); }
+            }, "xd-stats").start();
+            handler.postDelayed(this, 60_000);
+        }
+    };
+
+    private static String statsLine(Context c) {
+        final StringBuilder b = new StringBuilder("[device stats] ");
+        final android.content.Intent bat = c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        if (bat != null) {
+            final int level = bat.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), scale = bat.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+            final int plugged = bat.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0), temp = bat.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+            b.append("battery ").append(scale > 0 && level >= 0 ? level * 100 / scale : -1).append('%')
+             .append(plugged != 0 ? " (charging)" : " (on battery)");
+            if (temp >= 0) b.append(", ").append(temp / 10).append('.').append(temp % 10).append(" C");
+        }
+        final android.os.BatteryManager bm = (android.os.BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
+        if (bm != null) {
+            final int ua = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            if (ua != Integer.MIN_VALUE && ua != 0) b.append(", current ").append(Math.abs(ua) >= 10000 ? ua / 1000 : ua).append(" mA");
+        }
+        final android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        if (pm != null && android.os.Build.VERSION.SDK_INT >= 29) {
+            final String[] names = {"none", "light", "moderate", "severe", "critical", "emergency", "shutdown"};
+            final int st = pm.getCurrentThermalStatus();
+            b.append(" | thermal ").append(st >= 0 && st < names.length ? names[st] : String.valueOf(st));
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                final float head = pm.getThermalHeadroom(10);
+                if (!Float.isNaN(head)) b.append(String.format(java.util.Locale.ROOT, ", headroom %.2f (1.00 = throttling)", head));
+            }
+        }
+        final android.os.Debug.MemoryInfo mi = new android.os.Debug.MemoryInfo();
+        android.os.Debug.getMemoryInfo(mi);
+        b.append(" | app memory (PSS) ").append(mi.getTotalPss() / 1024).append(" MB: Java ")
+         .append(mi.dalvikPss / 1024).append(", native ").append(mi.nativePss / 1024).append(", graphics ")
+         .append(parseMb(mi.getMemoryStat("summary.graphics"))).append(" MB");
+        final android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am != null) {
+            final android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(m);
+            b.append(" | device ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+             .append(", ").append(m.totalMem / (1024L * 1024L)).append(" MB total, ").append(m.availMem / (1024L * 1024L))
+             .append(" MB free").append(m.lowMemory ? " (low)" : "");
+        }
+        return b.toString();
+    }
+
+    private static long parseMb(String kb) {
+        try { return kb == null ? -1 : Long.parseLong(kb.trim()) / 1024; } catch (NumberFormatException e) { return -1; }
     }
 
     /* The bottom screen is a separate window: Android leaves it up when the app goes to the background or the device sleeps,
@@ -168,6 +229,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     protected void onDestroy() {
         closeTv();
         handler.removeCallbacks(poll);
+        handler.removeCallbacks(stats);
         if (displays != null) displays.unregisterDisplayListener(this);
         hide();
         super.onDestroy();

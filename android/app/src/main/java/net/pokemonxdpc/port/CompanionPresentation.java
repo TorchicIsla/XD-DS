@@ -92,6 +92,13 @@ final class CompanionPresentation extends Presentation {
             tmp.renameTo(new java.io.File(folder, "keep_" + name + ".js"));
         }
 
+        /** 0.5.9 (logs): the page's own once-a-minute cost line, written to the log for reports. */
+        @JavascriptInterface
+        public void stats(String line) {
+            if (line == null) return;
+            android.util.Log.i("XDcompanion", "[companion page] " + line.replaceAll("[^\\x20-\\x7E]", "?").substring(0, Math.min(line.length(), 300)));
+        }
+
         /** 0.5.9: the controller button for the bottom screen: "sel|l3|r3,0|1" (0 hold, 1 tap to switch). */
         @JavascriptInterface
         public void ctl(String line) {

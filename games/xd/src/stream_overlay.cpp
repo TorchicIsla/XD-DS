@@ -1224,6 +1224,32 @@ void CompanionLive(int tick) {
       times.clear(), since = start;
     }
   }
+  /* 0.5.9 (OPTIMIZATION_ROADMAP stage 2): feeds.js, each feed file's change stamp (time and size), so the page reloads
+     only what changed instead of every file every few seconds. Checked 4 times a second; written only when a stamp moved.
+     The list matches the page's feeds (companion/src/95_rail_feeds_boot.js), whoever writes them (this code or the app). */
+  if (tick % 15 == 0 && !sFolder.empty()) {
+    static const char* const kFeeds[] = {"party.js", "battle.js", "rom.js", "datause.js", "datafile.js", "dex.js", "memo.js",
+                                         "status.js", "models.js", "where.js", "orre.js", "orre_map.js", "items.js", "gba.js",
+                                         "purify.js", "story.js", "premake.js", "slot.js", "daycare.js", "fish.js", "wild.js",
+                                         "gbaart.js", "steppal.js", "contest.js", "travel.js", "spots.js", "rewards.js", "kit.js",
+                                         "survey.js", "maps.js", "opts.js"};
+    static std::string lastStamps;
+    std::string t = "window.XDFeeds&&XDFeeds({";
+    bool first = true;
+    for (const char* name : kFeeds) {
+      std::error_code ec;
+      const fs::path file = sFolder / name;
+      const auto when = fs::last_write_time(file, ec);
+      if (ec) continue;
+      const auto size = fs::file_size(file, ec);
+      if (ec) continue;
+      t += std::string(first ? "" : ",") + "\"" + name + "\":\"" +
+           std::to_string(static_cast<long long>(when.time_since_epoch().count())) + "-" + std::to_string(size) + "\"";
+      first = false;
+    }
+    t += "})";
+    if (t != lastStamps && WriteWhole(sFolder / "feeds.js", t)) lastStamps = t;
+  }
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
   if (floor != lastFloor) lastFloor = floor, sameSince = tick;

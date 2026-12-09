@@ -734,6 +734,8 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .mgc{display:flex;flex-direction:column;height:100%;width:100%;min-height:0;padding:0;border:0;border-radius:16px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(180deg,#2c2f3b,#1c1e27);box-shadow:inset 0 0 0 2px #444a5c;font-family:var(--f)}
 .mgc.lock{box-shadow:inset 0 0 0 2px #5a4a2a}.mgc.lock .t2 b{color:#9aa0b2}.mgc.lock .t2 span{color:#8a8fa0}
 .mgc .pv{position:relative;display:block;flex:1 1 auto;min-height:220px;overflow:hidden;background:#0e2a44}.mgc .pv>*{pointer-events:none}
+/* the previews stand still: on the Thor's WebView (109, overlays on) moving pieces inside the card's rounded clip took the whole preview with them (the cards showed empty, Dec 8). Still pictures also cost no heat. */
+.mgc .pv *{animation:none!important}
 .mgc .t2{flex:none;padding:12px 18px 16px;display:flex;flex-direction:column;gap:6px}.mgc .t2 b{font:italic 900 32px var(--f);letter-spacing:1px}.mgc .t2 span{font:600 19px/1.35 var(--f);color:#c9cdd8}
 .mgc em{position:absolute;left:12px;bottom:12px;padding:4px 10px;border-radius:6px;background:rgba(10,10,14,.8);font:800 15px var(--f);font-style:normal}.mgc em.r{left:auto;right:12px;bottom:auto;top:12px;background:rgba(6,20,28,.9);box-shadow:inset 0 0 0 2px #2bb3c4;color:#8ee8f2;font-size:18px}
 .pvph{position:absolute;inset:0;background:#0e2a44 center/cover no-repeat;image-rendering:pixelated}

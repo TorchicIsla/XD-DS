@@ -34,6 +34,8 @@ void SetComplete(bool on);  // Complete Pokedex is on (stream_overlay.cpp reads 
 void AppendTexts(std::vector<std::pair<uint32_t, std::string>>& texts);
 bool IsKaminkoTalk(uint32_t group, uint32_t id);
 void TalkNow();
+bool IsWailmerHintTalk(uint32_t group, uint32_t id);  // 0.5.9: Gateon Port's sailor and the Wailmer gift
+void WailmerHintNow();
 
 }  // namespace xd::fossils
 

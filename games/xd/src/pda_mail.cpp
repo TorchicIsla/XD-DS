@@ -2,7 +2,7 @@
    legendary is unlocked (stream_overlay.cpp's chains), the letter is put in the P★DA's mailbox like the game's own mail.
 
    - Texts: added to the game's message bank (added_rows.cpp's PortXD_MsgOpen gathers them), group 0x7D0, ids 0xBD00 up:
-     0xBD00 the sender (DUKING; 0xBD01 KAMINKO for his letter, the last), then per letter 0xBD10 + 2k the subject and 0xBD11 + 2k the letter itself.
+     0xBD00 the sender (DUKING; 0xBD01 KAMINKO for his fossils letter; 0xBD02 "???" for the Wailmer letter, the last), then per letter 0xBD10 + 2k the subject and 0xBD11 + 2k the letter itself.
    - Rows: the game's mail table (mailData, MailData rows of text ids) is copied once into a bigger one with 14 rows at its end.
    - Mailbox: mailAddMailbox(id), kept in the save like any mail. Limits of the game's mailbox: 32 letters at most, and the
      "unread" mark exists only for ids below 32, so these arrive already marked read. Without this mod, the letters stay in the
@@ -29,12 +29,12 @@ void* PortMem_LowAlloc(size_t size, size_t align);
 
 namespace {
 constexpr uint32_t kBank = 0x7D0u << 20;
-constexpr uint32_t kSender = 0xBD00, kSenderKaminko = 0xBD01, kFirst = 0xBD10;
+constexpr uint32_t kSender = 0xBD00, kSenderKaminko = 0xBD01, kSenderUnknown = 0xBD02, kFirst = 0xBD10;
 
 struct Letter {
   const char* subject;
   const char* text;
-  bool kaminko = false;  // from KAMINKO, not DUKING
+  int from = 0;  // 0 DUKING, 1 KAMINKO, 2 a sender not named yet ("???": Duking, before the player has met him)
 };
 /* in unown_field.cpp's kHomes order. The texts are the player's own (2026-12-02), the older four with their places moved to
    the legendaries' new homes. */
@@ -70,7 +70,12 @@ const Letter kLetters[] = {
     /* 0.5.9: not a home's: Kaminko's, after the story with Complete Pokedex while a fossil is missing (fossils.cpp), last */
     {"Fossils at the manor",
      "Oh-ho! Kaminko here, inventor of genius! While digging out back of my manor to bury a... small mistake, I found fossils! Real, ancient ones! My Fossil Reviver is itching to bring the Pokémon inside back to life, and who better to look after them than you? Do stop by the manor soon! Chobin will tidy up. Probably.",
-     true},
+     1},
+    /* 0.5.9: the Wailmer gift, on the first visit to Gateon Port (stream_overlay_rewards.cpp). From "???": it is Duking, but the
+       player hasn't met him yet; "my friend" gives him away later. Last, so the letters before keep their mail ids. */
+    {"A gift at the port",
+     "Ahoy there, young Trainer! You don't know me yet, but word travels fast around Gateon Port. One of the Wailmer I look after has taken a real shine to you, and it's itching to see the world! It's waiting for you right here at the port. Take good care of it, my friend!",
+     2},
 };
 constexpr int kCount = static_cast<int>(sizeof kLetters / sizeof kLetters[0]);
 int sFirstRow = 0;      // the mail id of letter 0 once the table is grown
@@ -102,10 +107,13 @@ std::string Wrap(const char* text) {
 namespace xd::pdamail {
 
 int Count() { return kCount; }
+int KaminkoLetter() { return kCount - 2; }
+int WailmerLetter() { return kCount - 1; }
 
 void AppendTexts(std::vector<std::pair<uint32_t, std::string>>& texts) {
   texts.emplace_back(kBank | kSender, "DUKING");
   texts.emplace_back(kBank | kSenderKaminko, "KAMINKO");
+  texts.emplace_back(kBank | kSenderUnknown, "???");
   for (int k = 0; k < kCount; k++) {
     texts.emplace_back(kBank | (kFirst + 2u * static_cast<uint32_t>(k)), kLetters[k].subject);
     texts.emplace_back(kBank | (kFirst + 2u * static_cast<uint32_t>(k) + 1u), Wrap(kLetters[k].text));
@@ -125,7 +133,7 @@ extern "C" int PortXD_MailInstall(void) {
   std::memcpy(rows, mailData, sizeof(MailRow) * (n + 1));
   for (int k = 0; k < kCount; k++) {
     MailRow& r = rows[n + 1 + k];
-    r.senderName = kBank | (kLetters[k].kaminko ? kSenderKaminko : kSender);
+    r.senderName = kBank | (kLetters[k].from == 1 ? kSenderKaminko : kLetters[k].from == 2 ? kSenderUnknown : kSender);
     r.subject = kBank | (kFirst + 2u * static_cast<uint32_t>(k));
     r.contents = kBank | (kFirst + 2u * static_cast<uint32_t>(k) + 1u);
     r.attachFileGroup = 0, r.openFlag = 0;

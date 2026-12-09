@@ -21,6 +21,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,6 +40,8 @@ int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t move1, int32_
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 int PortXD_IsXG(void);
 uint8_t fightIsFight(void);
+int32_t GSfloorGetCurrent(void);
+int PortXD_WailmerHintWanted(void);  // stream_overlay_rewards.cpp (0.5.9)
 }
 
 namespace xd::fossils {
@@ -48,6 +51,7 @@ constexpr uint32_t kBank = 0x7D0u << 20;
 constexpr uint32_t kText = 0xBE40;  // 0xBE40 + k: "A HELIX FOSSIL!"; 0xBE48 + k: revived; 0xBE50 + k: received; 0xBE58 up: the rest
 constexpr uint32_t kAsk = 0xBE58, kStandBack = 0xBE59, kLookAfter = 0xBE5A, kNo = 0xBE5B, kNoRoom = 0xBE5C, kToPc = 0xBE5D,
                    kFound = 0xBE5E, kOhHo = 0xBE5F, kReviver = 0xBE60;
+constexpr uint32_t kWailmerHint = 0xBE61, kWailmerHint2 = 0xBE62;  // 0.5.9: a Gateon Port sailor's word about the Wailmer gift
 constexpr uint32_t kRevivedMe = 0x3C7, kReceivedMe = 0x3C8;  // the game's own jingles: evolving's, and getting something
 constexpr int kLevel = 20;
 
@@ -99,6 +103,23 @@ bool IsKaminko(uint32_t group, uint32_t id) {
 }
 
 bool StoryOver() { return PortXD_StoryStep(13, nullptr, nullptr) == 1; }
+
+/* 0.5.9: the Wailmer gift's hint. The sailor standing alone by the north docks of Gateon Port (room 0x99, the disc's
+   sailor1_0100 at x -231, z 235) adds a line after his own words while the gift waits (stream_overlay_rewards.cpp). Found by
+   room and place: the people of a room keep their places from the disc. */
+float BeF32(const uint8_t* p) {
+  const uint32_t v = static_cast<uint32_t>(p[0]) << 24 | static_cast<uint32_t>(p[1]) << 16 | static_cast<uint32_t>(p[2]) << 8 | p[3];
+  float f;
+  std::memcpy(&f, &v, 4);
+  return f;
+}
+bool IsHintSailor(uint32_t group, uint32_t id) {
+  if (GSfloorGetCurrent() != 0x99) return false;
+  const auto* ch = static_cast<const uint8_t*>(floorCharacterBiosFindByResID(group, id));
+  if (ch == nullptr) return false;
+  const float x = BeF32(ch + 0x18), z = BeF32(ch + 0x20);  // floorCharacter: x, y, z at 0x18 (as the disc keeps them)
+  return x > -236.0f && x < -226.0f && z > 230.0f && z < 240.0f;
+}
 
 /* after his own words: the missing fossils (Complete Pokedex, after the story), then one fossil to revive */
 void TalkOn() {
@@ -163,6 +184,8 @@ void AppendTexts(std::vector<std::pair<uint32_t, std::string>>& texts) {
   texts.emplace_back(Msg(kToPc), "Your party is full, so it went{00}to your PC.");
   texts.emplace_back(Msg(kOhHo), "Oh-ho! You came! Splendid!");
   texts.emplace_back(Msg(kFound), "While digging out back, I found{00}these. Take them, take them!");
+  texts.emplace_back(Msg(kWailmerHint), "Oh, and one more thing! Somebody{00}at the port has a Wailmer looking");
+  texts.emplace_back(Msg(kWailmerHint2), "for a Trainer. Keep an eye on{00}your P★DA!");
 }
 
 }  // namespace xd::fossils
@@ -176,11 +199,15 @@ extern "C" uint32_t __wrap_floorExecScriptRes(int32_t func, uint32_t group, uint
   /* cheapest first: a fossil to talk about, then whether it is Kaminko, then that this is his talk (not one of his story scripts) */
   if (func != 0 && !PortXD_IsXG() && fightIsFight() == 0 && xd::fossils::IsKaminkoTalk(group, id) && peopleGetTalkSctID(group, id) == func)
     xd::fossils::TalkNow();
+  else if (func != 0 && !PortXD_IsXG() && fightIsFight() == 0 && xd::fossils::IsWailmerHintTalk(group, id) && peopleGetTalkSctID(group, id) == func)
+    xd::fossils::WailmerHintNow();
   return r;
 }
 #endif
 
 namespace xd::fossils {
 bool IsKaminkoTalk(uint32_t group, uint32_t id) { return (sHave != 0 || WantsLetter()) && IsKaminko(group, id); }
+bool IsWailmerHintTalk(uint32_t group, uint32_t id) { return PortXD_WailmerHintWanted() != 0 && IsHintSailor(group, id); }
+void WailmerHintNow() { Say(kWailmerHint), Say(kWailmerHint2); }
 void TalkNow() { TalkOn(); }
 }  // namespace xd::fossils

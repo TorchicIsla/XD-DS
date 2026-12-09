@@ -35,7 +35,7 @@ Bring your adventure to life with a fully integrated second screen featuring:
 - **Dual-Slot Support:** Inspired by Generation 4's Dual-Slot Mode, connect your GBA Pokémon games to unlock daily Poké Spot encounters, including 68 species unavailable in the original XD!
 - **Seamless Startup:** Jump straight into the game with automatic launcher startup.
 - **Customizable Display:** Adjust text size and visual settings to suit your preferences.
-- **Wailmer Mystery Gift:** Clear the Cipher Key Lair, then head to Gateon Port for a special gift that might come in handy for certain requests later on!
+- **Wailmer Mystery Gift:** Reach Gateon Port for a special gift that might come in handy for certain requests later on!
 
 > Think of this gift like the Torchic event in Kalos or the Beldum event in Hoenn. Wailmer is a fun bonus that won't disrupt the original experience, and it makes some of the late-game Legendary requests much easier, since it's otherwise only found at the Poké Spots. New Mystery Gifts, including some themed events, will arrive every few updates!
 

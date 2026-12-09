@@ -63,12 +63,14 @@ struct GiftDef {
   const char* id;
   int nat, level;
 };
-/* wailmer (0.5.8): the first key for the Regis, given at Gateon Port once the Cipher Key Lair is cleared (level it to Wailord) */
+/* wailmer (0.5.8): the first key for the Regis (level it to Wailord), given at Gateon Port; 0.5.9: unlocked by the first visit there */
 constexpr int kGiftCount = 4;
-const GiftDef kGifts[kGiftCount] = {{"jirachi", 385, 10}, {"mew", 151, 10}, {"celebi", 251, 10}, {"wailmer", 320, 25}};
+const GiftDef kGifts[kGiftCount] = {{"jirachi", 385, 10}, {"mew", 151, 10}, {"celebi", 251, 10}, {"wailmer", 320, 15}};  // 0.5.9: Lv 15 (it now comes on the first visit to Gateon Port)
 
 /* which gifts this save has received (a section of the save's companion file, kept with the save) */
 uint8_t sGiftsGot = 0;
+/* 0.5.9: whether Gateon Port's sailor mentions the Wailmer gift (fossils.cpp): unlocked (the first visit) and not received yet */
+extern "C" int PortXD_WailmerHintWanted(void) { return !PortXD_IsXG() && !(sGiftsGot & 8u) && GateonVisited() ? 1 : 0; }
 struct GiftsSaveExt {
   GiftsSaveExt() {
     xd::saveext::Handler h;
@@ -78,7 +80,7 @@ struct GiftsSaveExt {
     h.save = [] { return sGiftsGot != 0 ? std::vector<uint8_t>{sGiftsGot} : std::vector<uint8_t>{}; };
     h.load = [](const uint8_t* d, size_t n, uint16_t v) {
       if (v != 1 || n != 1) return false;
-      sGiftsGot = static_cast<uint8_t>(d[0] & 7);
+      sGiftsGot = static_cast<uint8_t>(d[0] & 15);  // Jirachi, Mew, Celebi, Wailmer (0.5.9: Wailmer's bit was dropped on load)
       return true;
     };
     h.reset = [] { sGiftsGot = 0; };
@@ -373,7 +375,9 @@ void RewardsTick(int tick, bool quiet) {
     const size_t ci = reg.Find("gameplay.complete_dex");
     xd::fossils::SetComplete(!w.xg && ci != engine::settings::kNoSetting && reg.ValueOf(ci).i != 0);
   }
-  if (w.pdamail && !w.xg && xd::fossils::WantsLetter()) PortXD_MailDeliver(xd::pdamail::Count() - 1);
+  if (w.pdamail && !w.xg && xd::fossils::WantsLetter()) PortXD_MailDeliver(xd::pdamail::KaminkoLetter());
+  /* 0.5.9: the Wailmer gift's letter (from "???", Duking not met yet) on the first visit to Gateon Port, until it is received */
+  if (w.pdamail && !w.xg && !(sGiftsGot & 8u) && GateonVisited()) PortXD_MailDeliver(xd::pdamail::WailmerLetter());
   /* rumors (the companion: SPECIAL page, Duking's mail on Home): one per home */
   std::string rumors;
   for (int i = 0; i < homeCount && i < kHomeIdCount; i++) {
@@ -399,7 +403,7 @@ void RewardsTick(int tick, bool quiet) {
      have achievements of their own and are left out) */
   const int shadowAll = v[2] > 0 ? v[2] : 0, shadowPur = v[3] > 0 ? v[3] : 0;
   const int have[kGiftCount] = {v[12] == 1 && afterStory ? 1 : 0,  // Jirachi: post-game only, like the legendaries
-                                 mewHave, shadowPur, afterKeyLair ? 1 : 0}, need[kGiftCount] = {1, mewNeed, shadowAll, 1};
+                                 mewHave, shadowPur, GateonVisited() ? 1 : 0}, need[kGiftCount] = {1, mewNeed, shadowAll, 1};
   bool ready[kGiftCount];
   for (int k = 0; k < kGiftCount; k++) ready[k] = !w.xg && ((need[k] > 0 && have[k] >= need[k]) || ((sKitGift >> k) & 1));
   /* a gift the page asked for: given only in the field (no battle, menu or message box) */

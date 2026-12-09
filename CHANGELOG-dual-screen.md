@@ -4,6 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.9
 ### New
+- **Wailmer comes sooner:** the Wailmer gift now unlocks on your first visit to Gateon Port (it was after the Cipher Key Lair), at Lv 15. A P★DA letter from a sender you haven't met yet ("???") tells you about it, and the sailor by Gateon's north docks mentions it after his own words until you have it. Receive it at the port from Rewards ▸ SPECIAL.
 - **Unown, properly hidden:** each letter now waits in a spot picked from its room's own floor: tucked into corners, stuck up against walls, in dead-end nooks, and one (E) in a corner of a house in Agate Village. They face out into the room. The test kit's PLACE HERE still moves any of them.
 - **Less heat:** the companion's model drawing loop now runs only while a 3D model is on screen (it ran 60 times a second all the time), and its game feeds pause while the screen is off.
 - **A tidier side rail:** HOME, PARTY, PURIFY, MAP, REWARDS and MORE. MORE opens big tiles for DEX, MINIGAMES, TRADE and TIPS; its dot lights when something inside needs you, and B from one of them goes back to MORE.
@@ -57,6 +58,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Test kit in tabs** (STORY, ADD, LEGENDARIES, UNOWN, ROOMS, DATA), with a Shadow option for the Pokémon adder (any Pokémon XD has as a Shadow Pokémon, into the party at the chosen level), an item adder (any item, ×1 to ×99, into the Bag), one button that unlocks every achievement and then resets them all (tap twice) on this device, and RAISE / LOWER / CLOSER / FARTHER / TURN for the last Unown placed (so Unown can hang on walls) and for the legendary placed in front of you.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 ### Fixed
+- **The Wailmer gift could be received again** after loading a save: its "received" mark was dropped on load.
 - **MINIGAMES cards showed no pictures on the Thor:** the previews (Gateon's photo, the contest stage, the Walker's hills, the Day Care yard) came out empty. They now stand still, which the Thor's page draws.
 - **Symbols on the companion:** ★ ▶ ◀ ⚙ ✓ ♥ ✉ ⇄ and the other symbols the game's own font has no letter for now come from one small font built into the page (DejaVu Sans Bold), so they show the same on every device instead of going missing or mixing styles.
 - **Overworld Pokémon stay reachable:** their spots in the HQ Lab, Gateon Port, Agate Village, Pyrite Town, Phenac City and outside Realgam Tower are picked again from each town's own floor. They no longer stand past a warp, on the road out, or behind a fence, and they keep clear of doors, people and the Unown. They still change spots each time you come back.

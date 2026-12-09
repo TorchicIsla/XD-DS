@@ -197,6 +197,7 @@ jobs:
           ls -la android/app/build/outputs/apk/release/ >> logs/gradle.log 2>&1
           [ $rc = 0 ] || exit $rc
           cp android/app/build/outputs/apk/release/*arm64*.apk "ORRE-DS-v$(tr -d ' \r\n' < DS_VERSION).apk"
+          if unzip -l ORRE-DS-v*.apk | grep -q 'assets/initial_pipeline_cache.db'; then echo "pipeline list: in the APK" | tee -a logs/steps.txt; else echo "pipeline list: MISSING from the APK" | tee -a logs/steps.txt; fi
 
       - name: Publish the release (version from DS_VERSION, notes from CHANGELOG-dual-screen.md)
         env:

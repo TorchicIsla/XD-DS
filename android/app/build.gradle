@@ -19,6 +19,10 @@ ext.borealisAndroid = [
         [from: new File(repoDir, 'third_party/fonts/inter'), into: 'fonts', includes: ['*.ttf']],
         [from: new File(repoDir, 'third_party/fonts/noto'), into: 'fonts', includes: ['*.ttf']],
         [from: new File(repoDir, 'companion'), into: 'companion', includes: ['index.html', 'contest_tv.html']], // not sample.js: sample data is for the browser preview only
+        // 0.5.9: the game's pipeline list (drawing settings only, built from games/xd/shaders/pipelines.txt into the CMake
+        // build's bin folder). Aurora reads it from the assets as ./initial_pipeline_cache.db; without it every new shader was
+        // compiled the first time it was drawn, freezing the game for up to a second (battle starts, new rooms, the world map).
+        [from: new File(nativeBuildDir, 'bin'), includes: ['initial_pipeline_cache.db']],
     ],
     proguardRules : file('proguard-rules.pro'),
 ]
@@ -59,6 +63,9 @@ android {
     buildTypes {
         release { signingConfig = signingConfigs.dualscreen }
         debug { signingConfig = signingConfigs.dualscreen }
+    }
+    androidResources {
+        noCompress += ['db'] // the pipeline list is read in place (SQLite seeks in it)
     }
     packaging {
         jniLibs {

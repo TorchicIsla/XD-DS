@@ -15,6 +15,7 @@
 #include <SDL3/SDL_system.h>
 #include <fcntl.h>
 #include <jni.h>
+#include <malloc.h>
 #include <sys/stat.h>
 #endif
 #include <time.h>
@@ -179,6 +180,14 @@ void LogDeviceState() {
   }
   if (shown == 0) line += " none readable";
   line += " | memory: " + MemoryText(ReadMemory());
+  /* 0.5.9: how much of that the app's own allocations hold (the rest is graphics, code and files): if this climbs over a long
+     session while you stay put, something is being kept that shouldn't be */
+  {
+    const struct mallinfo mi = mallinfo();
+    char held[64];
+    std::snprintf(held, sizeof held, ", %lu MB held by the app's allocations", static_cast<unsigned long>(mi.uordblks) / (1024ul * 1024ul));
+    line += held;
+  }
   std::fprintf(stderr, "%s\n", line.c_str());
 }
 

@@ -1,0 +1,14 @@
+companion page: index.html matches its parts
+companion page script: ok
+PASS
+native build: exit 0
+               total        used        free      shared  buff/cache   available
+Mem:            7776        1018         396          56        6721        6757
+Swap:           3071           0        3071
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root   72G   53G   20G  74% /
+gradle download: exit 0
+gradle unzip: exit 0
+last good build: 37 (ea562dc017ee419d1b82cd58f8a21f205abe1b87), its changelog 396 lines
+companion page: v0.5.9 build 38, 6 lines of notes (since build 37)
+gradle: exit 0

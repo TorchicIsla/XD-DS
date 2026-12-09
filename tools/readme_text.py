@@ -197,6 +197,133 @@ Saves, settings, mods, logs and bug reports live in one data folder: {p['data']}
 """
 
 
+NEW_090 = """New in 0.9.0
+------------
+- Online rooms for more people: a room can be for two (as before), up to 4 or up to 8 people. Rooms can have their own
+  rules, including five clauses from the GameCube games, keep records, and a room setup can be saved and shared as a
+  code. The online pages and team pages are drawn as the game's own windows, and a team from your save is picked in
+  the game's own PC box screen.
+- Battles on this PC: two players at one game with two controllers. In the battle page's Connect row choose "On this
+  PC". The same rooms, rules, teams, draft, team preview, result screen and rematch as online; a card hides each
+  player's choice from the other.
+- Auto save (an option, off by default; never in Original or a Faithful playthrough, with a speedrun timer or online):
+  the game saves by itself at a quiet moment, when you reach a new place, after a catch or every few minutes. A small
+  badge shows when it saves.
+- Change looks while you play: the order of the model sources (Ultra Sun / Ultra Moon, Battle Revolution, the game's
+  own) and the pick per Pokemon can now be changed in the middle of a playthrough, in the game and in the launcher.
+- New key items with the Gen 5-7 Pokemon: the Reveal Glass (Tornadus, Thundurus and Landorus change between their
+  Incarnate and Therian Formes) and the Rotom Catalog (a party Rotom takes any of its six forms).
+- The port's own screens look like the game's: SETTINGS and similar pages are made as the game's own windows and
+  pages, text is sharper, and letters the game's fonts lack are made from the fonts' own letters.
+- Mods: every mod says when it may be switched (any time, at a restart, a mod that only adds a place, or only at New
+  Game). A mod that only adds a place can be added to a playthrough that is already going; the Continue question and
+  the Save page's "Places" line say what is missing. Mods can offer their own choices on the New Game screen, name the
+  extra assets of your own they need, name the oldest version of the port they work with, and build pieces from your
+  own disc with a make script (mods can never contain programs). The Mods page has a Browse tab that lists the port's
+  community on Thunderstore (it asks before it goes online).
+- Optional mods (separate downloads): More Player Models (play as Wes, Brendan, Rui or May; needs your own Colosseum
+  disc), Pokemon Follow (a Pokemon from your party follows you), Co-op: Player 2 (a second player with controller 2,
+  also beside you in battle), Battle Tower and Safari Zone (new places, built from your own disc when you add them).
+  The Battle Tower has Singles and Doubles, with your own Pokemon or rentals from the Tower's PC (with the Gen 4-7
+  packs also boxes and trainers from those generations). The Safari Zone has a pond whose water Pokemon swim up to the
+  shore. Pokemon Follow's talk shows in the game's own message window.
+- Fix: the first start after an update no longer stutters for a minute or two: the shaders the launcher prepares are
+  now really used (this happened after every update since 0.2.2).
+- Fix: a freeze or crash when the game was paused in the background (or a port screen was open) just while a battle
+  was loading.
+- Fix: more memory for mods and model packs: big double battles with many Gen 4-7 Pokemon could run out of memory and
+  crash.
+- Fix: mod scripts no longer stop working after long play. Text that mods show is split into the game's own message
+  windows by whole sentences, like the game's own talk.
+- HD texture maker: it now also makes the interface pictures (battle portraits and faces, HP boxes, type labels,
+  buttons, icons; flat art is left as it is), and only pictures that are new or changed are made again.
+- Widescreen: the battle's move menu stays at the screen's edge with the command menu (no sideways jump).
+- Pokemon XG fixes, a faster sound chip (about 10 %), SETTINGS rows for the controls of players 2 to 4.
+"""
+
+
+NEW_0817 = """New in 0.8.17
+-------------
+- Online: the Gen 5-7 Pokemon can be used in online rooms ("Free pick, Gen 1-7", draft and offers from Gen 1-7, teams
+  from a save when the room allows it). Both players need the same Gen 5-7 pack. Players on 0.8.14 to 0.8.16 are
+  refused only in rooms that use them and can still battle you in every other room.
+- Online: the Gen 4 pack check now looks at the battle data the game really loaded, so players whose pack came from
+  Battle Revolution and players whose pack came from Ultra Sun / Ultra Moon can meet when the data is the same.
+- Gen 4 pack from Ultra Sun / Ultra Moon: 21 moves had the wrong target (Stealth Rock, Trick Room, Roost ...). Fixed,
+  and Feint, Chatter and Metal Burst are flagged as in Platinum. A pack you already made is corrected when the game
+  loads it.
+- Gen 4-7 rule sets: older Pokemon now get the abilities they gained in later generations (109 species). Alolan Vulpix
+  and Sandshrew evolve with an Ice Stone (make the Gen 5-7 pack again to get that).
+- Gen 5-7 pack (converter 0.2.16, make it again to get this): every form has its own face and PC box picture (the
+  Alolan forms, the East Sea Shellos and Gastrodon, Rotom's forms ...). Aegislash's Blade Forme, Mimikyu's Busted
+  Form, Minior's Core and Zygarde's Complete Forme show their own models in battle. Pansage, Pansear and a few others
+  blink with a properly closed eye.
+- Randomizer (code version 16): random TM and tutor moves can also come from the packs, only for Pokemon that learn
+  the move in Sun, Moon or Ultra Sun / Ultra Moon. Codes from before give the same game as before.
+- Alola Charm: a Pokemon that has its own Alolan form no longer turns Alolan with it (Kanto Vulpix with a Fire Stone
+  becomes Kanto Ninetales, as in Sun / Moon).
+- Pokedex: the Moves page shows the whole move description, and long descriptions of added moves stay inside the box
+  and scroll smoothly. Zoroark shows its Illusion disguise until it breaks.
+- XG: tutor moves that are XD TMs (Protect) count for XG tutor compatibility. Gen 4 rules: Crunch and Charge fixed,
+  and the Gen 6 / 7 rules as well.
+- New Game: the "Shadow species" row fits on the screen, and there is a new option "one Shadow Pokemon per evolution
+  line".
+- The mouse pointer hides after 2 seconds while you play, the screen saver is allowed again after 10 minutes without
+  movement, and the footer buttons look like the GameCube's.
+- The launcher's Change looks is greyed out while the game is running (the running game would put the old looks back
+  when it saves). Bug reports now say where the hero was.
+"""
+
+
+NEW_0816 = """New in 0.8.16
+-------------
+- Linux: the Pokemon model makers (Battle Revolution, Ultra Sun / Ultra Moon, Colosseum) and the HD texture maker were
+  missing from the 0.8.15 Linux download; they are back. Nothing else changes.
+"""
+
+
+NEW_0815 = """New in 0.8.15
+-------------
+- Android: 0.8.14 closed by itself when you pressed Play on some phones (found on a Snapdragon 8 Gen 2 phone with
+  Android 13: the new crash-report stack walk crashed). Fixed. The Gen 5-7 faces maker on Android, which starts the
+  game in the background and sat at "0 of 420", should work again too. Two more Android fixes: a freeze on some
+  Snapdragon phones with Android 15, and a graphics message on Adreno phones that was misleading.
+- Battles with move packs: a move that changes stats (for example Acid Spray) could freeze the battle or show the
+  wrong stat picture. Fixed.
+- Graphics: a Pokemon sometimes showed another picture in battle (for example another Pokemon's face or the world map
+  on its body). Fixed.
+- Gen 4 rules: Seed Flare lowered the target's accuracy instead of its Sp. Def. Fixed.
+- More Shadow Pokemon: the Purified number on the save screen and in the Continue question now counts the extra Shadow
+  Pokemon too.
+- HD texture maker: broken upscaled pictures (flat, white or garbled ones) are no longer written, and pictures made
+  earlier are checked again and made again if they are bad.
+- Bug reports: when exporting you can leave out the recording of the session (they get very large); a very slow start
+  is no longer called stuck so early.
+- Thank you to everyone who sent bug reports and crash reports.
+"""
+
+
+NEW_0814 = """New in 0.8.14
+-------------
+- Battles with the Gen 5-7 pack: a move that traps (Infestation, Magma Storm and the like) crashed the game when it
+  hit. Fixed.
+- Randomizer: the trainer level option now raises the levels of Shadow Pokemon too (before, trainers' Pokemon were
+  raised but their Shadow Pokemon stayed behind). New randomizer codes use this; codes made earlier give the same game
+  as before.
+- Bug reports (F10 and automatic crash reports) now also say what the game is waiting for (which part of the game is
+  stuck, message boxes, the floor's script), so a game that froze can be understood. A small tool,
+  tools/report_symbolize.py, turns the numbers into names.
+- Game Boy Advance trade: Pokemon from the Gen 4-7 packs are counted correctly now.
+- Pokemon XG with the Gen 4-7 packs: 21 abilities that XG does not have now work as the real ability instead of a
+  stand-in.
+- Online: double battle rooms bring your whole team now, not just the first Pokemon. Players on 0.8.13 and 0.8.14
+  cannot battle each other online: both should update.
+- Battle start: a Pokemon without a picture (for example Unown, which the randomizer can put in a trainer's team) no
+  longer freezes the game at the start of the battle.
+- Thank you to everyone who sent bug reports and crash reports.
+"""
+
+
 NEW_0813 = """New in 0.8.13
 -------------
 - Saves: restoring a save backup is all or nothing now (before, a blocked file could leave the save of the backup with
@@ -207,7 +334,7 @@ NEW_0813 = """New in 0.8.13
   Game Boy Advance saves whose newest slot is damaged load the older slot, as the GBA games do, and say so.
 - Old Intel graphics (HD 4400 and similar, D3D11): flashing or wrong floors in places such as Gateon Port. A fix picks
   itself on those graphics cards; the log now also records what the driver offers.
-- Android: some phones (Adreno 730) drew no 3D models at all, only 2D and particles. The game now checks the graphics
+- Android: some phones drew no 3D models at all, only 2D and particles. The game now checks the graphics
   driver at start-up and picks the way that reads right. Android also asks for sustained performance and a refresh
   rate the game divides evenly, and the game shows up in the phone's game tools.
 - Performance mode now draws at the GameCube's own 640x480 instead of a smaller, softer picture (it still leaves out
@@ -992,7 +1119,7 @@ The full history is on the GitHub releases page: """ + RELEASES_URL + """
 
 
 def new_in():
-    return NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
+    return NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
 
 
 def known_issues(system):

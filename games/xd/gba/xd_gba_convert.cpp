@@ -327,7 +327,7 @@ PlainMon ToGba(const XdMon& m, const GameRules& rules) {
   }
   g.b[0x1B] = m.U8(kMark);
   g.Set16(0x1E, m.U16(kAmari));
-  g.Set16(0x20, m.Species());
+  g.Set16(0x20, rules.SpeciesToGba(m.Species()));
   g.Set16(0x22, m.Item());
   g.Set32(0x24, m.U32(kExp));
   g.b[0x29] = static_cast<uint8_t>(m.U16(kFriend));
@@ -433,7 +433,7 @@ XdMon FromGba(const PlainMon& g, const GameRules& rules, ByteOrder order) {
   }
   m.SetU8(kMark, g.b[0x1B]);
   m.SetU16(kAmari, g.Get16(0x1E));
-  m.SetU16(kSpecies, g.Species());
+  m.SetU16(kSpecies, rules.SpeciesFromGba(g.Species()));
   m.SetU16(kItem, g.HeldItem());
   m.SetU32(kExp, g.Exp());
   m.SetU16(kFriend, g.b[0x29]);
@@ -507,6 +507,9 @@ State TradeState(const XdMon& m, Side side, int shadowStatus, const GameRules& r
   if (m.Invalid()) {
     return State::BadEgg;
   }
+  if (m.Species() != 0 && !rules.SpeciesValid(m.Species()) && rules.SpeciesBeyondTables(m.Species()) && AttestValid(m)) {
+    return m.Egg() ? State::Egg : State::PackSpecies;
+  }
   if (!CheckValid(m, rules)) {
     return State::Empty;
   }
@@ -540,6 +543,7 @@ const char* StateText(State s) {
   case State::ItemNotAllowed: return "it holds an item the other game can't take (take the item off first)";
   case State::NoEventFlag: return "it is a Mew or Deoxys without its event flag";
   case State::Impossible: return "its stats or EVs are higher than its level allows (the game refuses it)";
+  case State::PackSpecies: return "it is a Generation 4 or newer Pokemon (or one a mod added): no Game Boy Advance game has it";
   case State::Tradeable: return "can be traded";
   }
   return "?";

@@ -109,6 +109,8 @@ void PortInput_PadSetupLog(void);
 void PortInput_ControlsHandleEvent(const SDL_Event* event);
 void PortXD_InstallTexturePackSource(void);
 void PortXD_HdTexturesUpdate(void);
+void PortPointerAwake_Init(void);
+void PortPointerAwake_Frame(void);
 void PortXD_ButtonIconsUpdate(void);
 void PortXD_SettingsSwitchesUpdate(void);
 void PortXD_LoadSettings(void);
@@ -156,11 +158,14 @@ void PortInput_SetCheckValue(const char* name, uint32_t (*value)(void), uint32_t
 bool PortXD_DevMenuInit(void);
 void PortXD_DevMenuToggle(void);
 void PortXD_DevMenuFrame(void);
+void PortXD_FollowerKeyFrame(void);
 void PortXD_CheatsFrame(void);
 void PortXD_CheatTopUp(void);
 void PortXD_ModReloadKey(void);
 void PortXD_ModReloadFrame(void);
 void PortXD_PcTradeFrame(void);
+void PortXD_RealWinFrame(void);
+void PortXD_PortWinFrame(void);
 void PortXD_HeapCheckFrame(void);
 void PortXD_ShadersFrame(void);
 void PortXD_TaskStacksInit(void);
@@ -374,11 +379,15 @@ static void frame_hook(void) {
   PortXD_ShadersFrame();
   PortXD_DevMenuFrame();
   PortXD_CheatsFrame();
+  PortXD_FollowerKeyFrame();
   PortXD_CheatTopUp();
   PortXD_ModReloadFrame();
   PortXD_PcTradeFrame();
+  PortXD_RealWinFrame();
+  PortXD_PortWinFrame();
   PortPhoto_Frame(handle_events);
   PortFocusPause_Frame();
+  PortPointerAwake_Frame();
   PortMenu_Frame(handle_events);
   PortXD_PlaythroughFrame();
   PortXD_SpeedupsFrame();
@@ -1156,6 +1165,7 @@ int aurora_main(int argc, char** argv) {
   PortFrameRate_Init(VIGetRetraceCount);
   PortCapture_Init(PortVI_GetFlipCount, VIGetRetraceCount);
   PortXD_SettingsMenuInit();
+  PortPointerAwake_Init();
   {
     const char* requireOriginal = getenv("XD_REQUIRE_ORIGINAL");
     PortFocusPause_SetHold(PortXD_LandingCoverActive);

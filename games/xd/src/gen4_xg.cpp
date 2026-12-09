@@ -3,9 +3,11 @@
 #include "../../../engine/mods/json.h"
 
 #include <algorithm>
+#include <functional>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <iterator>
 #include <sstream>
 
 namespace J = engine::mods::json;
@@ -22,6 +24,38 @@ std::string Key(const std::string& s) {
   for (size_t at; (at = k.find("armour")) != std::string::npos;) k.replace(at, 6, "armor");
   return k;
 }
+
+struct RealAbility { const char* ability; int id; };
+const RealAbility kRealAbilities[] = {
+    {"Overgrow", 233}, {"Blaze", 234}, {"Torrent", 235}, {"Swarm", 236}, {"Vital Spirit", 237}, {"White Smoke", 238}, {"Cacophony", 239},
+    {"Magma Armor", 240}, {"Water Veil", 241}, {"Own Tempo", 242}, {"Heatproof", 243}, {"Dry Skin", 244}, {"Iron Fist", 245}, {"Normalize", 246},
+    {"Ice Body", 247}, {"Hydration", 248}, {"Aftermath", 251}, {"Illuminate", 252}, {"Honey Gather", 253},
+    {"Stench", 254}, {"Flower Gift", 255},
+};
+
+const char* const kRealAbilityJson = R"JSON({"abilities": {
+"Overgrow": {"id": 233, "text": "Boosts Grass moves when HP is low.", "damage_dealt": [{"when": ["hp_below_third", "type:grass"], "mult": 1.5}]},
+"Blaze": {"id": 234, "text": "Boosts Fire moves when HP is low.", "damage_dealt": [{"when": ["hp_below_third", "type:fire"], "mult": 1.5}]},
+"Torrent": {"id": 235, "text": "Boosts Water moves when HP is low.", "damage_dealt": [{"when": ["hp_below_third", "type:water"], "mult": 1.5}]},
+"Swarm": {"id": 236, "text": "Boosts Bug moves when HP is low.", "damage_dealt": [{"when": ["hp_below_third", "type:bug"], "mult": 1.5}]},
+"Vital Spirit": {"id": 237, "text": "Prevents sleep.", "acts_as": "Insomnia"},
+"White Smoke": {"id": 238, "text": "Other Pokemon cannot lower its stats.", "acts_as": "Clear Body"},
+"Cacophony": {"id": 239, "text": "Blocks sound-based moves.", "acts_as": "Soundproof"},
+"Magma Armor": {"id": 240, "text": "Prevents freezing.", "status_block": ["freeze"]},
+"Water Veil": {"id": 241, "text": "Prevents burns.", "status_block": ["burn"]},
+"Own Tempo": {"id": 242, "text": "Prevents confusion.", "status_block": ["confusion"]},
+"Heatproof": {"id": 243, "text": "Halves damage from Fire moves.", "damage_taken": [{"when": "type:fire", "mult": 0.5}]},
+"Dry Skin": {"id": 244, "text": "Heals from Water and rain; Fire and sun hurt.", "absorb": [{"type": "Water", "heal": 25}], "damage_taken": [{"when": "type:fire", "mult": 1.25}], "end_of_turn": [{"heal": 12.5, "when": "weather:rain"}, {"hurt": 12.5, "when": "weather:sun"}]},
+"Iron Fist": {"id": 245, "text": "Boosts punching moves.", "damage_dealt": [{"when": {"move_in": ["Comet Punch", "Mega Punch", "Fire Punch", "Ice Punch", "Thunder Punch", "Thunderpunch", "Mach Punch", "Dynamic Punch", "Dynamicpunch", "Focus Punch", "Meteor Mash", "Bullet Punch", "Drain Punch", "Shadow Punch", "Sky Uppercut", "Hammer Arm", "Power-Up Punch", "Ice Hammer", "Plasma Fists"]}, "mult": 1.2}]},
+"Normalize": {"id": 246, "text": "Makes all its moves Normal-type.", "convert": [{"to": "Normal", "mult": 1.2}]},
+"Ice Body": {"id": 247, "text": "Restores HP in a hailstorm.", "end_of_turn": [{"heal": 6.25, "when": "weather:hail"}]},
+"Hydration": {"id": 248, "text": "Heals status problems in rain.", "end_of_turn": [{"cure_status": true, "when": ["weather:rain", "has_status"]}]},
+"Aftermath": {"id": 251, "text": "Hurts a foe that knocks it out by contact.", "fainted": [{"hurt": 25, "target": "target", "when": "contact"}]},
+"Illuminate": {"id": 252, "text": "No effect in battle."},
+"Honey Gather": {"id": 253, "text": "No effect in battle."},
+"Stench": {"id": 254, "text": "May make the target flinch.", "hit_dealt": [{"status": "flinch", "target": "target", "chance": 10}]},
+"Flower Gift": {"id": 255, "text": "Boosts Attack and Sp. Def in sunshine.", "stat_mods": [{"stat": "atk", "mult": 1.5, "when": "weather:sun"}, {"stat": "spd", "mult": 1.5, "when": "weather:sun"}]}
+}})JSON";
 
 const xd::gen4::xg::Translator* sActive = nullptr;
 
@@ -115,6 +149,24 @@ void Erase(J::Value& obj, const std::string& key) {
 }
 
 namespace xd::gen4::xg {
+
+const char* BuiltInAbilitiesJson() {
+  static std::string fromFile;
+  static bool tried = false;
+  if (!tried) {
+    tried = true;
+    const char* f = std::getenv("XD_XG_ABILITY_JSON");
+    if (f != nullptr && std::getenv("XD_SETTINGS_DIR") != nullptr) {
+      if (std::FILE* in = std::fopen(f, "rb")) {
+        char buf[4096];
+        size_t n;
+        while ((n = std::fread(buf, 1, sizeof buf, in)) > 0) fromFile.append(buf, n);
+        std::fclose(in);
+      }
+    }
+  }
+  return fromFile.empty() ? kRealAbilityJson : fromFile.c_str();
+}
 
 void SetActive(const Translator* t) { sActive = t; }
 const Translator* Active() { return sActive; }
@@ -229,6 +281,9 @@ int Translator::AbilityFor(const std::string& xdName) const {
   if (xdName.empty()) return 0;
   const std::string k = Key(xdName);
   if (const auto it = mAbilityKey.find(k); it != mAbilityKey.end()) return it->second;
+  for (const RealAbility& r : kRealAbilities) {
+    if (Key(r.ability) == k) return r.id;
+  }
   for (const AbilityRule& r : kAbilityRules) {
     if (Key(r.ability) != k) continue;
     if (r.stand[0] == 0) return 0;
@@ -639,30 +694,31 @@ bool Translator::RunPack(bool gen57, std::vector<engine::mods::DataModFile>& fil
       }
       return false;
     };
+    const auto xdTeach = numbers(Get(s, "teachWaza"));
+    const auto packTeaches = [&](const std::string& mk) {
+      if (mk.empty()) return false;
+      if (can(mk, xdTm, xdBits) || can(mk, xdTutor, xdTeach)) return true;
+      if (bitsIt != extraBits.end()) {
+        for (size_t e = 0; e < extraMoveKeys.size() && e < bitsIt->second.size(); e++) {
+          if (extraMoveKeys[e] == mk && bitsIt->second[e] == '1') return true;
+        }
+      }
+      return false;
+    };
     if (Get(s, "wazaMcn")) {
       J::Value arr = Arr();
       for (size_t j = 0; j < 58; j++) {
-        bool bit = false;
         const std::string mk = j < xgTm.size() ? xgTm[j] : std::string();
-        if (!mk.empty()) {
-          bit = can(mk, xdTm, xdBits);
-          if (!bit && bitsIt != extraBits.end()) {
-            for (size_t e = 0; e < extraMoveKeys.size() && e < bitsIt->second.size(); e++) {
-              if (extraMoveKeys[e] == mk && bitsIt->second[e] == '1') bit = true;
-            }
-          }
-          if (!bit) bit = learns.count(mk) != 0 || ownXd.count(mk) != 0 || taughtHas(mk);
-        }
+        const bool bit = !mk.empty() && (packTeaches(mk) || learns.count(mk) != 0 || ownXd.count(mk) != 0 || taughtHas(mk));
         arr.items.push_back(Num(bit ? 1 : 0));
       }
       Set(s, "wazaMcn", std::move(arr));
     }
-    if (J::Value* tw = Get(s, "teachWaza")) {
-      const auto xdTeach = numbers(tw);
+    if (Get(s, "teachWaza")) {
       J::Value arr = Arr();
       for (size_t k = 0; k < 12; k++) {
         const std::string mk = k < xgTutor.size() ? xgTutor[k] : std::string();
-        bool bit = !mk.empty() && (can(mk, xdTutor, xdTeach) || learns.count(mk) != 0 || ownXd.count(mk) != 0 || taughtHas(mk));
+        const bool bit = !mk.empty() && (packTeaches(mk) || learns.count(mk) != 0 || ownXd.count(mk) != 0 || taughtHas(mk));
         arr.items.push_back(Num(bit ? 1 : 0));
       }
       Set(s, "teachWaza", std::move(arr));
@@ -804,6 +860,10 @@ bool Open(const engine::mods::DataCatalog& c, const engine::mods::EntryReader& r
 }
 }
 
+const char* XdMoveName(uint32_t number) { return number < 375 ? kXdMoveNames[number] : ""; }
+uint16_t XdMachineMove(size_t slot) { return slot < std::size(kXdTmMove) ? kXdTmMove[slot] : 0; }
+uint16_t XdTutorMoveByMark(size_t mark) { return mark < std::size(kXdTutorMove) ? kXdTutorMove[mark] : 0; }
+
 bool BuildTables(const engine::mods::DataCatalog& catalog, const engine::mods::EntryReader& read, Tables& out, std::string& error) {
   TableView moves, machines, tutors;
   if (!Open(catalog, read, "waza_data", "pp", moves)) {
@@ -847,4 +907,24 @@ bool BuildTables(const engine::mods::DataCatalog& catalog, const engine::mods::E
   return true;
 }
 
+std::string MoveKey(const std::string& name) { return Key(name); }
+int XgMoveForXdNumber(uint32_t xdNumber, const std::function<int(const std::string&)>& find, const std::set<int>& used) {
+  if (xdNumber == 0 || xdNumber >= 375) return -1;
+  const std::string key = Key(kXdMoveNames[xdNumber]);
+  if (const int id = find(key); id >= 0) return id;
+  for (const OldMoveRule& o : kOldMoveRules) {
+    if (Key(o.move) != key) continue;
+    int first = -1;
+    for (const char* alt : o.stand) {
+      if (alt[0] == 0) continue;
+      const int id = find(Key(alt));
+      if (id < 0) continue;
+      if (first < 0) first = id;
+      if (used.count(id) == 0) return id;
+    }
+    return first;
+  }
+  return -1;
+}
+const char* XdMoveNameOf(uint32_t xdNumber) { return xdNumber < 375 ? kXdMoveNames[xdNumber] : ""; }
 }

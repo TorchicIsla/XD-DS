@@ -183,6 +183,11 @@ int Describe(File& f) {
                           "Which textures (picture parts) the last picture was drawn from: numbers and codes only, no pictures."));
     return 6;
   }
+  if (n == "tasks.txt") {
+    SetDescription(f, Say(Tr("What the game was waiting for: where each of its tasks stood, whether a fight or a fade was running, and how long since a button was pressed. Program addresses and numbers only."),
+                          "What the game was waiting for: where each of its tasks stood, whether a fight or a fade was running, and how long since a button was pressed. Program addresses and numbers only."));
+    return 6;
+  }
   if (Lower(Utf8(fs::path(f.name).extension())) == ".dmp") {
     f.dump = true;
     SetDescription(f, Say(Tr("Crash dump: a snapshot of the game program's memory at that moment. It helps a developer find "
@@ -467,6 +472,9 @@ bool Export(const Report& report, const fs::path& zipPath, const ExportOptions& 
     if (f.dump && !options.includeDump) {
       continue;
     }
+    if (!options.includeRecording && Lower(f.name) == "recording.txt") {
+      continue;
+    }
     const fs::path path = report.folder / fs::u8path(f.name);
     std::ifstream in(path, std::ios::binary);
     if (!in) {
@@ -483,7 +491,8 @@ bool Export(const Report& report, const fs::path& zipPath, const ExportOptions& 
       const std::string eol = z.data.find("\r\n") != std::string::npos ? "\r\n" : "\n";
       z.data += eol + "Exported from the launcher: " +
                 (options.hideUserName ? "Windows user name hidden" : "Windows user name not hidden") + ", " +
-                (options.includeDump ? "crash dump included" : "crash dump left out") + "." + eol;
+                (options.includeDump ? "crash dump included" : "crash dump left out") +
+                (options.includeRecording ? "" : ", recording left out") + "." + eol;
     }
     port_zip::Time(path, &z.time, &z.date);
     files.push_back(std::move(z));

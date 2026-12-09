@@ -1,5 +1,6 @@
 #include "xd_test_run.h"
 #include "xd_pokedex.h"
+#include "xd_playthrough.h"
 
 #include "xd_ui.h"
 #include "xd_pc_trade.h"
@@ -51,6 +52,16 @@ extern uint32_t pokemon_pkx_data_number;
 s32 menuFaceLoadFromID(u16 id, void* fn, void* arg);
 s8 menuFaceSearchEnable(u16 id);
 void PortXD_RealMemoList(void);
+}
+
+extern "C" bool PortXD_PreloadFace(uint32_t row, uint32_t notLike) {
+  if (pokemon_data == nullptr || pokemon_data_number == nullptr || poke_face == nullptr || poke_face_number == nullptr) return false;
+  if (row >= *pokemon_data_number || notLike >= *pokemon_data_number) return false;
+  const uint16_t id = pokemon_data[row].cgData[0].spriteId;
+  if (id == 0 || id >= *poke_face_number || static_cast<const MenuFaceData*>(poke_face)[id].texID == 0) return false;
+  if (id == pokemon_data[notLike].cgData[0].spriteId || menuFaceSearchEnable(id) == 1) return false;
+  menuFaceLoadFromID(id, nullptr, nullptr);
+  return true;
 }
 
 namespace xd::pokedex {
@@ -200,6 +211,8 @@ struct State {
   int tab = 0;
   int sub = 0;
   int rowCursor = 0;
+  std::string looksNote;
+  int looksNoteFor = -1;
   int showRow = 0;
   uint16_t species = 0;
   int form = 0;
@@ -704,8 +717,13 @@ void DrawMoves(ImDrawList* dl, const PortMenuInput* in, const ep::Species& s) {
       Text(dl, x, 290, va, kWhite, 0.66f, 1);
       Text(dl, 62, 312, Tr("TYPE"), kYellow, 0.66f, 1);
       BigType(dl, 66 + ui::Width(Tr("TYPE"), 0.66f, 1), 311, mi.type);
-      const auto lines = ep::Wrap(mi.text, 262.f, [](const std::string& t) { return ui::Width(t, 0.7f, 1); });
-      for (size_t i = 0; i < lines.size() && i < 3; i++) Text(dl, 62, 338.f + 22.f * static_cast<float>(i), lines[i], kWhite, 0.7f, 1);
+      float ds = 0.7f, dp = 22.f;
+      auto lines = ep::Wrap(mi.text, 262.f, [&](const std::string& t) { return ui::Width(t, ds, 1); });
+      if (lines.size() > 3) {
+        ds = 0.58f; dp = 18.f;
+        lines = ep::Wrap(mi.text, 262.f, [&](const std::string& t) { return ui::Width(t, ds, 1); });
+      }
+      for (size_t i = 0; i < lines.size() && i < 4; i++) Text(dl, 62, 338.f + dp * static_cast<float>(i), lines[i], kWhite, ds, 1);
     }
   }
   if (in->repeat & PAD_BUTTON_DOWN) S.rowCursor = std::min(n - 1, S.rowCursor + 1);
@@ -917,6 +935,7 @@ void DrawView(ImDrawList* dl, const PortMenuInput* in, const ep::Species& s) {
 }
 
 void DrawLooks(ImDrawList* dl, const PortMenuInput* in, const ep::Species& s) {
+  if (S.looksNoteFor != s.national) S.looksNote.clear(), S.looksNoteFor = s.national;
   Backdrop(dl);
   xd::memo::Grid(dl, xd::memo::kGridView, 46, 124, 277, 129);
   xd::memo::Draw(dl, xd::memo::kSideArrow, 14, 243, 30, 16);
@@ -952,7 +971,15 @@ void DrawLooks(ImDrawList* dl, const PortMenuInput* in, const ep::Species& s) {
   if ((in->pressed & PAD_BUTTON_A) && n > 0 && s.national != 0) {
     const std::string& id = srcs[static_cast<size_t>(S.rowCursor)].id;
     SetLookPin(s.national, pinned == id ? std::string() : id);
+    std::string why;
+    if (xd::pt::LooksChangeAvailable(&why)) {
+      if (!xd::pt::ChangeLooks(xd::pt::CurrentLooks().sources, LookPins(), why)) S.looksNote = why;
+    } else {
+      S.looksNote = why;
+    }
   }
+  if (S.looksNote.empty() && xd::pt::LooksNeedRestart()) S.looksNote = Tr("The picture changes the next time the game starts (a soft reset or CONTINUE).");
+  if (!S.looksNote.empty()) ui::TextC(dl, 46, 108, 548, S.looksNote, kYellow, 0.62f, 1);
 }
 
 const char* const kKeys = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-.";

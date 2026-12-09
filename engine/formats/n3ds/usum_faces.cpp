@@ -50,6 +50,12 @@ double hand_share(int nat) {
   return 0.0;
 }
 
+bool hand_framing(int nat, double* scale, double* dy) {
+  if (nat != 742) return false;
+  *scale = 0.5; *dy = -0.75;
+  return true;
+}
+
 std::string lower(std::string s) { for (auto& c : s) c = (char)tolower((unsigned char)c); return s; }
 bool has(const std::string& low, const char* w) { return low.find(w) != std::string::npos; }
 
@@ -167,6 +173,7 @@ std::string view_key(int nat, const std::string& file_hash, bool wide) {
   const double sh = hand_share(nat);
   std::string fr = "[]";
   if (sh != 0.0) fr = sh == 1.0 ? "[('share', 1.0)]" : "[('share', 0.6)]";
+  { double hs, hd; if (hand_framing(nat, &hs, &hd)) fr = "[('dy', -0.75), ('noauto', 1), ('scale', 0.5)]"; }
   const std::string s = file_hash + "|" + fr + "|" + (wide ? "w" : "f") + "|1";
   return sha1_hex((const uint8_t*)s.data(), s.size()).substr(0, 20);
 }
@@ -261,7 +268,10 @@ bool face_view(const GfModel& gm, const Bytes& pkx_bytes, int nat, bool wide, Fa
     pbr::V3 p = pbr::mat_point(mm, {c[0], c[1], c[2]});
     c[0] = p[0]; c[1] = p[1]; c[2] = p[2];
   }
-  const double r = half * sf * 1.45 * fscale;
+  double hscale = 1.0, hdy = 0.0;
+  const bool hand = !wide && hand_framing(nat, &hscale, &hdy);
+  const double r = half * sf * 1.45 * fscale * (hand ? hscale : 1.0);
+  if (hand) c[1] += hdy * r;
   out->x = c[0]; out->y = c[1]; out->z = c[2]; out->r = r;
   out->yaw = 18.0; out->pitch = 6.0;
   char hw[128];
@@ -362,7 +372,10 @@ struct Faces {
     int hits = 0;
     for (int nat : nats) {
       const auto ex = a.extra.find(nat);
-      const fs::path f = ex != a.extra.end() ? fs::path(ex->second.fsys) : fs::path(a.pack) / "files" / ("pkx_n3_" + std::to_string(nat) + ".fsys");
+      const auto fm = a.forms.find(nat);
+      const fs::path f = ex != a.extra.end() ? fs::path(ex->second.fsys)
+                       : fm != a.forms.end() ? fs::path(a.pack) / "files" / ("pkx_n3f_" + std::to_string(fm->second.nat) + "_" + std::to_string(fm->second.form) + ".fsys")
+                       : fs::path(a.pack) / "files" / ("pkx_n3_" + std::to_string(nat) + ".fsys");
       if (!fs::exists(f)) { why[nat] = "model not in the pack"; continue; }
       Bytes data = read_bytes(f);
       const std::string h = sha1_hex(data.data(), data.size()).substr(0, 20);
@@ -393,7 +406,7 @@ struct Faces {
           auto g = a.nat_group.find(t.nat);
           if (g == a.nat_group.end()) throw std::runtime_error("no model group in the dump");
           GfModel gm = load_model_only(*a.models, g->second);
-          ok = face_view(gm, fsys_pkx(read_bytes(t.file)), t.nat, wide, &v, a.extra.count(t.nat) != 0);
+          ok = face_view(gm, fsys_pkx(read_bytes(t.file)), species_of(t.nat), wide, &v, a.extra.count(t.nat) != 0);
           if (!ok) w = "no head bone";
         } catch (const std::exception& e) {
           w = std::string("camera: ") + e.what();
@@ -413,10 +426,13 @@ struct Faces {
     (void)label;
   }
 
+  int species_of(int key) const { const auto fm = a.forms.find(key); return fm != a.forms.end() ? fm->second.nat : key; }
+
   std::string face_item(int nat, const FaceView& v, const std::string& name) const {
     char b[256];
     const auto ex = a.extra.find(nat);
-    const int row = ex != a.extra.end() ? ex->second.row : nat + 31;
+    const auto fm = a.forms.find(nat);
+    const int row = ex != a.extra.end() ? ex->second.row : fm != a.forms.end() ? fm->second.row : nat + 31;
     snprintf(b, sizeof b, "pokemon:%d:face=%.4f/%.4f/%.4f/%.4f/%.1f/%.1f:%s", row, v.x, v.y, v.z, v.r, v.yaw, v.pitch, name.c_str());
     return b;
   }
@@ -602,8 +618,12 @@ struct Faces {
     const fs::path out = work / "render";
     std::vector<int> bad;
     for (int n : order) {
-      bool b = hand_share(n) != 0.0;
-      if (!b) { try { b = !face_ok(png_decode(read_bytes(out / (std::to_string(n) + ".png")))); } catch (const std::exception&) { b = true; } }
+      const int sp = species_of(n);
+      bool b = hand_share(sp) != 0.0;
+      double hs = 0, hd = 0;
+      const bool handed = hand_framing(sp, &hs, &hd);
+      if (handed) b = false;
+      if (!b && !handed) { try { b = !face_ok(png_decode(read_bytes(out / (std::to_string(n) + ".png")))); } catch (const std::exception&) { b = true; } }
       if (b) bad.push_back(n);
     }
     if (!bad.empty()) {
@@ -632,7 +652,7 @@ struct Faces {
       Views nv;
       for (int n : wl) {
         const fs::path p = out / ("w" + std::to_string(n) + ".png");
-        double share = hand_share(n) != 0.0 ? hand_share(n) : 0.22;
+        double share = hand_share(species_of(n)) != 0.0 ? hand_share(species_of(n)) : 0.22;
         FaceView v;
         if (fs::exists(p) && head_from_silhouette(p, wide[n], share, &v)) nv[n] = v;
       }
@@ -659,9 +679,12 @@ struct Faces {
     std::vector<int> have;
     for (int nat : nats) {
       const auto ex = a.extra.find(nat);
-      const fs::path f = ex != a.extra.end() ? fs::path(ex->second.fsys) : fs::path(a.pack) / "files" / ("pkx_n3_" + std::to_string(nat) + ".fsys");
+      const auto fm = a.forms.find(nat);
+      const fs::path f = ex != a.extra.end() ? fs::path(ex->second.fsys)
+                         : fm != a.forms.end() ? fs::path(a.pack) / "files" / ("pkx_n3f_" + std::to_string(fm->second.nat) + "_" + std::to_string(fm->second.form) + ".fsys")
+                                               : fs::path(a.pack) / "files" / ("pkx_n3_" + std::to_string(nat) + ".fsys");
       if (!fs::exists(f)) continue;
-      const int row = ex != a.extra.end() ? ex->second.row : nat + 31;
+      const int row = ex != a.extra.end() ? ex->second.row : fm != a.forms.end() ? fm->second.row : nat + 31;
       have.push_back(nat);
       items.push_back("pokemon:" + std::to_string(row) + ":i" + std::to_string(nat));
       names.push_back("i" + std::to_string(nat) + ".png");
@@ -688,7 +711,8 @@ struct Faces {
           const bool has_s = fs::exists(ps);
           if (has_s) s = png_decode(read_bytes(ps));
           if (!box_icon_pair(n, has_s ? &s : nullptr, &pic)) throw std::runtime_error("empty picture");
-          write_bytes(dir / (std::to_string(nat) + ".png"), png_encode(pic));
+          const auto fm = a.forms.find(nat);
+          write_bytes(dir / ((fm != a.forms.end() ? "f" + std::to_string(fm->second.nat) + "_" + std::to_string(fm->second.form) : std::to_string(nat)) + ".png"), png_encode(pic));
           done[part]++;
         } catch (const std::exception&) {
           failed += (failed.empty() ? "" : ", ") + std::to_string(nat);
@@ -705,26 +729,32 @@ struct Faces {
       const fs::path out = root / "textures" / "faces";
       fs::create_directories(out);
       std::vector<std::pair<int, std::string>> rep;
+      int form_done = 0;
       for (int nat : nats) {
         if ((a.extra.count(nat) != 0) != (part == 1)) continue;
         const fs::path src = fs::path(a.work) / "render" / (std::to_string(nat) + ".png");
+        const auto fm = a.forms.find(nat);
+        const std::string dst = fm != a.forms.end() ? "f" + std::to_string(fm->second.nat) + "_" + std::to_string(fm->second.form) : std::to_string(nat);
         if (fs::exists(src)) {
           try {
-            write_bytes(out / (std::to_string(nat) + ".png"), png_encode(round_face(png_decode(read_bytes(src)))));
-            rep.push_back({nat, "rendered"});
+            write_bytes(out / (dst + ".png"), png_encode(round_face(png_decode(read_bytes(src)))));
+            if (fm == a.forms.end()) rep.push_back({nat, "rendered"});
+            else form_done++;
             continue;
           } catch (const std::exception& e) {
             std::string m = std::string("cut: ") + e.what();
-            rep.push_back({nat, "box icon (" + m.substr(0, 100) + ")"});
+            if (fm == a.forms.end()) rep.push_back({nat, "box icon (" + m.substr(0, 100) + ")"});
             continue;
           }
         }
         auto w = why.find(nat);
+        if (fm != a.forms.end()) continue;
         rep.push_back({nat, (part == 1 ? "not drawn (" : "box icon (") + (w != why.end() && !w->second.empty() ? w->second : std::string("render missing")) + ")"});
       }
       std::string s = rep.empty() ? "{}" : "{\n";
       for (size_t i = 0; i < rep.size(); i++) s += " \"" + std::to_string(rep[i].first) + "\": " + jstr(rep[i].second) + (i + 1 < rep.size() ? ",\n" : "\n");
       if (!rep.empty()) s += "}";
+      if (part == 0 && !a.forms.empty()) a.log("form faces: " + std::to_string(form_done) + " of " + std::to_string(a.forms.size()) + " drawn");
       write_text(root / (part == 0 ? "faces.json" : "faces_gen4.json"), s, a.eol_crlf);
       int ok = 0;
       std::string fb;

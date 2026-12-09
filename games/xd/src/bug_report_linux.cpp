@@ -53,8 +53,12 @@ const char* PortXD_ShadersPreparedReport(void);
 const char* PortXD_PlaythroughReport(void);
 const char* PortSpeedups_Report(void);
 int PortXD_ReportMap(char* out, int size);
+int PortXD_ReportHero(char* out, int size);
 uint32_t PortVI_GetFlipCount(void);
 uint32_t VIGetRetraceCount(void);
+struct PortTasksSnapshot;
+PortTasksSnapshot* PortXD_TasksSnapshot(void);
+int PortXD_TasksWriteFile(PortTasksSnapshot* s, const char* path, char* summary, size_t summarySize);
 }
 
 namespace {
@@ -133,7 +137,9 @@ struct Press {
   std::shared_ptr<PictureSlot> slot;
   uint32_t field = 0, gameFrame = 0;
   std::string when;
+  std::string hero;
   std::string map;
+  PortTasksSnapshot* tasks = nullptr;
   const PortCrashReport* crash = nullptr;
 };
 
@@ -239,6 +245,23 @@ bool WriteBundle(Press& p) {
   std::fflush(stdout);
   std::fflush(stderr);
   PortLog_Flush();
+  char tasksSummary[400] = "";
+  bool tasksTxt = false;
+  if (p.tasks != nullptr) {
+    PortTasksSnapshot* tasks = p.tasks;
+    p.tasks = nullptr;
+    const std::string tasksPath = (p.folder / "tasks.txt").string();
+    if (automatic) {
+      auto summary = std::make_shared<std::array<char, 400>>();
+      auto ok = std::make_shared<std::atomic<int>>(0);
+      tasksTxt = WithTimeout([tasks, tasksPath, summary, ok] {
+                   *ok = PortXD_TasksWriteFile(tasks, tasksPath.c_str(), summary->data(), summary->size());
+                 }, kStepTimeoutMs) && *ok != 0;
+      if (tasksTxt) std::snprintf(tasksSummary, sizeof tasksSummary, "%s", summary->data());
+    } else {
+      tasksTxt = PortXD_TasksWriteFile(tasks, tasksPath.c_str(), tasksSummary, sizeof tasksSummary) != 0;
+    }
+  }
   const bool log = PortLog_CopyTail((p.folder / "log.txt").wstring().c_str(), kLogTail);
   const std::string whatName = kind + ".txt";
   const bool what = automatic && log && WriteWhatHappened(p.folder / "log.txt", p.folder / whatName, kind);
@@ -259,6 +282,12 @@ bool WriteBundle(Press& p) {
   }
   if (!p.map.empty()) {
     info << "map " << p.map << "\n";
+  }
+  if (!p.hero.empty()) {
+    info << p.hero << "\n";
+  }
+  if (tasksSummary[0] != '\0') {
+    info << tasksSummary << "\n";
   }
   if (picture != nullptr) {
     info << (picture->overlay ? "window picture " : "game picture ") << picture->width << "x" << picture->height
@@ -302,6 +331,10 @@ bool WriteBundle(Press& p) {
   } else {
     info << "log.txt         (none: this run has no log file)\n";
   }
+  info << "tasks.txt       "
+       << (tasksTxt ? "what the game is waiting for: every game task's calls, the floor, a fight, the fade, the last input"
+                    : "(none)")
+       << "\n";
   info << "settings.ini    " << (settings ? "the player's settings now" : "(none)") << "\n"
        << "mods.ini        " << (mods ? "the player's mod list now (the mods themselves are not copied)" : "(none)")
        << "\n";
@@ -355,6 +388,15 @@ void OnCrash(const PortCrashReport* report) {
   (*map)[0] = '\0';
   if (WithTimeout([map] { PortXD_ReportMap(map->data(), static_cast<int>(map->size())); }, kStepTimeoutMs)) {
     p.map = map->data();
+  }
+  auto hero = std::make_shared<std::array<char, 160>>();
+  (*hero)[0] = '\0';
+  if (WithTimeout([hero] { PortXD_ReportHero(hero->data(), static_cast<int>(hero->size())); }, kStepTimeoutMs)) {
+    p.hero = hero->data();
+  }
+  auto tasks = std::make_shared<std::atomic<PortTasksSnapshot*>>(nullptr);
+  if (WithTimeout([tasks] { *tasks = PortXD_TasksSnapshot(); }, kStepTimeoutMs)) {
+    p.tasks = *tasks;
   }
   const std::string kind = report->kind != nullptr ? report->kind : "crash";
   if (!MakeFolder(p, ("_" + kind).c_str())) {
@@ -512,9 +554,14 @@ void PortXD_BugReport(void*, uint32_t field, uint32_t gameFrame) {
   Press p;
   p.field = field;
   p.gameFrame = gameFrame;
+  p.tasks = PortXD_TasksSnapshot();
   char map[160];
   if (PortXD_ReportMap(map, static_cast<int>(sizeof map))) {
     p.map = map;
+  }
+  char hero[160];
+  if (PortXD_ReportHero(hero, static_cast<int>(sizeof hero))) {
+    p.hero = hero;
   }
   if (!MakeFolder(p, nullptr)) {
     std::fprintf(stderr, "[bug report] could not create %s\n", p.folder.string().c_str());

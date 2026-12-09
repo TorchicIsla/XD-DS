@@ -11,6 +11,8 @@ void* wazaDataBiosGetPtr(uint16_t index);
 uint32_t wazaCheckDarkWaza(uint16_t waza);
 int32_t zokuseiBiosGetWazaKind(uint16_t type);
 int PortXD_IsXG(void);
+uint8_t waza_GetZokuseiKindData(uint16_t waza);
+uint8_t wazaDB_GetZokuseiDataId(uint16_t waza);
 }
 
 namespace {
@@ -76,7 +78,9 @@ static int32_t SplitKind(uint16_t type, int32_t game) {
 }
 
 
-/* the companion's PHYS / SPEC / STATUS tag: 0 status (no power), 1 physical, 2 special, as the battle itself decides it now */
+/* 0 status (no power), 1 physical, 2 special, as the battle itself decides it now (the companion's PHYS / SPEC / STATUS
+   tag, the stream overlay, and the script API). Pokemon XG keeps each move's category in its row; Shadow moves use their
+   own kind byte. */
 int32_t PortXD_MoveCategory(uint16_t waza) {
   const auto* row = static_cast<const uint8_t*>(wazaDataBiosGetPtr(waza));
   const xd::pokedex::MoveInfo mi = xd::pokedex::MoveInfoOf(waza);
@@ -85,12 +89,16 @@ int32_t PortXD_MoveCategory(uint16_t waza) {
     const uint8_t k = row[0x13];
     if (k == 1 || k == 2) return k;
   }
-  const uint16_t saved = sAskedMove;
-  sAskedMove = waza;
-  const uint16_t type = mi.type;
-  const int32_t got = SplitKind(type, zokuseiBiosGetWazaKind(type));
-  sAskedMove = saved;
-  return got == 1 || got == 2 ? got : 0;
+  const uint16_t asked = sAskedMove;
+  int32_t kind;
+  if (PortXD_SplitCheckDarkWaza(waza) == 1) {
+    kind = waza_GetZokuseiKindData(waza);
+  } else {
+    const uint16_t type = wazaDB_GetZokuseiDataId(waza);
+    kind = SplitKind(type, zokuseiBiosGetWazaKind(type));
+  }
+  sAskedMove = asked;
+  return kind == 1 || kind == 2 ? kind : 0;
 }
 
 }

@@ -141,6 +141,8 @@ void SetActive(const std::vector<std::string>& options, const char* why) {
 
 const std::vector<std::string>& Active() { return sActive; }
 
+int Odds() { return Divisor(); }
+
 }
 
 extern "C" void PortXD_ShinyCompanion(int noLock, int divisor) {

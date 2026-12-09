@@ -44,8 +44,12 @@ const char* PortXD_ShadersPreparedReport(void);
 const char* PortXD_PlaythroughReport(void);
 const char* PortSpeedups_Report(void);
 int PortXD_ReportMap(char* out, int size);
+int PortXD_ReportHero(char* out, int size);
 uint32_t PortVI_GetFlipCount(void);
 uint32_t VIGetRetraceCount(void);
+struct PortTasksSnapshot;
+PortTasksSnapshot* PortXD_TasksSnapshot(void);
+int PortXD_TasksWriteFile(PortTasksSnapshot* s, const char* path, char* summary, size_t summarySize);
 }
 
 namespace {
@@ -99,7 +103,9 @@ struct Press {
   int width = 0, height = 0;
   uint32_t field = 0, gameFrame = 0;
   std::string when;
+  std::string hero;
   std::string map;
+  PortTasksSnapshot* tasks = nullptr;
   const PortCrashReport* crash = nullptr;
 };
 
@@ -194,6 +200,23 @@ bool WriteBundle(Press& p) {
     mark = PortInput_MarkAndCopy(recording.c_str());
   }
   const bool shot = PortXD_SavePng(p.bitmap, (p.folder / L"screenshot.png").c_str());
+  char tasksSummary[400] = "";
+  bool tasksTxt = false;
+  if (p.tasks != nullptr) {
+    PortTasksSnapshot* tasks = p.tasks;
+    p.tasks = nullptr;
+    const std::string tasksPath = Utf8(p.folder / L"tasks.txt");
+    if (automatic) {
+      auto summary = std::make_shared<std::array<char, 400>>();
+      auto ok = std::make_shared<std::atomic<int>>(0);
+      tasksTxt = WithTimeout([tasks, tasksPath, summary, ok] {
+                   *ok = PortXD_TasksWriteFile(tasks, tasksPath.c_str(), summary->data(), summary->size());
+                 }, kStepTimeoutMs) && *ok != 0;
+      if (tasksTxt) std::snprintf(tasksSummary, sizeof tasksSummary, "%s", summary->data());
+    } else {
+      tasksTxt = PortXD_TasksWriteFile(tasks, tasksPath.c_str(), tasksSummary, sizeof tasksSummary) != 0;
+    }
+  }
   const std::string texturesPath = Utf8(p.folder / L"textures.txt");
   const bool texturesTxt = WithTimeout([texturesPath] { aurora_texture_report(texturesPath.c_str()); }, kStepTimeoutMs);
   std::fflush(stdout);
@@ -218,7 +241,13 @@ bool WriteBundle(Press& p) {
   if (!p.map.empty()) {
     info << "map " << p.map << "\r\n";
   }
+  if (!p.hero.empty()) {
+    info << p.hero << "\r\n";
+  }
   info << "window " << p.width << "x" << p.height << "\r\n";
+  if (tasksSummary[0] != '\0') {
+    info << tasksSummary << "\r\n";
+  }
   WriteLines(info, sInfo);
   WriteLines(info, PortXD_DevMenuReport());
   WriteLines(info, PortXD_CheatsReport());
@@ -250,6 +279,10 @@ bool WriteBundle(Press& p) {
   } else {
     info << "log.txt         (none: this run has no log file)\r\n";
   }
+  info << "tasks.txt       "
+       << (tasksTxt ? "what the game is waiting for: every game task's calls, the floor, a fight, the fade, the last input"
+                    : "(none)")
+       << "\r\n";
   info << "textures.txt    "
        << (texturesTxt ? "the textures of the last picture: numbers and hashes only (no pictures)" : "(none)") << "\r\n";
   info << "settings.ini    " << (settings ? "the player's settings now" : "(none)") << "\r\n"
@@ -305,6 +338,15 @@ void OnCrash(const PortCrashReport* report) {
   auto map = std::make_shared<std::array<char, 160>>();
   if (WithTimeout([map] { PortXD_ReportMap(map->data(), static_cast<int>(map->size())); }, kStepTimeoutMs)) {
     p.map = map->data();
+  }
+  auto hero = std::make_shared<std::array<char, 160>>();
+  (*hero)[0] = '\0';
+  if (WithTimeout([hero] { PortXD_ReportHero(hero->data(), static_cast<int>(hero->size())); }, kStepTimeoutMs)) {
+    p.hero = hero->data();
+  }
+  auto tasks = std::make_shared<std::atomic<PortTasksSnapshot*>>(nullptr);
+  if (WithTimeout([tasks] { *tasks = PortXD_TasksSnapshot(); }, kStepTimeoutMs)) {
+    p.tasks = *tasks;
   }
   const std::string kind = report->kind != nullptr ? report->kind : "crash";
   const std::wstring suffix = L"_" + std::wstring(kind.begin(), kind.end());
@@ -381,9 +423,14 @@ void PortXD_BugReport(void* hwnd, uint32_t field, uint32_t gameFrame) {
   p.field = field;
   p.gameFrame = gameFrame;
   p.bitmap = PortXD_CaptureWindow(hwnd, &p.width, &p.height);
+  p.tasks = PortXD_TasksSnapshot();
   char map[160];
   if (PortXD_ReportMap(map, static_cast<int>(sizeof map))) {
     p.map = map;
+  }
+  char hero[160];
+  if (PortXD_ReportHero(hero, static_cast<int>(sizeof hero))) {
+    p.hero = hero;
   }
   if (!MakeFolder(p, nullptr)) {
     std::fprintf(stderr, "[bug report] could not create %s\n", Utf8(p.folder).c_str());

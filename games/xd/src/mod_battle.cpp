@@ -2,6 +2,7 @@
 
 #include "data/xd_battle_defs.h"
 #include "xd_forms.h"
+#include "xd_gen4_xg.h"
 #include "xd_gen57.h"
 #include "xd_hidden_ability.h"
 #include "xd_modern_types.h"
@@ -28,6 +29,7 @@
 
 extern "C" {
 extern uint8_t ServerWork[8];
+extern uint8_t* UserWork;
 extern uint32_t ServerStatusFlag;
 extern uint32_t pokemon_tokusei_data_number;
 extern uint8_t pokemon_tokusei_data[];
@@ -98,6 +100,7 @@ void* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void* floor, void* fightO
 void* fightOutPokemon_GetMotoFightPokemonPtr(void* fop);
 int fightOutPokemon_GetIrekaetaFlag(void* fop);
 void fightOutPokemonCreate(void* fop, void* fp, void* seq);
+void fightOutPokemonDasuEffect(void* trainer, void* fop, uint8_t mode);
 void* fightPokemon_GetPokemonBuffPtr(void* fp);
 void fightPokemon_SetLevelUpFlag(void* fp, uint8_t flag);
 void* fightPokemon_GetMotoPokemonPtr(void* fp);
@@ -183,6 +186,7 @@ extern "C" void PortXD_SetStrongWinds(int on);
 extern "C" void PortXD_RebuildBattlerModel(void* fop);
 extern "C" void PortXD_SetCarried(void* target, void* carrier);
 extern "C" void PortXD_ReleaseCarried(void* target);
+extern "C" void PortXD_RebuildBattlerModel(void* fop);
 extern "C" void PortXD_SetShownAs(void* fop, void* shownAs);
 
 xb::Defs sDefs;
@@ -457,6 +461,20 @@ void ApplyTo(void* p, uint8_t code) {
   if (p == atk) value |= kSelf;
   else if (p != def) { restore = atk; fightFloor_SetAttackPokemonPtr(nullptr, p); value |= kSelf; }
   ServerWork[3] = value;
+  if (UserWork != nullptr) {
+    uint8_t kind = 0, amount = 0;
+    if (code >= 0x0F && code <= 0x15) { kind = code - 0x0E; amount = 0x10; }
+    else if (code >= 0x16 && code <= 0x1C) { kind = code - 0x15; amount = 0x90; }
+    else if (code >= 0x27 && code <= 0x2D) { kind = code - 0x26; amount = 0x20; }
+    else if (code >= 0x2E && code <= 0x34) { kind = code - 0x2D; amount = 0xA0; }
+    if (kind != 0) {
+      const uint8_t now = static_cast<uint8_t>(kind + amount);
+      char text[64];
+      std::snprintf(text, sizeof text, "%02X was 0x%02X (code 0x%02X)", now, UserWork[0x1601E], code);
+      Log("stat effect: the game's stat kind + amount set to 0x", text);
+      UserWork[0x1601E] = now;
+    }
+  }
   ServerStatusFlag |= 0x2000;
   fightSeq_CallWazaSeq(PortXD_GameAddress(kWazaSinkuro));
   if (restore != nullptr) fightFloor_SetAttackPokemonPtr(nullptr, restore);
@@ -807,6 +825,10 @@ void Load(const em::LoadResult& result, const std::vector<em::ModFolder>& found,
       xb::ParseFile("gen57", "battle/" + f.filename().string(), text, resolve, sDefs);
       any = true;
     }
+  }
+  if (xd::xg::On() && xd::gen4::xg::Active() != nullptr) {
+    xb::ParseFile("xg", "built-in abilities", xd::gen4::xg::BuiltInAbilitiesJson(), resolve, sDefs);
+    any = true;
   }
   for (const em::Manifest& m : result.active) {
     for (const em::ModFolder& f : found) {
@@ -1692,6 +1714,7 @@ bool TryDance() {
   return true;
 }
 
+void* sIllusionModelPending = nullptr;
 void IllusionSetup(void* fop) {
   if (!sLoaded || fop == nullptr) return;
   const xb::AbilityDef* a = AbilityOf(fop);
@@ -1705,6 +1728,7 @@ void IllusionSetup(void* fop) {
     void* pk = fightPokemon_GetPokemonBuffPtr(fp);
     if (pk == nullptr || pokemon_GetHp(pk) == 0) continue;
     PortXD_SetShownAs(fop, pk);
+    sIllusionModelPending = fop;
     Log("Illusion: sent out as party slot ", std::to_string(i));
     return;
   }
@@ -2185,6 +2209,14 @@ void PortXD_ModOutCreate(void* fop, void* fp, void* seq) {
   fightOutPokemonCreate(fop, fp, seq);
   xd::modbattle::IllusionSetup(fop);
 }
+extern "C" void PortXD_RebuildBattlerModel(void* fop);
+void PortXD_ModDasu(void* trainer, void* fop, uint8_t mode) {
+  if (fop != nullptr && fop == xd::modbattle::sIllusionModelPending) {
+    xd::modbattle::sIllusionModelPending = nullptr;
+    PortXD_RebuildBattlerModel(fop);
+  }
+  fightOutPokemonDasuEffect(trainer, fop, mode);
+}
 namespace { struct IllusionHookInstaller { IllusionHookInstaller() { PortXD_IllusionBroken = &xd::modbattle::IllusionBroken; } } sIllusionHookInstaller; }
 extern "C" int (*PortXD_VanishKind)(uint16_t waza);
 namespace {
@@ -2263,7 +2295,9 @@ uint8_t PortXD_ModIsType(void* fop, uint32_t type) {
   const uint8_t r = fightOutPokemonIsZokuseiDataId(fop, static_cast<uint16_t>(type));
   return r != 0 && xd::modbattle::TypeHiddenFrom(fop, static_cast<uint16_t>(type)) ? 0 : r;
 }
+void PortXD_XgFixWazaEnd(void);
 void PortXD_ModWazaEnd(void) {
+  PortXD_XgFixWazaEnd();
   if (xd::modbattle::WazaEndHook()) return;
   WS_WAZAEND();
 }

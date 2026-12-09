@@ -9,16 +9,24 @@
 
 #include <dolphin/pad.h>
 
+#include <map>
 #include <string>
 #include <vector>
 
 namespace xd::pt {
+
+struct ChoiceState {
+  engine::mods::ChoiceDef def;
+  std::vector<bool> offered;
+  std::string value;
+};
 
 struct ModChoice {
   std::string id, name, version, description;
   engine::mods::Applies applies = engine::mods::Applies::NewPlaythrough;
   std::string reason;
   bool on = false;
+  std::vector<ChoiceState> choices;
 };
 
 struct Defaults {
@@ -47,6 +55,14 @@ std::string BootMoreShadows();
 void MoreShadowsMade(const std::string& text);
 const std::string& LoadedMoreShadows();
 bool NeedsRestart(const engine::playthrough::Setup& setup);
+bool LooksChangeAvailable(std::string* why);
+engine::rulesets::Looks CurrentLooks();
+engine::rulesets::Choice CurrentChoice();
+bool ChangeLooks(const std::vector<std::string>& order, const std::map<int, std::string>& pins, std::string& error);
+bool LooksNeedRestart();
+bool ModChoiceChangeAvailable();
+std::string ModChoiceNow(const std::string& modId, const std::string& choiceId);
+bool ChangeModChoice(const engine::playthrough::ModUse& use, const std::string& choiceId, const std::string& value, std::string& error);
 void Begin(const engine::playthrough::Setup& setup, const std::string& settingsChanged);
 void NewGameBack();
 
@@ -59,10 +75,11 @@ void RestartToTitle();
 bool PickerPossible();
 void PickerAnswer(const xd::picker::Row* row);
 
-bool RestartForRoom(bool gen4, bool gen4Rules, const std::string& ruleSet = "");
+bool RestartForRoom(bool gen4, bool gen4Rules, const std::string& ruleSet = "", bool gen57 = false);
 
 const std::vector<std::string>& ContinueProblems();
 void ContinueAnswer(bool carryOn);
+void ContinueGoOn();
 bool EngineQuestionPossible();
 engine::playthrough::Engine EngineQuestionSave();
 void EngineAnswer(int answer);
@@ -88,6 +105,7 @@ void RuleNote(const std::string& what);
 bool PortXD_OpenNewGameSetup();
 bool PortXD_OpenSavePicker();
 bool PortXD_OpenContinueQuestion();
+bool PortXD_ContinueNoteReal(const std::string& text);
 bool PortXD_OpenContinueRefusal(const std::string& head, const std::string& red, const std::string& soft, const std::string& who);
 bool PortXD_OpenEngineQuestion();
 bool PortXD_ShowRuleMessage(const std::string& text);

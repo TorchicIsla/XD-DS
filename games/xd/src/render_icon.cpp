@@ -37,6 +37,7 @@ extern "C" int PortXD_SpeciesIndexOfNational(int national);
 #endif
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -142,7 +143,9 @@ struct Job {
   bool shiny = false;
   int anim = -1;
   bool face = false;
+  float texFrame = 0.f;
   float faceAt[6] = {0.f, 0.f, 0.f, 1.f, 18.f, 6.f};
+  bool head = false;
   std::string name;
   void* sequence = nullptr;
   _GSmodel* model = nullptr;
@@ -424,6 +427,26 @@ bool AimAtBounds(_GSmodel* model, Vec dir) {
   return true;
 }
 
+void AimHead(const std::vector<float>& premul, int width, const Rect& r, int s) {
+  View& v = sView;
+  const float h = static_cast<float>(r.y1 - r.y0 + 1);
+  float sx = 0.f, n = 0.f;
+  for (int y = r.y0; y < r.y0 + std::max(1, static_cast<int>(h * 0.14f)); y++)
+    for (int x = r.x0; x <= r.x1; x++)
+      if (premul[(static_cast<size_t>(y) * width + x) * 4 + 3] > 0.2f) sx += x, n += 1.f;
+  const float cx = n > 0.f ? sx / n + 0.5f : (r.x0 + r.x1 + 1) * 0.5f;
+  const float cy = r.y0 + h * 0.14f;
+  const float side = h * 0.31f;
+  const float half = std::tan(v.fov * 0.5f * 3.14159265f / 180.f);
+  const float perPixel = 2.f * v.dist * half / s;
+  const Vec right = Normal(Cross(Vec{0.f, 1.f, 0.f}, v.dir));
+  const Vec up = Cross(v.dir, right);
+  v.target = Add(Add(v.target, right, (cx - s * 0.5f) * perPixel), up, -(cy - s * 0.5f) * perPixel);
+  v.fov = 2.f * std::atan(half * side / (0.80f * s)) * 180.f / 3.14159265f;
+  std::fprintf(stderr, "[render icon] head: figure %d,%d-%d,%d of %d; head at %.1f,%.1f, side %.1f px; view %.2f degrees\n", r.x0, r.y0, r.x1, r.y1, s, cx, cy, side, v.fov);
+  ApplyView();
+}
+
 void AimTighter(const Rect& r, int s) {
   View& v = sView;
   const float half = std::tan(v.fov * 0.5f * 3.14159265f / 180.f);
@@ -494,13 +517,14 @@ float PoseFrame() {
 uint32_t sShownFrame = 0;
 extern "C" uint32_t* __hsd_rand_seed_hold;
 /* live (the companion's models): the face's texture animation (eyes, mouth) first plays a few frames, as in the game,
-   and is then held where it is. Holding it at frame 0 from the start drew some faces black (Mew: "a ski mask"). */
-void FreezeTexAnim(_GSmodel* m, uint32_t frame) {
+   and is then held where it is. Holding it at frame 0 from the start drew some faces black (Mew: "a ski mask").
+   Otherwise the job's own texture frame (0 unless the job names one). */
+void FreezeTexAnim(_GSmodel* m, uint32_t frame, float texFrame) {
   if (sLive && frame - sShownFrame < 12) {
     if (GSmodelCanAnimate(m) != 0) GSmodelSetAnimRate(m, 0.f), GSmodelSetAnimFrame(m, PoseFrame());
     return;
   }
-  const float tex = sLive ? reinterpret_cast<const GSmodelLayout*>(m)->texAnimFrame : 0.f;
+  const float tex = sLive ? reinterpret_cast<const GSmodelLayout*>(m)->texAnimFrame : texFrame;
   GSmodelStopTexAnimation(m);
   GSmodelSetTexAnimRate(m, 0.f);
   GSmodelSetTexAnimFrame(m, tex);
@@ -512,14 +536,14 @@ void FreezeTexAnim(_GSmodel* m, uint32_t frame) {
 void ReseedEffects(uint32_t frame) {
   if (PoseFrame() < 0.f || sStep < Step::Settle || sStep > Step::Drawn) return;
   if (sLive) {
-    if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model, frame);
+    if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model, frame, sJobs[sCurrent].texFrame);
     return;
   }
   if (__hsd_rand_seed_hold == nullptr) return;
   uint32_t h = static_cast<uint32_t>(sCurrent) * 2654435761u + (frame - sShownFrame) * 40503u + 0x6D2B79F5u;
   h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
   *__hsd_rand_seed_hold = h;
-  if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model, frame);
+  if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model, frame, sJobs[sCurrent].texFrame);
 }
 
 void PoseLog(const char* what, const Job& job) {
@@ -871,6 +895,15 @@ void Collect(uint32_t frame) {
     if (WritePng(file, sSize, sSize, job.rgba)) {
       job.note = "face";
       std::fprintf(stderr, "[render icon] wrote %s (face)\n", file.c_str());
+      if (std::getenv("XD_RENDER_ICON_RGBA") != nullptr) {
+        FILE* raw = std::fopen((sIconDir + kSep + job.name + ".rgba").c_str(), "wb");
+        if (raw != nullptr) {
+          const uint32_t head[3] = {0x31434146u, static_cast<uint32_t>(sSize), static_cast<uint32_t>(sSize)};
+          std::fwrite(head, sizeof head, 1, raw);
+          std::fwrite(job.rgba.data(), 1, job.rgba.size(), raw);
+          std::fclose(raw);
+        }
+      }
     } else {
       job.failed = true, job.note = "could not write " + file;
     }
@@ -883,7 +916,12 @@ void Collect(uint32_t frame) {
       return;
     }
     job.refined = true;
-    AimTighter(r, (int)s);
+    if (job.head) {
+      job.face = true;
+      AimHead(premul, (int)width, r, (int)s);
+    } else {
+      AimTighter(r, (int)s);
+    }
     sStep = Step::Armed;
     sStepFrame = frame;
     return;
@@ -1211,7 +1249,11 @@ void OnFrame(uint32_t frame) {
     if (frame - sStepFrame >= 20) {
       Job& job = sJobs[sCurrent];
       const float yaw = 32.f * 3.14159265f / 180.f, pitch = 12.f * 3.14159265f / 180.f;
-      const Vec dir{std::sin(yaw) * std::cos(pitch), std::sin(pitch), std::cos(yaw) * std::cos(pitch)};
+      Vec dir{std::sin(yaw) * std::cos(pitch), std::sin(pitch), std::cos(yaw) * std::cos(pitch)};
+      if (job.head) {
+        const float yawH = job.faceAt[4] * 3.14159265f / 180.f, pitchH = job.faceAt[5] * 3.14159265f / 180.f;
+        dir = Vec{std::sin(yawH) * std::cos(pitchH), std::sin(pitchH), std::cos(yawH) * std::cos(pitchH)};
+      }
       StopPose(job.model);
       if (job.face) {
         if (GSmodelCanAnimate(job.model) != 0) GSmodelSetAnimFrame(job.model, 0.f);
@@ -1410,13 +1452,23 @@ bool AddItem(const std::string& item) {
   const int number = (int)std::strtol(parts[1].c_str(), nullptr, 0);
   bool shiny = false;
   int anim = -1;
-  bool face = false;
+  bool face = false, head = false;
+  float texFrame = 0.f;
   float faceAt[6] = {0.f, 0.f, 0.f, 1.f, 18.f, 6.f};
   std::string name;
   for (size_t i = 2; i < parts.size(); i++) {
     if (parts[i] == "shiny") shiny = true;
+    else if (parts[i].rfind("tex", 0) == 0 && parts[i].size() > 3 && std::isdigit(static_cast<unsigned char>(parts[i][3]))) texFrame = static_cast<float>(std::atof(parts[i].c_str() + 3));
     else if (parts[i].rfind("anim", 0) == 0) anim = std::atoi(parts[i].c_str() + 4);
-    else if (parts[i].rfind("face=", 0) == 0) {
+    else if (parts[i].rfind("head=", 0) == 0) {
+      head = true;
+      const char* q = parts[i].c_str() + 5;
+      for (int k = 4; k < 6 && *q != 0; k++) {
+        char* end = nullptr;
+        faceAt[k] = std::strtof(q, &end);
+        q = *end == '/' ? end + 1 : end;
+      }
+    } else if (parts[i].rfind("face=", 0) == 0) {
       face = true;
       const char* q = parts[i].c_str() + 5;
       for (int k = 0; k < 6 && *q != '\0'; k++) {
@@ -1431,6 +1483,8 @@ bool AddItem(const std::string& item) {
     add(parts[0] == "pokemon" ? Kind::Pokemon : Kind::Trainer, number, shiny, name);
     sJobs.back().anim = anim;
     sJobs.back().face = face && parts[0] == "pokemon";
+    sJobs.back().head = head && parts[0] == "trainer";
+    sJobs.back().texFrame = texFrame;
     for (int k = 0; k < 6; k++) sJobs.back().faceAt[k] = faceAt[k];
     return true;
   }
@@ -1869,4 +1923,16 @@ extern "C" int PortXD_CompanionMapCapture(const char* dir, const float* places, 
   sMapCaptureHook = MapCaptureRender;
   sMapStep = 1;
   return 0;
+}
+
+extern "C" void* GSgfxLayerFindByID(intptr_t id);
+extern "C" void PortXD_LayerFifoReport(unsigned frame) {
+  static const bool on = [] { const char* v = std::getenv("XD_LAYER_FIFO_LOG"); return v != nullptr && v[0] == '1'; }();
+  if (!on) return;
+  for (int id = 0; id < 16; id++) {
+    const GSgfxLayer* layer = static_cast<const GSgfxLayer*>(GSgfxLayerFindByID(id));
+    if (layer == nullptr || (layer->passes[0].unkB8 == 0 && layer->passes[1].unkB8 == 0)) continue;
+    std::fprintf(stderr, "[layer fifo] frame %u layer %d [%.31s]: opaque highest %u of %u bytes, translucent highest %u of %u bytes\n", frame, id,
+                 layer->name, layer->passes[0].unkB8, layer->passes[0].size, layer->passes[1].unkB8, layer->passes[1].size);
+  }
 }

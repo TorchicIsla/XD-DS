@@ -227,7 +227,7 @@ struct StretchedLayer {
 const WinWorkLayout* sCurWin = nullptr;
 int sMirDx = 0, sMirDy = 0;
 int sBar = 0;
-int sStretch = 0; /* > 0 while a full-screen menu's backdrop is drawn stretched to the wide picture (its bar width) */
+int sBackdropBar = 0; /* > 0 while a full-screen menu's backdrop is drawn stretched to the wide picture (its bar width) */
 int sStretchL = 0, sStretchR = 0; // how far that picture reaches past the left / right edge of the 4:3 screen
 
 template <class F> void for_each_sprite(const void* first, F&& f) {
@@ -784,7 +784,7 @@ static void NoteWide(const WinWorkLayout* w, const Box& b, bool other = false) {
 extern "C" const char* PortXD_WideNote(void) { return sWideNote; }
 
 extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_t* saveX, int16_t* saveW) {
-  sStretch = 0, sStretchL = 0, sStretchR = 0;
+  sBackdropBar = 0, sStretchL = 0, sStretchR = 0;
   float wide = 1.f;
   if (window == nullptr || sprite == nullptr || !wide_on(&wide)) return 0;
   if (boxed(window)) return 0;  // the summary stays 4:3
@@ -814,7 +814,7 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   sp->w = static_cast<s16>(sp->w < 0 ? -w : w);
   /* the scissor opens on the side(s) the picture reaches: a picture on one edge only was cut off at that edge before */
   sStretchL = left ? bar : 0, sStretchR = right ? bar : 0;
-  sStretch = bar;
+  sBackdropBar = bar;
   return 1;
 }
 
@@ -822,7 +822,7 @@ extern "C" void PortXD_WideBackdropEnd(void* sprite, int16_t x, int16_t w) {
   auto* sp = static_cast<SpriteWorkLayout*>(sprite);
   sp->x = x;
   sp->w = w;
-  sStretch = 0, sStretchL = 0, sStretchR = 0;
+  sBackdropBar = 0, sStretchL = 0, sStretchR = 0;
 }
 
 extern "C" int PortXD_WideMenuShiftNow(void) { return sShift; }
@@ -848,12 +848,12 @@ extern "C" void PortXD_MenuSpriteSetOffset(s32 layer, s16 x, s16 y) {
 
 extern "C" void spriteSetScissor(s32 layer, s32 x, s32 y, s32 w, s32 h) {
   PortXD_RealSpriteSetScissor(layer, x, y, w, h);
-  if (sShift == 0 && sStretch == 0) return;
+  if (sShift == 0 && sBackdropBar == 0) return;
   GSgfxLayer* l = GSgfxLayerFindByID(layer);
   if (l == nullptr) return;
   s16 ox = 0, oy = 0;
   spriteGetOffset(layer, &ox, &oy);
-  if (sStretch != 0) { /* a stretched backdrop: open the scissor out to the wide edge(s) it reaches */
+  if (sBackdropBar != 0) { /* a stretched backdrop: open the scissor out to the wide edge(s) it reaches */
     if (ox + x <= 0 && ox + x + w >= 640) {
       l->hw.scissor[0] = static_cast<u16>(static_cast<s16>(-sStretchL));
       l->hw.scissor[2] = static_cast<u16>(w + sStretchL + sStretchR);

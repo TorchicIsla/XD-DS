@@ -1274,10 +1274,6 @@ bool ApplyRecipe(const RoomRecipe& r, const RoomInputs& in, RoomOutputs& out, Pr
     const uint32_t pieceRoot = ss.models[size_t(p.model)].joints[size_t(p.joint)].offset;
     float lo[3] = {}, hi[3] = {};
     const bool haveBounds = HsdSubtreeBounds(src, pieceRoot, lo, hi);
-    /* "scale": the copy's root joint is made that many times bigger (all three ways), so its bounds grow the same and the
-       piece still stands on "at" with its middle there */
-    const float k = p.scale;
-    for (int i = 0; i < 3; i++) lo[i] *= k, hi[i] *= k;
     const float ta = p.turn * 3.14159265358979f / 180.f, tc = std::cos(ta), ts = std::sin(ta);
     float place[3] = {p.at[0], p.at[1], p.at[2]};
     const float k = p.scale;

@@ -13,6 +13,7 @@
 #include "xd_pc_boxes.h"
 #include "xd_pokedex.h"
 #include "savestate_features.h"
+#include "xd_pidiv.h"
 
 #include <gen3_save.h>
 #include <xd_gba.h>
@@ -20,12 +21,14 @@
 #include <xd_save.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -211,7 +214,19 @@ uint16_t TradeEvolves(const XdMon& m) {
 /* 0.5.9: the legality tag ("lg": ok, orre or chk) and its reason ("lw"). A guide, not a full checker: Pokémon the companion
    made (marked with the save), XD: DS's new Shadow Pokémon (Shadow rows from 128 up), XD-made Pokémon of a family the original
    XD never gives, and GBA Pokémon below the level they were met at. The page adds a check of the moves. */
-std::string LegalJson(const XdMon& m, int level) {
+/* whether the personality fits the IVs (xd_pidiv.h); cached, as the page asks again and again */
+bool Fits(bool gameCube, uint32_t pid, const std::array<uint8_t, 6>& ivs) {
+  static std::map<uint64_t, bool> cache;
+  const uint16_t w1 = xd::pidiv::IvWord1(ivs.data()), w2 = xd::pidiv::IvWord2(ivs.data());
+  const uint64_t key = static_cast<uint64_t>(pid) << 32 | static_cast<uint64_t>(w1) << 16 | w2 | (gameCube ? 1ull << 15 : 0);
+  const auto it = cache.find(key);
+  if (it != cache.end()) return it->second;
+  if (cache.size() > 4000) cache.clear();
+  const bool fits = gameCube ? xd::pidiv::FitsGameCube(pid, w1, w2) : xd::pidiv::FitsGba(pid, w1, w2) != 0;
+  return cache[key] = fits;
+}
+
+std::string LegalJson(const XdMon& m, int level, const std::array<uint8_t, 6>& ivs, bool shiny) {
   if (PortXD_IsXG() != 0) return "";
   const uint8_t origin = m.U8(0x34);  // XD's game of origin: 8 Sapphire, 9 Ruby, 10 Emerald, 1 FireRed, 2 LeafGreen, 11 Colosseum/XD
   const auto tag = [](const char* lg, const std::string& why) { return std::string(",\"lg\":\"") + lg + "\",\"lw\":" + Esc(why); };
@@ -225,9 +240,14 @@ std::string LegalJson(const XdMon& m, int level) {
     }
     const uint16_t shadow = m.ShadowId();
     if (shadow >= 128) return tag("orre", "One of XD: DS's new Shadow Pokémon");
-    if (shadow != 0) return tag("ok", "Snagged from a Cipher trainer");
+    const char* const kNotXdRandom = "Its IVs and personality don't come from XD's own random numbers (made by XD: DS, or edited)";
+    if (shadow != 0) {
+      if (shiny) return tag("chk", "XD's Shadow Pokémon are never shiny (the No shiny lock setting)");
+      if (!Fits(true, m.Pid(), ivs)) return tag("chk", kNotXdRandom);
+      return tag("ok", "Snagged from a Cipher trainer");
+    }
     const int fam = PortXD_XdGivesFamily(m.Species());
-    if (fam == 1) return tag("ok", "A Pokémon the original XD gives");
+    if (fam == 1) return Fits(true, m.Pid(), ivs) ? tag("ok", "A Pokémon the original XD gives") : tag("chk", kNotXdRandom);
     if (fam == 0) return tag("orre", "Met in Orre, where the original XD never had it");
     return "";
   }
@@ -235,6 +255,14 @@ std::string LegalJson(const XdMon& m, int level) {
   if (game == nullptr) return tag("chk", "Its game of origin isn't a real one");
   const int metLevel = m.U8(0x0E) & 0x7F;
   if (metLevel > 0 && level < metLevel) return tag("chk", "Its level is below the level it was met at");
+  /* the GBA games' own random numbers: not for hatched Pokémon (met at level 0), events (fateful encounter), in-game trades
+     and gift eggs (met places 253 to 255), or the roaming legendaries (the games keep only part of their IVs) */
+  const uint8_t met = static_cast<uint8_t>(m.U16(0x08) & 0xFF);
+  const auto* sp = xd::pokedex::Find(m.Species());
+  const int nat = sp != nullptr ? sp->national : 0;
+  const bool roamer = nat == 243 || nat == 244 || nat == 245 || nat == 380 || nat == 381;
+  if (metLevel > 0 && m.U32(0x30) == 0 && met < 253 && !roamer && !Fits(false, m.Pid(), ivs))
+    return tag("chk", "Its IVs and personality don't come from the GBA games' own random numbers");
   return tag("ok", std::string("From ") + game);
 }
 
@@ -250,7 +278,7 @@ std::string MonJson(const std::string& where, const XdMon& m, State st) {
   if (st == State::Tradeable && TradeEvolves(m) != 0) j += ",\"why\":" + Esc("would evolve in the trade (not yet)") + ",\"ok\":0";
   /* the summary: moves, nature, item, trainer, stats */
   auto text = [](uint32_t key) { return key != 0 ? xd::pokedex::Utf8(GSmsgGetGSchar(key)) : std::string(); };
-  if (st != State::Egg && st != State::Empty) j += LegalJson(m, p.level);
+  if (st != State::Egg && st != State::Empty) j += LegalJson(m, p.level, p.ivs, p.IsShiny());
   if (st != State::Egg && st != State::Empty) {
     j += ",\"mv\":[";
     bool f = true;

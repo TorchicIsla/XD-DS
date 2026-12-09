@@ -6,7 +6,9 @@ namespace in {
 
 /* the Day Care (0.5.8): steps each frame, the page's requests (companion_daycare.txt) and its view (daycare.js) */
 void DayCareTick(int tick, bool quiet) {
-  if (!sWorld.ok || sWorld.xg || !sWorld.daycare || floordata == nullptr) return;
+  if (!sWorld.ok || sWorld.xg || floordata == nullptr) return;
+  if (tick % 600 == 300 && !quiet) PortXD_MythicalEventFlags();  // 0.5.9: Mew and Deoxys already on a save (day_care.cpp)
+  if (!sWorld.daycare) return;
   xd::daycare::Frame();
   static std::string result;
   std::error_code ec;

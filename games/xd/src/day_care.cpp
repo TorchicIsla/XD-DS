@@ -465,6 +465,28 @@ extern "C" int32_t PortXD_GiftPokemonDressed(int32_t row, int32_t level, int32_t
   return r;
 }
 
+/* 0.5.9: Mew and Deoxys get the event flag (fateful encounter) the real ones carry. Without it Emerald's Mew and Deoxys
+   don't obey, and the Gen 3 trade won't send them. Set on each one in the party and the PC that lacks it: the Mystery Gift
+   Mew, the Citadark Deoxys, and ones already on a save. Returns how many were set. */
+extern "C" int PortXD_MythicalEventFlags(void) {
+  int n = 0;
+  const auto fix = [&n](uint8_t* q) {
+    if (q == nullptr || !(pokemonCheckValid(q) & 0xFF)) return;
+    const uint16_t row = pokemonBiosGetPokemonDataId(q);
+    if (row != 0x97 && row != 0x19A) return;           // Mew, Deoxys (the game's rows)
+    if (q[0x30] | q[0x31] | q[0x32] | q[0x33]) return;  // has it already
+    q[0x30] = 1;                                        // 32 bits, in the port's own (little-endian) order
+    n++;
+  };
+  for (uint16_t i = 0; i < 6; i++) fix(reinterpret_cast<uint8_t*>(heroGetStatus(nullptr, 3, i)));
+  constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
+  if (auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
+    for (int box = 0; box < 8; box++)
+      for (int i = 0; i < 30; i++) fix(base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4);
+  if (n > 0) std::fprintf(stderr, "[gift] event flag set on %d Mew/Deoxys\n", n);
+  return n;
+}
+
 /* 0.5.9: a Pokémon the companion gives, marked as made by it (kind as in sMade: 2 a gift, 3 fished, 4 revived) */
 extern "C" int32_t PortXD_GiftPokemonMade(int32_t row, int32_t level, int32_t kind) {
   int32_t r = 0;

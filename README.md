@@ -37,7 +37,7 @@ Bring your adventure to life with a fully integrated second screen featuring:
 - **Customizable Display:** Adjust text size and visual settings to suit your preferences.
 - **Wailmer Mystery Gift:** Reach Gateon Port for a special gift that might come in handy for certain requests later on!
 
-> Think of this gift like the Torchic event in Kalos or the Beldum event in Hoenn. Wailmer is a fun bonus that won't disrupt the original experience, and it makes some of the late-game Legendary requests much easier, since it's otherwise only found at the Poké Spots. New Mystery Gifts, including some themed events, will arrive every few updates!
+> Think of this gift like the Torchic event in Kalos or the Beldum event in Hoenn. Wailmer is a fun bonus that won't disrupt the original experience, and it makes some of the late-game Legendary requests much easier, since otherwise you'd have to fish for one at Gateon Port or find it at a Ruby Poké Spot. New Mystery Gifts, including some themed events, will arrive every few updates!
 
 ## 🚧 Coming Soon
 

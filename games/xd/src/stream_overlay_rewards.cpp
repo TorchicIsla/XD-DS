@@ -473,6 +473,7 @@ void RewardsTick(int tick, bool quiet) {
                                             : PortXD_GiftPokemonMade(it->second, kGifts[k].level, 2);
       ok = r >= 0 || r == -1;
       if (ok) sGiftsGot = static_cast<uint8_t>(sGiftsGot | (1u << k));
+      if (ok) PortXD_MythicalEventFlags();  // 0.5.9: the Mew gift gets its event flag (day_care.cpp)
       msg = r >= 0 ? "It joined your party. Save your game to keep it."
             : r == -1 ? "Your party is full, so it went to your PC. Save your game to keep it."
             : r == -2 ? "There's no room in your party or your PC. Make some room, then try again."

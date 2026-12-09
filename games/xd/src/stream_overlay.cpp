@@ -1,5 +1,7 @@
 #include "stream_overlay_in.h"
 
+#include <chrono>
+
 namespace xd::stream {
 
 namespace in {
@@ -1161,7 +1163,44 @@ extern "C" int PortXD_TradeOpen(void) {
   if (!open && GateonVisited()) open = 1;
   return open;
 }
+/* 0.5.9 (logs): where the time goes. Each companion step is timed; a frame where they take 25 ms or more together is logged
+   with the slow ones, and so is a gap of 150 ms or more between two frames (the game itself stalling, e.g. loading a
+   battle), with what was going on. For the stall at the start of a battle (Dec 8 2026 report). At most one line a second. */
+struct StepClock {
+  using C = std::chrono::steady_clock;
+  std::string slow;
+  double total = 0;
+  void Time(const char* name, const C::time_point& t0) {
+    const double ms = std::chrono::duration<double, std::milli>(C::now() - t0).count();
+    total += ms;
+    if (ms >= 5) {
+      char b[64];
+      std::snprintf(b, sizeof b, "%s %.0f ms, ", name, ms);
+      slow += b;
+    }
+  }
+};
+#define XD_TIMED(clock, name, call)            \
+  do {                                         \
+    const auto t0__ = StepClock::C::now();      \
+    call;                                      \
+    (clock).Time(name, t0__);                  \
+  } while (0)
 void CompanionLive(int tick) {
+  static StepClock::C::time_point last = StepClock::C::now(), lastLog{};
+  static StepClock clk;  // the frame before's, logged here (a step can return early)
+  const auto start = StepClock::C::now();
+  const double gap = std::chrono::duration<double, std::milli>(start - last).count();
+  last = start;
+  if ((clk.total >= 25 || gap >= 150) && start - lastLog > std::chrono::seconds(1)) {
+    lastLog = start;
+    std::fprintf(stderr, "[frame time] %s%.0f ms since the frame before, its companion steps %.0f ms%s%s (%s, room 0x%X)\n",
+                 gap >= 150 ? "stall: " : "", gap, clk.total, clk.slow.empty() ? "" : ": ",
+                 clk.slow.empty() ? "" : clk.slow.substr(0, clk.slow.size() - 2).c_str(),
+                 fightIsFight() != 0 ? "in a battle now" : sQuietWhy.empty() ? "quiet" : sQuietWhy.c_str(),
+                 floordata != nullptr ? static_cast<unsigned>(GSfloorGetCurrent()) : 0u);
+  }
+  clk.slow.clear(), clk.total = 0;
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
   if (floor != lastFloor) lastFloor = floor, sameSince = tick;
@@ -1209,7 +1248,7 @@ void CompanionLive(int tick) {
       start = comma + 1;
     }
   }
-  PortXD_CompanionGba(sFolder.string().c_str(), tick, quiet ? 1 : 0); // Gen 3 trade (companion_gba.cpp)
+  XD_TIMED(clk, "gen 3 trade", PortXD_CompanionGba(sFolder.string().c_str(), tick, quiet ? 1 : 0)); // Gen 3 trade (companion_gba.cpp)
   static bool redoOnce = false; // 0.3.1: Mew's models were made with a black face; made again with the face fixed
   if (!redoOnce) {
     redoOnce = true;
@@ -1219,19 +1258,19 @@ void CompanionLive(int tick) {
       WriteWhole(sFolder / FacesDir() / ".remade1", "Mew\n");
     }
   }
-  PortXD_CompanionBattle(sFolder.string().c_str(), tick); // battle page (companion_battle.cpp)
-  KitTick(tick, quiet);     // the test kit (developer menu on only): before the rewards, which it can ask to run now
-  RewardsTick(tick, quiet); // rumors, Mystery Gifts and item rewards (rewards.js, companion_gift.txt, companion_claim.txt)
-  IconsTick();              // the box icons from the disc, a few per frame until all are written
-  SlotTick(tick);
-  DayCareTick(tick, quiet); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
-  FishTick(tick, quiet);
-  WildTick(tick);           // 0.5.9: the wild grass and overworld Pokemon for the Dex's WHERE tab (wild.js)    // 0.5.9: fishing, the companion's MINIGAMES tab (companion_fish.txt, fish.js)
-  StepPalTick(tick, quiet); // 0.6.0: Orre Walker (companion_steppal.txt, steppal.js)
-  ContestTick(tick, quiet); // 0.6.0: contests (companion_contest.txt, contest.js; the game pauses while one runs)
-  ActTick(tick, quiet);     // 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js)
-  SpotsTick(tick);          // 0.5.9: the POKé SPOTS page (spots.js)
-  RoomMapTick(tick, quiet); // the room map (rooms/<id>.js, here.js)
+  XD_TIMED(clk, "battle page", PortXD_CompanionBattle(sFolder.string().c_str(), tick)); // battle page (companion_battle.cpp)
+  XD_TIMED(clk, "test kit", KitTick(tick, quiet));     // the test kit (developer menu on only): before the rewards, which it can ask to run now
+  XD_TIMED(clk, "rewards", RewardsTick(tick, quiet)); // rumors, Mystery Gifts and item rewards (rewards.js, companion_gift.txt, companion_claim.txt)
+  XD_TIMED(clk, "box icons", IconsTick());              // the box icons from the disc, a few per frame until all are written
+  XD_TIMED(clk, "gba slot", SlotTick(tick));
+  XD_TIMED(clk, "day care", DayCareTick(tick, quiet)); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
+  XD_TIMED(clk, "fishing", FishTick(tick, quiet));
+  XD_TIMED(clk, "wild list", WildTick(tick));           // 0.5.9: the wild grass and overworld Pokemon for the Dex's WHERE tab (wild.js)    // 0.5.9: fishing, the companion's MINIGAMES tab (companion_fish.txt, fish.js)
+  XD_TIMED(clk, "orre walker", StepPalTick(tick, quiet)); // 0.6.0: Orre Walker (companion_steppal.txt, steppal.js)
+  XD_TIMED(clk, "contests", ContestTick(tick, quiet)); // 0.6.0: contests (companion_contest.txt, contest.js; the game pauses while one runs)
+  XD_TIMED(clk, "travel", ActTick(tick, quiet));     // 0.5.9: fast travel and PURIFY NOW (companion_act.txt, travel.js)
+  XD_TIMED(clk, "poke spots", SpotsTick(tick));          // 0.5.9: the POKé SPOTS page (spots.js)
+  XD_TIMED(clk, "room map", RoomMapTick(tick, quiet)); // the room map (rooms/<id>.js, here.js)
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
   static bool premake = false;
   static std::vector<uint16_t> preRows;

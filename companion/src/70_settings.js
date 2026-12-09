@@ -1,5 +1,7 @@
 function applyLook(){$('stage').classList.toggle('big',!!SET.big)}
-function sendSettings(){applyLook();try{localStorage.setItem('xdset',JSON.stringify(SET))}catch(e){}try{window.XDNative&&XDNative.setting&&XDNative.setting(`premake=${SET.premake?1:0}\nhidebm=${SET.hidebm?1:0}\nslot=${SET.slot?1:0}\nbsign=${SET.bsign?1:0}\nlite=${SET.lite?1:0}\nlegends=${SET.legends?1:0}\ndaycare=${SET.daycare?1:0}\npdamail=${SET.pdamail?1:0}\nshinylock=${SET.shinyoff?0:1}\nshiny512=${SET.odds512?1:0}`)}catch(e){}}
+function sendSettings(){applyLook();try{localStorage.setItem('xdset',JSON.stringify(SET))}catch(e){}try{window.XDNative&&XDNative.setting&&XDNative.setting(`premake=${SET.premake?1:0}\nhidebm=${SET.hidebm?1:0}\nslot=${SET.slot?1:0}\nbsign=${SET.bsign?1:0}\nlite=${SET.lite?1:0}\nlegends=${SET.legends?1:0}\ndaycare=${SET.daycare?1:0}\npdamail=${SET.pdamail?1:0}\nshinylock=${SET.shinyoff?0:1}\nshiny512=${SET.odds512?1:0}`)}catch(e){}
+ try{window.XDNative&&XDNative.ctl&&XDNative.ctl(`${SET.ctlbtn},${SET.ctltap?1:0}`)}catch(e){}}
+const CTLN={sel:'SELECT',l3:'L3',r3:'R3'};
 let PRE=null;window.XDPremake=o=>{PRE=o;if(PAGES[cur]==='p5')settings()};
 let stab=SUB.st||'companion';
 function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<small>${sub}</small>${extra}</div><button class="sw ${SET[k]?'on':''}" data-set="${k}" aria-pressed="${SET[k]}"></button></div>`;
@@ -19,6 +21,8 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  const T1=`${KIT&&KIT.on?`${gh('TESTING')}<div class="setr"><div>Test kit<small>The developer menu is on. Story points, unlocks and Pokémon for testing, on a spare save.</small></div><button class="g3btn" data-kit="1">OPEN</button></div>`:''}${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
  <div class="setr"><div>Text size<small>Larger text for descriptions, tips and lists.</small></div><div class="seg3"><button class="${SET.big?'':'on'}" data-big="0">NORMAL</button><button class="${SET.big?'on':''}" data-big="1">LARGE</button></div></div>
  ${row('lite','Lighter companion','Saves battery: the bottom screen checks the game less often and makes Pokémon pictures more slowly. No 3D models made in the background.')}
+ ${gh('CONTROLLER')}<div class="setr"><div>Button for the bottom screen<small>${SET.ctltap?`Press ${CTLN[SET.ctlbtn]} once and the D-pad, A, B, L and R work this screen; press it again to give them back to the game.`:`Hold ${CTLN[SET.ctlbtn]} and use the D-pad, A, B, L and R on this screen. Let go and they're the game's again.`}${SET.ctlbtn==='sel'?'':' The game doesn\'t use '+CTLN[SET.ctlbtn]+'.'}</small></div><div class="seg3">${Object.keys(CTLN).map(b=>`<button class="${SET.ctlbtn===b?'on':''}" data-ctlbtn="${b}">${CTLN[b]}</button>`).join('')}</div></div>
+ <div class="setr"><div>How it works<small>HOLD: only while the button is down. SWITCH: one press moves the controller here, the next moves it back (a badge shows while it's here).</small></div><div class="seg3"><button class="${SET.ctltap?'':'on'}" data-ctltap="0">HOLD</button><button class="${SET.ctltap?'on':''}" data-ctltap="1">SWITCH</button></div></div>
  ${gh('BATTLE')}${row('hidebm','Hide the battle menu on the top screen','While this page is open, the game\'s FIGHT / POKéMON menu isn\'t drawn. The controller still works.')}
  ${SET.hidebm?row('bsign','Sign on the top screen','“Choose on the bottom screen” while you choose; it slides down after 3 seconds.'):''}
  ${gh('3D MODELS')}${row('premake','Make every Pokémon\'s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
@@ -52,6 +56,8 @@ $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if
  const bg=e.target.closest('[data-big]');if(bg){SET.big=bg.dataset.big==='1';sendSettings();settings();return}
  const hd=e.target.closest('[data-hard]');if(hd&&!hd.disabled){if(hd.dataset.hard==='1'){act('hard 1');return}
   if(Date.now()-HARDTAP>4000){HARDTAP=Date.now();toast2('Tap ORIGINAL again to turn Hard off for good on this save.',4000);return}HARDTAP=0;act('hard 0');return}
+ const cb=e.target.closest('[data-ctlbtn]');if(cb){SET.ctlbtn=cb.dataset.ctlbtn;sendSettings();settings();return}
+ const ct=e.target.closest('[data-ctltap]');if(ct){SET.ctltap=ct.dataset.ctltap==='1';sendSettings();settings();return}
  const od=e.target.closest('[data-odds]');if(od){SET.odds512=od.dataset.odds==='1';sendSettings();settings();return}
  const pp=e.target.closest('[data-palpic]');if(pp&&!pp.disabled){SET.palpic=pp.dataset.palpic;sendSettings();settings();return}
  const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}const ln=e.target.closest('[data-lnext]');if(ln){const on=!(KIT&&KIT.lnext);if(KIT)KIT.lnext=on?1:0;try{window.XDNative&&XDNative.launcherNext&&XDNative.launcherNext(on)}catch(_){}settings();return}const dm=e.target.closest('[data-devmenu]');if(dm){const on=!(KIT&&KIT.next);if(KIT)KIT.next=on?1:0;try{window.XDNative&&XDNative.devMenu&&XDNative.devMenu(on)}catch(_){}settings();return}

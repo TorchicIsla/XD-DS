@@ -92,6 +92,14 @@ final class CompanionPresentation extends Presentation {
             tmp.renameTo(new java.io.File(folder, "keep_" + name + ".js"));
         }
 
+        /** 0.5.9: the controller button for the bottom screen: "sel|l3|r3,0|1" (0 hold, 1 tap to switch). */
+        @JavascriptInterface
+        public void ctl(String line) {
+            if (line == null || !line.matches("(sel|l3|r3),[01]") || !(outer instanceof XdActivity)) return;
+            final String[] p = line.split(",");
+            ((XdActivity) outer).setCompanionButton(p[0], "1".equals(p[1]));
+        }
+
         /** Companion settings the game side reads (companion_settings.txt): "premake=1". */
         @JavascriptInterface
         public void setting(String lines) {
@@ -282,7 +290,7 @@ final class CompanionPresentation extends Presentation {
     }
 
     void key(String k) {
-        if (web != null && k != null && k.matches("b|l|r|a|up|dn|lt|rt"))
+        if (web != null && k != null && k.matches("b|l|r|a|up|dn|lt|rt|on|off"))
             web.evaluateJavascript("window.XDKey&&XDKey('" + k + "')", null);
     }
 }

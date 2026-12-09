@@ -870,3 +870,11 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .tlock h3{margin:0;font:italic 900 38px var(--f)}
 .tlock p{margin:0;font:600 24px/1.45 var(--f);color:#bbb;max-width:760px}
 .tlock .tst{font:800 22px var(--f);color:#ffd84a}
+
+/* 0.5.9: the controller is on this screen (CONTROLLER ▸ SWITCH) */
+#stage.ctlon::after{content:'CONTROLLER ON THIS SCREEN';position:absolute;right:18px;top:14px;z-index:999;padding:8px 16px;border-radius:20px;background:#ffd84a;color:#1a1a22;font:900 18px var(--f);letter-spacing:1px;box-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none}
+/* 0.5.9: the CONTESTS card with Emerald's own stage (gbaart/: 128x24 crowd, 32x16 railing, 64x64 judge, at 3x) */
+.stg8.rom .cw{height:72px;background:url(gbaart/crowd.png) repeat-x 0 0/384px 72px;image-rendering:pixelated}
+.stg8.rom .rl{top:72px;height:48px;background:url(gbaart/rail.png) repeat-x 0 0/96px 48px;box-shadow:none;image-rendering:pixelated}
+.stg8.rom .fl{top:120px}
+.stg8 .jd8{position:absolute;left:50%;top:40px;width:144px;height:144px;transform:translateX(-50%);image-rendering:pixelated}

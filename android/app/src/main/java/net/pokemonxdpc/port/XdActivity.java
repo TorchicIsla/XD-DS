@@ -46,17 +46,44 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     };
 
     /* Select + B / L / R drive the companion (B: back, L / R: previous / next page); Select + the D-pad moves the companion's
-       highlight and Select + A taps it. The game never sees those presses; Select itself still reaches the game as usual. */
-    private boolean selectHeld;
+       highlight and Select + A taps it. The game never sees those presses; Select itself still reaches the game as usual.
+       0.5.9: the button is a setting (the companion's ⚙ ▸ COMPANION ▸ CONTROLLER): Select, L3 or R3, held or tapped. Tapped,
+       one press moves the controller to the bottom screen and the next brings it back. L3 and R3 never reach the game. */
+    private int ctlKey = KeyEvent.KEYCODE_BUTTON_SELECT;
+    private boolean ctlTap, ctlOn;
+    private boolean selectHeld; // the companion's button is down (hold), or the controller is on the bottom screen (tap)
     private final java.util.HashSet<Integer> swallowed = new java.util.HashSet<>();
+
+    /** From the companion's settings: "sel", "l3" or "r3", and whether a tap switches instead of a hold. */
+    void setCompanionButton(String which, boolean tap) {
+        final int key = "l3".equals(which) ? KeyEvent.KEYCODE_BUTTON_THUMBL : "r3".equals(which) ? KeyEvent.KEYCODE_BUTTON_THUMBR : KeyEvent.KEYCODE_BUTTON_SELECT;
+        handler.post(() -> {
+            if (key == ctlKey && tap == ctlTap) return;
+            ctlKey = key; ctlTap = tap;
+            setCtlOn(false);
+            selectHeld = false;
+        });
+    }
+
+    private void setCtlOn(boolean on) {
+        if (ctlOn == on) return;
+        ctlOn = on;
+        if (companion != null) companion.key(on ? "on" : "off");
+    }
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         final int k = e.getKeyCode(), a = e.getAction();
-        if (k == KeyEvent.KEYCODE_BUTTON_SELECT) {
-            if (a == KeyEvent.ACTION_DOWN) selectHeld = true;
-            else if (a == KeyEvent.ACTION_UP) selectHeld = false;
-            return super.dispatchKeyEvent(e);
+        if (k == ctlKey) {
+            if (ctlTap) {
+                if (a == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) setCtlOn(!ctlOn);
+                selectHeld = ctlOn;
+            } else {
+                if (a == KeyEvent.ACTION_DOWN) selectHeld = true;
+                else if (a == KeyEvent.ACTION_UP) selectHeld = false;
+            }
+            if (k != KeyEvent.KEYCODE_BUTTON_SELECT) return true; // L3 / R3: the companion's alone
+            return ctlTap ? true : super.dispatchKeyEvent(e); // a tap that switches screens isn't the game's Select
         }
         final String name = keyName(k);
         final boolean ours = name != null;

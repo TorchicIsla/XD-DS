@@ -25,7 +25,7 @@ $('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=
 $('rail').onclick=e=>{const b=e.target.closest('[data-go]');if(b)show(PAGES.indexOf(b.dataset.go))};
 $('p0').onclick=e=>{const c=e.target.closest('[data-pcard]');if(c){sel=+c.dataset.pcard;PVIEW='one';party();return}if(e.target.closest('[data-pback]')){PVIEW='grid';party();return}const ul=e.target.closest('[data-ul]');if(ul){const v=ul.dataset.ul;uSel=v==='q'?'?':v==='x'?'!':v;party();return}const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
 /* controller shortcuts from the app (Select held + B / L / R; XdActivity.java) */
-window.XDKey=k=>{if(k==='up'||k==='dn'||k==='lt'||k==='rt'){kmove(k);return}
+window.XDKey=k=>{if(k==='on'||k==='off'){$('stage').classList.toggle('ctlon',k==='on');return}if(k==='up'||k==='dn'||k==='lt'||k==='rt'){kmove(k);return}
  if(k==='a'){if(KF&&document.contains(KF)){const x=KF;x.click();setTimeout(()=>{if(!document.contains(x))KF=null},0)}else kmove('dn');return}
  if(k==='b'&&$('stage').querySelector('.sheet')){sheet(null);return}
  if(k==='b'){if($('dexs').classList.contains('on')){closeDex();return}

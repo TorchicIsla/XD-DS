@@ -58,6 +58,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Overworld test (test kit ADD):** up to three Pokémon in a room at once, stepping through their animations, with the game's memory logged before and after each, for the overworld Pokémon plan.
 - **Test kit in tabs** (STORY, ADD, LEGENDARIES, UNOWN, ROOMS, DATA), with a Shadow option for the Pokémon adder (any Pokémon XD has as a Shadow Pokémon, into the party at the chosen level), an item adder (any item, ×1 to ×99, into the Bag), one button that unlocks every achievement and then resets them all (tap twice) on this device, and RAISE / LOWER / CLOSER / FARTHER / TURN for the last Unown placed (so Unown can hang on walls) and for the legendary placed in front of you.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
+- **Controller button for the bottom screen:** ⚙ ▸ COMPANION ▸ CONTROLLER picks SELECT, L3 or R3, held or as a SWITCH (one press moves the D-pad, A, B, L and R to the bottom screen, the next gives them back; a badge shows while they're there). L3 and R3 aren't used by the game.
 ### Fixed
 - **REWARDS rows overlapped:** a row with a reward (and the Johto starter pick on Hero of Orre) ran over the row below instead of growing to fit. Rows now grow with what they hold.
 - **MINIGAMES cards drew no pictures on the Thor:** the cards are no longer buttons (the Thor's WebView drew nothing inside a rounded, clipped button), and the picture keeps its own layer.
@@ -65,6 +66,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **The Wailmer gift card** now says it holds a Mystic Water and knows Body Slam.
 - **A small stutter each second:** the Gen 3 trade page's list (about 900 Pokémon from both games) was made again every second on the game's own thread. Each Pokémon is now made again only when it changes, and the GBA game's side only when its save changes.
 - **Freezes at battle starts, new rooms and the world map:** the APK never carried the game's shader list, so each new shader was made the moment it was first drawn and the game stopped until it was ready (up to a second). The list is in the APK now: the first start after installing shows "Getting the graphics ready" once (B skips it), and those freezes go away.
+- **The CONTESTS card** shows Emerald's own stage (the crowd, the railing, the judge and the floor) from your ROM, as Hoenn TV does, instead of the drawn one.
 - **The Wailmer gift could be received again** after loading a save: its "received" mark was dropped on load.
 - **MINIGAMES cards showed no pictures on the Thor:** the previews (Gateon's photo, the contest stage, the Walker's hills, the Day Care yard) came out empty. They now stand still, which the Thor's page draws.
 - **Symbols on the companion:** ★ ▶ ◀ ⚙ ✓ ♥ ✉ ⇄ and the other symbols the game's own font has no letter for now come from one small font built into the page (DejaVu Sans Bold), so they show the same on every device instead of going missing or mixing styles.

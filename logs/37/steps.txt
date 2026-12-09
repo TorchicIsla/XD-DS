@@ -1,10 +1,14 @@
+companion page: index.html matches its parts
+companion page script: ok
+PASS
 native build: exit 0
                total        used        free      shared  buff/cache   available
-Mem:           15983        1140        2438          56       12806       14842
+Mem:            7776        1003         427          56        6705        6773
 Swap:           3071           0        3071
-Filesystem      Size  Used Avail Use% Mounted on
-/dev/root       145G   56G   89G  39% /
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root   72G   53G   20G  74% /
 gradle download: exit 0
 gradle unzip: exit 0
-452:const VER='0.3.1',BLD='37';
+last good build: 36 (93705dd8b361392074d882cb850b1abb7b6461e7), its changelog 393 lines
+companion page: v0.5.9 build 37, 5 lines of notes (since build 36)
 gradle: exit 0

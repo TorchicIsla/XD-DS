@@ -1,2 +1,0 @@
-FAILED: [code=1] games/xd/CMakeFiles/xd.dir/src/render_icon.cpp.o 
-/home/runner/work/Orre-DualS/Orre-DualS/games/xd/src/render_icon.cpp:467:30: error: member access into incomplete type '_GSmodel'

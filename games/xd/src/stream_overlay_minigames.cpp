@@ -118,7 +118,7 @@ void FishTick(int tick, bool quiet) {
     else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
     else {
       const auto it = sWorld.rowOf.find(nat);
-      const int32_t r = it == sWorld.rowOf.end() ? -3 : PortXD_GiftPokemon(it->second, level, 0, 0, 0, 0, 0);
+      const int32_t r = it == sWorld.rowOf.end() ? -3 : PortXD_GiftPokemonMade(it->second, level, 3);  // 0.5.9: marked as fished (legality tags)
       ok = r >= 0 || r == -1;
       if (ok) {
         count++;

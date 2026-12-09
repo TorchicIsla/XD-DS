@@ -127,6 +127,38 @@ void XdGives(const RewardWorld& w, std::set<u16>& rows, std::vector<u16>& starte
   }
 }
 
+/* 0.5.9: the trade page's legality tags. Whether a Pokémon of this species row (or the earliest form of its family) is one
+   the original XD gives outside its Shadow Pokémon: Eevee, the trades (Elekid, Meditite, Shuckle, Larvitar), the Mt. Battle
+   prize starters and the Poké Spots' own Pokémon. 1 yes, 0 no, -1 not known yet (the game's tables not read). */
+extern "C" int PortXD_XdGivesFamily(uint16_t row) {
+  static std::set<u16> roots;
+  const auto root = [](u16 r) {
+    for (int i = 0; i < 8; i++) {
+      const auto* sp = xd::pokedex::Find(r);
+      if (sp == nullptr || sp->evolvesFrom == 0 || sp->evolvesFrom == r) break;
+      r = sp->evolvesFrom;
+    }
+    return r;
+  };
+  if (roots.empty()) {
+    if (!sWorld.ok || sWorld.rowOf.empty()) return -1;
+    for (int nat : {133, 239, 307, 213, 246, 152, 155, 158}) {
+      const auto it = sWorld.rowOf.find(nat);
+      if (it != sWorld.rowOf.end()) roots.insert(root(it->second));
+    }
+    for (int sp = 0; sp < 3; sp++) {
+      uint32_t count = 0;
+      auto* list = static_cast<SpotRowView*>(PortXD_SpotList(sp, &count));
+      if (list == nullptr || count > 64) continue;
+      const uint32_t own = count > static_cast<uint32_t>(PortXD_SpotGuestRows()) ? count - PortXD_SpotGuestRows() : count;
+      for (uint32_t k = 0; k < own; k++)
+        if (list[k].id != 0 && list[k].id < *pokemon_data_number) roots.insert(root(list[k].id));
+    }
+    if (roots.empty()) return -1;
+  }
+  return roots.count(root(row)) ? 1 : 0;
+}
+
 /* ---- achievement item rewards (0.5.0): CLAIM on the companion, the item goes to the Bag in the field, once per save ----
    The items are found by their names on the player's disc (nothing of the game in the app). */
 /* the Johto starters for "Hero of Orre": the claim id is storyend + c / y / t; the two not picked visit the Poke Spots
@@ -438,7 +470,7 @@ void RewardsTick(int tick, bool quiet) {
       const ItemFound* water = k == 3 ? FindItem("Mystic Water") : nullptr;
       const int32_t r = it == w.rowOf.end() ? -3
                         : k == 3            ? PortXD_GiftPokemonDressed(it->second, kGifts[k].level, 220, water ? water->id : 0, 34)
-                                            : PortXD_GiftPokemon(it->second, kGifts[k].level, 0, 0, 0, 0, 0);
+                                            : PortXD_GiftPokemonMade(it->second, kGifts[k].level, 2);
       ok = r >= 0 || r == -1;
       if (ok) sGiftsGot = static_cast<uint8_t>(sGiftsGot | (1u << k));
       msg = r >= 0 ? "It joined your party. Save your game to keep it."
@@ -493,7 +525,7 @@ void RewardsTick(int tick, bool quiet) {
       msg = std::string(kClaims[k].item) + " is yours. Kaminko can revive it: talk to him at his manor. Save your game to keep it.";
       std::fprintf(stderr, "[companion] reward %s: %s given\n", kClaims[k].ach, kClaims[k].item);
     } else if (mon) {
-      const int32_t r = kClaims[k].shiny ? PortXD_GiftPokemonShiny(rowIt->second, kClaims[k].level) : PortXD_GiftPokemon(rowIt->second, kClaims[k].level, 0, 0, 0, 0, 0);
+      const int32_t r = kClaims[k].shiny ? PortXD_GiftPokemonShiny(rowIt->second, kClaims[k].level) : PortXD_GiftPokemonMade(rowIt->second, kClaims[k].level, 2);
       ok = r >= 0 || r == -1;
       if (ok) {
         sClaimed.insert(kClaims[k].ach);

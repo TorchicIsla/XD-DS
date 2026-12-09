@@ -1,6 +1,20 @@
+/* 0.5.9: legality tags (a guide, not a full checker). The game sends "lg" (ok, orre, chk) and "lw" (why); a Pokémon tagged
+   LEGAL also has its moves checked here against what its family can learn (level-up, TM/HM, XD's tutors and, with a GBA ROM
+   in settings, egg moves and Emerald's tutors). Without a ROM an unknown move is let through: it may be an egg move. */
+const LGT={ok:['LEGAL','lgok'],orre:['ORRE DS ONLY','lgor'],chk:['CHECK','lgck']};
+const LGWHY={ok:'Passes legality checkers, as far as this check can tell.',orre:'Works in your GBA game, but legality checkers will flag it: the original XD never had it.',chk:'Something about it doesn’t match a real Pokémon.'};
+const mvKey=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function lgOf(m){if(!m||!m.lg)return null;let lg=m.lg,lw=m.lw||'';
+ if(lg==='ok'&&!/^Snagged/.test(lw)&&DEX&&DEX[m.sp]&&(m.mv||[]).length){const can=new Set();let x=m.sp,g=0;
+  while(DEX[x]&&g++<6){const d=DEX[x];(d.mv||[]).forEach(v=>can.add(mvKey(v[1])));(d.tm||[]).forEach(v=>can.add(mvKey(v[1])));(d.tu||[]).forEach(v=>can.add(mvKey(v[1])));
+   if(ENTX){const n=natNo(x);[...((ENTX.egg||{})[n]||[]),...((ENTX.tut||{})[n]||[])].forEach(id=>{const e=ENTX.mv&&ENTX.mv[id];if(e)can.add(mvKey(e[0]))})}
+   if(!d.from||d.from===x)break;x=d.from}
+  if(ENTX){const bad=(m.mv||[]).find(v=>String(v[1]).toUpperCase()!=='SHADOW'&&!can.has(mvKey(v[0])));if(bad){lg='chk';lw=`Knows ${bad[0]}, which it can’t learn`}}}
+ return {lg,lw}}
+const lgTag=m=>{const L=lgOf(m);return L?`<span class="lgt ${LGT[L.lg][1]}">${LGT[L.lg][0]}</span>`:''};
 function g3row(m,side){const id=side+':'+m.w,picked=(side==='x'?G3.px:G3.pg)===m.w,can=!!m.ok;
  const sub=`${m.egg?'Egg':'Lv '+m.lv}${m.nick?` · ${esc(m.nick)}`:''}${m.why?` · ${esc(m.why)}`:''}`;
- return `<button class="g3r ${picked?'pick':''} ${can?'':'no'}" data-g3i="${id}"><span class="fc"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="${FD}${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.egg?'EGG':m.n)}<small>${sub}</small></div>${picked?'<span class="mk" style="background:#ffd84a;color:#111">PICKED</span>':''}</button>`}
+ return `<button class="g3r ${picked?'pick':''} ${can?'':'no'}" data-g3i="${id}"><span class="fc"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="${FD}${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.egg?'EGG':m.n)}${lgTag(m)}<small>${sub}${(()=>{const L=lgOf(m);return L&&L.lw&&!m.why?` · ${esc(L.lw)}`:''})()}</small></div>${picked?'<span class="mk" style="background:#ffd84a;color:#111">PICKED</span>':''}</button>`}
 function g3cell(m,side,k){if(!m)return '<span class="g3c e"></span>';const picked=(side==='x'?G3.px:G3.pg)===m.w;
  return `<button class="g3c ${picked?'pk':''} ${m.ok?'':'no'}" data-g3p="${side}:${m.w}"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="${FD}${m.sp}_small.png" alt="" onerror="this.remove()">`:''}<i>${m.egg?'EGG':m.lv}</i></button>`}
 function g3list(side){const isX=side==='x',mode=isX?G3.xs:G3.gs,box=isX?G3.xb:G3.gb;const all=isX?(mode==='party'?GBA.xp:GBA.xb):(mode==='party'?GBA.gp:GBA.gb);
@@ -30,6 +44,7 @@ function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';
   ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
   <div class="g3two"><div>${(m.st||[]).map((v,k)=>`<div class="g3s"><span>${SN2[k]}</span><b>${v}</b><small>IV ${m.iv?m.iv[k]:'?'}</small></div>`).join('')}</div>
   <div>${(m.mv||[]).map(x=>`<div class="g3m"><b>${esc(x[0])}</b><span class="ty" style="background:${tyc(x[1])}">${esc(String(x[1]).toUpperCase())}</span><span class="pp">${x[2]}/${x[3]}</span></div>`).join('')||'<span style="color:#888">—</span>'}</div></div>
+  ${(()=>{const L=lgOf(m);return L?`<div class="g3k"><span>LEGALITY</span><b class="${LGT[L.lg][1]}t">${LGT[L.lg][0]}</b></div><div class="g3nat" style="margin-top:6px">${esc(L.lw)}. <span class="${LGT[L.lg][1]}t">${LGWHY[L.lg]}</span></div>`:''})()}
   <div class="g3nat"><b style="color:#ff5c5c">${esc((m.nat||'').toUpperCase())}</b> nature.${m.why?` <span style="color:#ffb35c">${esc(m.why)}.</span>`:''}</div>
   ${ribbons(m)}
   <div class="g3yn">${can?`<button class="g3go" data-g3="${G3I}">${picked?'UNPICK':'PICK FOR TRADE'}</button>`:''}<button class="g3exp" data-g3c="1">CLOSE</button></div></div></div>`}
@@ -48,7 +63,7 @@ const g3where=w=>/^b/.test(w)?'BOX '+(+w.match(/^b(\d+)/)[1]+1)+' · '+(+w.match
 function g3confirm(){const x=g3mon('x',G3.px),g=g3mon('g',G3.pg);if(!x||!g)return '';const gm=(GBA.game||'GBA'),nm=m=>m.nick&&m.nick!==m.n?`${m.nick} (${m.n})`:m.n;
  const card=(m,sub)=>`<div class="pc"><div class="f">${m0(m)}</div><b class="tx">${esc(nm(m))} Lv ${m.lv}</b><small>${sub}</small></div>`;
  return `<div class="cfm"><h2>TRADE THESE TWO?</h2><div class="two">${card(x,'Your XD game · '+g3where(G3.px))}<div class="ar">⇄</div>${card(g,esc(gm)+(GBA.trainer?' · '+esc(GBA.trainer):'')+' · '+g3where(G3.pg))}</div>
- <div class="what tx">${esc(x.nick||x.n)} goes to <b>${esc(gm)}, ${g3where(G3.pg).replace('party','the party')}</b>. ${esc(g.nick||g.n)} joins your <b>XD ${g3where(G3.px)==='party'?'party':g3where(G3.px)}</b>.<br>Your ${esc(gm)} save is backed up first. Stand still in the field.</div>
+ <div class="what tx">${esc(x.nick||x.n)} goes to <b>${esc(gm)}, ${g3where(G3.pg).replace('party','the party')}</b>. ${esc(g.nick||g.n)} joins your <b>XD ${g3where(G3.px)==='party'?'party':g3where(G3.px)}</b>.<br>Your ${esc(gm)} save is backed up first. Stand still in the field.</div>${(()=>{const L=lgOf(x);return L&&L.lg!=='ok'?`<div class="what tx lgwarn">${esc(x.nick||x.n)} is <b>${LGT[L.lg][0]}</b> (${esc(L.lw.replace(/^\w/,c=>c.toLowerCase()))}). It works in ${esc(gm)}, but legality checkers ${L.lg==='orre'?'will':'may'} flag it.</div>`:''})()}
  <div class="yn"><button data-g3a="no">NO</button><button class="y" data-g3a="yes">YES, TRADE</button></div></div>`}
 $('p4').addEventListener('click',e=>{if(e.target.closest('[data-g3c]')){G3I=null;gen3();return}
  const pc=e.target.closest('[data-g3p]');if(pc){const [side,w]=pc.dataset.g3p.split(':'),m=g3mon(side,w),cur2=side==='x'?G3.px:G3.pg;

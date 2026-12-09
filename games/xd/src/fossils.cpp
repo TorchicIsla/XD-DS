@@ -37,6 +37,7 @@ void winMsgClose(int32_t a);
 int8_t menuSubOpenYesNoField(void);
 int32_t soundOpenPlayME(uint32_t id, int32_t time, int32_t vol);
 int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t move1, int32_t move2, int32_t move3, int32_t move4, int32_t flags);
+int32_t PortXD_GiftPokemonMade(int32_t species, int32_t level, int32_t kind);  // day_care.cpp (0.5.9)
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 int PortXD_IsXG(void);
 uint8_t fightIsFight(void);
@@ -145,7 +146,7 @@ void TalkOn() {
   }
   const uint32_t row = xd::learnsets::GameRow(static_cast<uint16_t>(kFossils[k].nat));
   Say(kStandBack);
-  const int32_t r = row != 0 ? PortXD_GiftPokemon(static_cast<int32_t>(row), kLevel, 0, 0, 0, 0, 0) : -3;
+  const int32_t r = row != 0 ? PortXD_GiftPokemonMade(static_cast<int32_t>(row), kLevel, 4) : -3;
   if (r >= 0 || r == -1) {
     sHave &= static_cast<uint8_t>(~(1u << k));
     soundOpenPlayME(kRevivedMe, 0, 0xFF);

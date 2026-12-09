@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iterator>
+#include <map>
 #include <random>
 #include <string>
 #include <vector>
@@ -152,6 +153,39 @@ int EggNat() {
   return base;
 }
 int Count() { return (S.slot[0].used ? 1 : 0) + (S.slot[1].used ? 1 : 0); }
+
+/* 0.5.9: Pokémon the companion made (the trade page's legality tags): personality value -> how it came (1 hatched at the Day
+   Care, 2 a gift from the companion, 3 fished, 4 revived from a fossil). Kept with the save ("orre_made"). */
+std::map<uint32_t, uint8_t> sMade;
+struct MadeExt {
+  MadeExt() {
+    xd::saveext::Handler h;
+    h.name = "orre_made";
+    h.version = 1;
+    h.required = false;
+    h.save = [] {
+      std::vector<uint8_t> d;
+      for (const auto& [pid, kind] : sMade) {
+        for (int i = 0; i < 4; i++) d.push_back(static_cast<uint8_t>(pid >> (8 * i)));
+        d.push_back(kind);
+      }
+      return d;
+    };
+    h.load = [](const uint8_t* d, size_t n, uint16_t v) {
+      if (v != 1 || n % 5 != 0) return false;
+      sMade.clear();
+      for (size_t i = 0; i + 5 <= n; i += 5)
+        sMade[static_cast<uint32_t>(d[i]) | static_cast<uint32_t>(d[i + 1]) << 8 | static_cast<uint32_t>(d[i + 2]) << 16 |
+              static_cast<uint32_t>(d[i + 3]) << 24] = d[i + 4];
+      return true;
+    };
+    h.reset = [] { sMade.clear(); };
+    xd::saveext::Register(h);
+  }
+} sMadeExt;
+void Mark(void* p, int kind) {
+  if (p != nullptr && kind > 0) sMade[pokemonBiosGetRnd(p)] = static_cast<uint8_t>(kind);
+}
 
 struct SaveExt {
   SaveExt() {
@@ -342,6 +376,7 @@ std::string Do(const std::string& cmd, bool safe, bool& ok, bool& done) {
         shiny = true;
       }
       Refresh(baby);
+      Mark(baby, 1);
     }
     std::fprintf(stderr, "[daycare] hatched No. %u%s%s\n", static_cast<unsigned>(S.eggNat), baby ? " (IVs from the parents)" : "", shiny ? ", shiny!" : "");
     S.eggNat = 0, S.eggSteps = 0;
@@ -393,12 +428,14 @@ static void* GiveAndFind(int32_t row, int32_t level, int32_t& r) {
       if ((pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row) p = q;
   return p;
 }
+/* marked after any change to its personality value (a shiny one gets a new one) */
+static void MarkMade(void* p, int kind) { Mark(p, kind); }
 
 /* a gift that is always shiny (0.5.8 achievement gifts); returns as PortXD_GiftPokemon does */
 extern "C" int32_t PortXD_GiftPokemonShiny(int32_t row, int32_t level) {
   int32_t r = 0;
   void* p = GiveAndFind(row, level, r);
-  if (p != nullptr) MakeShiny(p), Refresh(p);
+  if (p != nullptr) MakeShiny(p), Refresh(p), MarkMade(p, 2);
   std::fprintf(stderr, "[gift] shiny row %d Lv %d: %s (%d)\n", row, level, p ? "made shiny" : "not found", r);
   return r;
 }
@@ -409,6 +446,7 @@ extern "C" int32_t PortXD_GiftPokemonDressed(int32_t row, int32_t level, int32_t
   int32_t r = 0;
   void* p = GiveAndFind(row, level, r);
   if (p != nullptr) {
+    MarkMade(p, 2);
     if (friendship > 0) pokemonBiosSetFriend(p, static_cast<uint16_t>(friendship > 255 ? 255 : friendship));
     if (item > 0) pokemonBiosSetItemDataId(p, static_cast<uint16_t>(item));
     if (move > 0) {
@@ -425,4 +463,17 @@ extern "C" int32_t PortXD_GiftPokemonDressed(int32_t row, int32_t level, int32_t
   std::fprintf(stderr, "[gift] row %d Lv %d: friendship %d, item %d, move %d: %s (%d)\n", row, level, friendship, item, move,
                p ? "set" : "not found", r);
   return r;
+}
+
+/* 0.5.9: a Pokémon the companion gives, marked as made by it (kind as in sMade: 2 a gift, 3 fished, 4 revived) */
+extern "C" int32_t PortXD_GiftPokemonMade(int32_t row, int32_t level, int32_t kind) {
+  int32_t r = 0;
+  void* p = GiveAndFind(row, level, r);
+  MarkMade(p, kind);
+  return r;
+}
+/* how the companion made a Pokémon (its personality value), 0: not by the companion (as far as this save knows) */
+extern "C" int32_t PortXD_MadeKind(uint32_t pid) {
+  const auto it = sMade.find(pid);
+  return it == sMade.end() ? 0 : it->second;
 }

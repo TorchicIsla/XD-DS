@@ -42,6 +42,9 @@ struct PCBOX {
   Pokemon* getPokemon(signed char, signed char);
 };
 extern "C" {
+int32_t PortXD_MadeKind(uint32_t pid);           // day_care.cpp (0.5.9)
+int PortXD_XdGivesFamily(uint16_t row);           // stream_overlay_rewards.cpp (0.5.9)
+int PortXD_IsXG(void);
 uintptr_t heroGetStatus(void* hero, uint32_t selector, uint16_t index);
 void* savedataGetStatus(void* save, int32_t kind); // kind 16: the gift (event) ribbons
 DarkPokemon* darkPokemonGetDarkPokemon(uint32_t id);
@@ -205,6 +208,36 @@ uint16_t TradeEvolves(const XdMon& m) {
   return to == 0xFFFF ? 0 : to;
 }
 
+/* 0.5.9: the legality tag ("lg": ok, orre or chk) and its reason ("lw"). A guide, not a full checker: Pokémon the companion
+   made (marked with the save), XD: DS's new Shadow Pokémon (Shadow rows from 128 up), XD-made Pokémon of a family the original
+   XD never gives, and GBA Pokémon below the level they were met at. The page adds a check of the moves. */
+std::string LegalJson(const XdMon& m, int level) {
+  if (PortXD_IsXG() != 0) return "";
+  const uint8_t origin = m.U8(0x34);  // XD's game of origin: 8 Sapphire, 9 Ruby, 10 Emerald, 1 FireRed, 2 LeafGreen, 11 Colosseum/XD
+  const auto tag = [](const char* lg, const std::string& why) { return std::string(",\"lg\":\"") + lg + "\",\"lw\":" + Esc(why); };
+  if (origin == 11) {
+    switch (PortXD_MadeKind(m.Pid())) {
+    case 1: return tag("orre", "Hatched at the Day Care");
+    case 2: return tag("orre", "A gift from XD: DS");
+    case 3: return tag("orre", "Fished in Orre");
+    case 4: return tag("orre", "Revived by Kaminko");
+    default: break;
+    }
+    const uint16_t shadow = m.ShadowId();
+    if (shadow >= 128) return tag("orre", "One of XD: DS's new Shadow Pokémon");
+    if (shadow != 0) return tag("ok", "Snagged from a Cipher trainer");
+    const int fam = PortXD_XdGivesFamily(m.Species());
+    if (fam == 1) return tag("ok", "A Pokémon the original XD gives");
+    if (fam == 0) return tag("orre", "Met in Orre, where the original XD never had it");
+    return "";
+  }
+  const char* game = origin == 8 ? "Sapphire" : origin == 9 ? "Ruby" : origin == 10 ? "Emerald" : origin == 1 ? "FireRed" : origin == 2 ? "LeafGreen" : nullptr;
+  if (game == nullptr) return tag("chk", "Its game of origin isn't a real one");
+  const int metLevel = m.U8(0x0E) & 0x7F;
+  if (metLevel > 0 && level < metLevel) return tag("chk", "Its level is below the level it was met at");
+  return tag("ok", std::string("From ") + game);
+}
+
 std::string MonJson(const std::string& where, const XdMon& m, State st) {
   const xd::save::Pokemon p = xd::save::ParsePokemon(m.raw.data(), m.order);
   const std::string species = SpName(p.species);
@@ -217,6 +250,7 @@ std::string MonJson(const std::string& where, const XdMon& m, State st) {
   if (st == State::Tradeable && TradeEvolves(m) != 0) j += ",\"why\":" + Esc("would evolve in the trade (not yet)") + ",\"ok\":0";
   /* the summary: moves, nature, item, trainer, stats */
   auto text = [](uint32_t key) { return key != 0 ? xd::pokedex::Utf8(GSmsgGetGSchar(key)) : std::string(); };
+  if (st != State::Egg && st != State::Empty) j += LegalJson(m, p.level);
   if (st != State::Egg && st != State::Empty) {
     j += ",\"mv\":[";
     bool f = true;

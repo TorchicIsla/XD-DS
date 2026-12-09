@@ -90,6 +90,7 @@ int PortXD_MtShadows(int* snagged, int* purified);
 int PortXD_StoryShadowSpecies(u16* out, int max);
 int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t move1, int32_t move2, int32_t move3, int32_t move4, int32_t flags);
 int32_t PortXD_GiftPokemonShiny(int32_t species, int32_t level);  // day_care.cpp: the same, always shiny
+int32_t PortXD_GiftPokemonDressed(int32_t species, int32_t level, int32_t friendship, int32_t item, int32_t move);  // day_care.cpp: with friendship, an item, a move (0.5.9)
 int32_t windowGetActiveID(void);
 bool PortMenu_Active(void);
 bool PortMenu_Pending(void);

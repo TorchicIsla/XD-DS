@@ -4,7 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.9
 ### New
-- **Wailmer comes sooner:** the Wailmer gift now unlocks on your first visit to Gateon Port (it was after the Cipher Key Lair), at Lv 15. A P★DA letter from a sender you haven't met yet ("???") tells you about it, and the sailor by Gateon's north docks mentions it after his own words until you have it. Receive it at the port from Rewards ▸ SPECIAL.
+- **Wailmer comes sooner:** the Wailmer gift now unlocks on your first visit to Gateon Port (it was after the Cipher Key Lair), at Lv 10: it has already taken a shine to you (high friendship), holds a Mystic Water and knows Body Slam, one of Wailmer's egg moves. A P★DA letter from a sender you haven't met yet ("???") tells you about it, and the sailor by Gateon's north docks mentions it after his own words until you have it. Receive it at the port from Rewards ▸ SPECIAL.
 - **Unown, properly hidden:** each letter now waits in a spot picked from its room's own floor: tucked into corners, stuck up against walls, in dead-end nooks, and one (E) in a corner of a house in Agate Village. They face out into the room. The test kit's PLACE HERE still moves any of them.
 - **Less heat:** the companion's model drawing loop now runs only while a 3D model is on screen (it ran 60 times a second all the time), and its game feeds pause while the screen is off.
 - **A tidier side rail:** HOME, PARTY, PURIFY, MAP, REWARDS and MORE. MORE opens big tiles for DEX, MINIGAMES, TRADE and TIPS; its dot lights when something inside needs you, and B from one of them goes back to MORE.

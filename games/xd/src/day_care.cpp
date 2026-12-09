@@ -51,6 +51,12 @@ void pokemonSetTokuseiFlag(void* pokemon, uint32_t flag);
 void pokemonGrowBasisStatus(void* pokemon, uint32_t exp);
 uint16_t pokemon_GetMaxHp(void* pokemon);
 void pokemon_SetHp(void* pokemon, uint16_t hp);
+void pokemonBiosSetFriend(void* pokemon, uint16_t value);
+void pokemonBiosSetItemDataId(void* pokemon, uint16_t item);
+uint16_t pokemon_GetPokemonWazaDataId(void* pokemon, uint32_t slot);
+void pokemon_SetPokemonWazaDataId(void* pokemon, uint32_t slot, uint16_t waza);
+void pokemon_SetPokemonWazaPp(void* pokemon, uint32_t slot, uint8_t pp);
+uint8_t wazaDB_GetPp(uint16_t waza);
 }
 
 namespace {
@@ -368,9 +374,8 @@ std::string Json() {
 
 }  // namespace xd::daycare
 
-/* a gift that is always shiny (0.5.8 achievement gifts); returns as PortXD_GiftPokemon does */
-extern "C" int32_t PortXD_GiftPokemonShiny(int32_t row, int32_t level) {
-  /* the PC's empty places before the gift, so a gift sent to the PC is found exactly (not an older one of the species) */
+/* gives a gift and finds it: party slot r, or the PC place that was empty before (not an older one of the species) */
+static void* GiveAndFind(int32_t row, int32_t level, int32_t& r) {
   constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
   auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3));
   std::vector<uint8_t*> empty;
@@ -380,13 +385,44 @@ extern "C" int32_t PortXD_GiftPokemonShiny(int32_t row, int32_t level) {
         uint8_t* q = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
         if (!(pokemonCheckValid(q) & 0xFF)) empty.push_back(q);
       }
-  const int32_t r = PortXD_GiftPokemon(row, level, 0, 0, 0, 0, 0);
+  r = PortXD_GiftPokemon(row, level, 0, 0, 0, 0, 0);
   void* p = nullptr;
   if (r >= 0 && r < 6) p = GiftedMon(r, row, level);
   else if (r == -1)
     for (uint8_t* q : empty)
       if ((pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row) p = q;
+  return p;
+}
+
+/* a gift that is always shiny (0.5.8 achievement gifts); returns as PortXD_GiftPokemon does */
+extern "C" int32_t PortXD_GiftPokemonShiny(int32_t row, int32_t level) {
+  int32_t r = 0;
+  void* p = GiveAndFind(row, level, r);
   if (p != nullptr) MakeShiny(p), Refresh(p);
   std::fprintf(stderr, "[gift] shiny row %d Lv %d: %s (%d)\n", row, level, p ? "made shiny" : "not found", r);
+  return r;
+}
+
+/* 0.5.9: a gift with something of its own (the Wailmer gift): friendship, a held item (0: none) and one extra move (0: none),
+   put in the first empty move place, or the last place when all four are taken. Returns as PortXD_GiftPokemon does. */
+extern "C" int32_t PortXD_GiftPokemonDressed(int32_t row, int32_t level, int32_t friendship, int32_t item, int32_t move) {
+  int32_t r = 0;
+  void* p = GiveAndFind(row, level, r);
+  if (p != nullptr) {
+    if (friendship > 0) pokemonBiosSetFriend(p, static_cast<uint16_t>(friendship > 255 ? 255 : friendship));
+    if (item > 0) pokemonBiosSetItemDataId(p, static_cast<uint16_t>(item));
+    if (move > 0) {
+      uint32_t at = 3;
+      for (uint32_t i = 0; i < 4; i++)
+        if (pokemon_GetPokemonWazaDataId(p, i) == 0) {
+          at = i;
+          break;
+        }
+      pokemon_SetPokemonWazaDataId(p, at, static_cast<uint16_t>(move));
+      pokemon_SetPokemonWazaPp(p, at, wazaDB_GetPp(static_cast<uint16_t>(move)));
+    }
+  }
+  std::fprintf(stderr, "[gift] row %d Lv %d: friendship %d, item %d, move %d: %s (%d)\n", row, level, friendship, item, move,
+               p ? "set" : "not found", r);
   return r;
 }

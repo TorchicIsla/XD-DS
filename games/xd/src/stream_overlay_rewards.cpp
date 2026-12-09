@@ -65,7 +65,7 @@ struct GiftDef {
 };
 /* wailmer (0.5.8): the first key for the Regis (level it to Wailord), given at Gateon Port; 0.5.9: unlocked by the first visit there */
 constexpr int kGiftCount = 4;
-const GiftDef kGifts[kGiftCount] = {{"jirachi", 385, 10}, {"mew", 151, 10}, {"celebi", 251, 10}, {"wailmer", 320, 15}};  // 0.5.9: Lv 15 (it now comes on the first visit to Gateon Port)
+const GiftDef kGifts[kGiftCount] = {{"jirachi", 385, 10}, {"mew", 151, 10}, {"celebi", 251, 10}, {"wailmer", 320, 10}};  // 0.5.9: Lv 10 (it now comes on the first visit to Gateon Port)
 
 /* which gifts this save has received (a section of the save's companion file, kept with the save) */
 uint8_t sGiftsGot = 0;
@@ -433,7 +433,12 @@ void RewardsTick(int tick, bool quiet) {
     else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
     else {
       const auto it = w.rowOf.find(kGifts[k].nat);
-      const int32_t r = it == w.rowOf.end() ? -3 : PortXD_GiftPokemon(it->second, kGifts[k].level, 0, 0, 0, 0, 0);
+      /* 0.5.9: the Wailmer gift has taken a shine to you (friendship 220), holds a Mystic Water and knows Body Slam (34),
+         one of Wailmer's own egg moves */
+      const ItemFound* water = k == 3 ? FindItem("Mystic Water") : nullptr;
+      const int32_t r = it == w.rowOf.end() ? -3
+                        : k == 3            ? PortXD_GiftPokemonDressed(it->second, kGifts[k].level, 220, water ? water->id : 0, 34)
+                                            : PortXD_GiftPokemon(it->second, kGifts[k].level, 0, 0, 0, 0, 0);
       ok = r >= 0 || r == -1;
       if (ok) sGiftsGot = static_cast<uint8_t>(sGiftsGot | (1u << k));
       msg = r >= 0 ? "It joined your party. Save your game to keep it."

@@ -33,7 +33,7 @@ concurrency:
 env:
   NDK_VERSION: "28.2.13676358"
   DECOMP_REPO: imyourhuckleberryponcho/Pokemon-XD-Decomp
-  DECOMP_COMMIT: ${{ inputs.decomp_commit || '8a1059d195eadde6eea4557f982f97cedb6ca344' }}
+  DECOMP_COMMIT: ${{ inputs.decomp_commit || 'b8457e7929d7ab1bab7b68538692ec9014916abf' }}
   BUILD: ${{ github.workspace }}/build/android/arm64
 
 jobs:

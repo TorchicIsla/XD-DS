@@ -334,7 +334,36 @@ void LoadGba(const fs::path& dir) {
   if (nm) std::getline(nm, sGbaName);
 }
 
+/* 0.5.9 (speed): the trade page's list is made once a second on the game's own thread, about 900 Pokémon (both games' party
+   and boxes, each read, checked and written out). The likely cause of a small stutter each second. Now each XD Pokémon's text
+   is made again only when its record (or its Shadow state) changes, and the GBA game's part only when its save file changes.
+   Everything is made fresh every 30 times anyway (the game's tables coming in, the companion's marks on its own Pokémon). */
+struct JsonMemo {
+  std::array<uint8_t, kRec> raw{};
+  int extra = 0;
+  std::string json;
+};
+std::map<std::string, JsonMemo> sXdMemo;
+std::string sGbaPart;
+fs::file_time_type sGbaPartTime{};
+bool sGbaPartValid = false;
+int sMemoAge = 0;
+void ForgetMemos() { sXdMemo.clear(), sGbaPartValid = false, sMemoAge = 0; }
+/* an XD Pokémon's text, made again only when it changed */
+const std::string& XdMonJson(const std::string& where, const uint8_t* p) {
+  JsonMemo& memo = sXdMemo[where];
+  const XdMon m = Live(p);
+  const int extra = ShadowStatusOf(m) + 8 * static_cast<int>(PortXD_MadeKind(m.Pid()));
+  if (memo.json.empty() || memo.extra != extra || std::memcmp(memo.raw.data(), p, kRec) != 0) {
+    std::memcpy(memo.raw.data(), p, kRec);
+    memo.extra = extra;
+    memo.json = MonJson(where, m, OutState(m));
+  }
+  return memo.json;
+}
+
 std::string Status(const fs::path& dir, const std::string& wait) {
+  if (++sMemoAge >= 30) ForgetMemos();
   std::string t = "window.XDGba&&XDGba({";
   const bool have = fs::exists(dir / "gba" / "current.sav");
   t += "\"have\":" + std::string(have ? "1" : "0") + ",\"file\":" + Esc(sGbaName);
@@ -344,41 +373,45 @@ std::string Status(const fs::path& dir, const std::string& wait) {
     t += ",\"err\":" + Esc(sGbaError);
   }
   if (sRules && sGbaOk) {
-    const std::u16string trainer = xd::gba::GbaToText(*sRules, sGba.TrainerName(), 7, 2);
-    t += ",\"game\":" + Esc(g3::GameName(sGba.game)) + ",\"trainer\":" + Esc(xd::save::ToUtf8(trainer));
-    t += ",\"gp\":[";
-    const int count = sGba.PartyCount();
-    std::vector<XdMon> mons;
-    for (int i = 0; i < count && i < 6; i++) {
-      g3::PlainMon g = sGba.PartyMon(i);
-      XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
-      State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
-      std::string j = MonJson("p" + std::to_string(i), m, st);
-      j.insert(j.size() - 1, ",\"rib\":" + std::to_string(g.Get32(0x4C))); // the GBA ribbons (misc block)
-      t += std::string(i ? "," : "") + j;
-    }
-    t += "],\"gb\":[";
-    bool first = true;
-    for (int b = 0; b < g3::kBoxCount; b++)
-      for (int s = 0; s < g3::kBoxSlots; s++) {
-        const g3::PlainMon g = sGba.BoxMon(b, s);
-        if (g.IsEmpty()) continue;
-        XdMon m = FromG(g, true);
-        const State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
-        std::string j = MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, st);
-        j.insert(j.size() - 1, ",\"box\":1,\"rib\":" + std::to_string(g.Get32(0x4C)));
-        t += std::string(first ? "" : ",") + j;
-        first = false;
+    if (!sGbaPartValid || sGbaPartTime != sGbaTime) {
+      std::string part;
+      const std::u16string trainer = xd::gba::GbaToText(*sRules, sGba.TrainerName(), 7, 2);
+      part += ",\"game\":" + Esc(g3::GameName(sGba.game)) + ",\"trainer\":" + Esc(xd::save::ToUtf8(trainer));
+      part += ",\"gp\":[";
+      const int count = sGba.PartyCount();
+      std::vector<XdMon> mons;
+      for (int i = 0; i < count && i < 6; i++) {
+        g3::PlainMon g = sGba.PartyMon(i);
+        XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
+        State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
+        std::string j = MonJson("p" + std::to_string(i), m, st);
+        j.insert(j.size() - 1, ",\"rib\":" + std::to_string(g.Get32(0x4C))); // the GBA ribbons (misc block)
+        part += std::string(i ? "," : "") + j;
       }
-    t += "]";
+      part += "],\"gb\":[";
+      bool first = true;
+      for (int b = 0; b < g3::kBoxCount; b++)
+        for (int s = 0; s < g3::kBoxSlots; s++) {
+          const g3::PlainMon g = sGba.BoxMon(b, s);
+          if (g.IsEmpty()) continue;
+          XdMon m = FromG(g, true);
+          const State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
+          std::string j = MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, st);
+          j.insert(j.size() - 1, ",\"box\":1,\"rib\":" + std::to_string(g.Get32(0x4C)));
+          part += std::string(first ? "" : ",") + j;
+          first = false;
+        }
+      part += "]";
+      sGbaPart = std::move(part), sGbaPartTime = sGbaTime, sGbaPartValid = true;
+    }
+    t += sGbaPart;
   }
   if (sRules) {
     t += ",\"xp\":[";
     for (int i = 0; i < 6; i++) {
       const uint8_t* p = PartyPtr(i);
       if (IsEmptyRec(p)) continue;
-      const XdMon m = Live(p);
-      t += std::string(t.back() == '[' ? "" : ",") + MonJson("p" + std::to_string(i), m, OutState(m));
+      t += std::string(t.back() == '[' ? "" : ",") + XdMonJson("p" + std::to_string(i), p);
     }
     t += "],\"xb\":[";
     const int boxes = xd::pcboxes::Count();
@@ -386,9 +419,7 @@ std::string Status(const fs::path& dir, const std::string& wait) {
       for (int s = 0; s < xd::pcboxes::kSlots; s++) {
         const uint8_t* p = BoxPtr(b, s);
         if (IsEmptyRec(p)) continue;
-        const XdMon m = Live(p);
-        t += std::string(t.back() == '[' ? "" : ",") +
-             MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, OutState(m));
+        t += std::string(t.back() == '[' ? "" : ",") + XdMonJson("b" + std::to_string(b) + "s" + std::to_string(s), p);
       }
     t += "],\"boxes\":" + std::to_string(boxes);
   }
@@ -605,6 +636,7 @@ extern "C" void PortXD_CompanionGba(const char* dirText, int tick, int quiet) {
       sResult = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + Esc(msg) + "}";
       std::fprintf(stderr, "[companion gba] trade %s: %s\n", ok ? "done" : "refused", msg.c_str());
       sGbaTime = {};
+      ForgetMemos();  // 0.5.9: both games' lists made fresh after a trade
       LoadGba(dir);
     }
   }

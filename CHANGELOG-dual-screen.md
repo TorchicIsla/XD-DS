@@ -63,6 +63,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **MINIGAMES cards drew no pictures on the Thor:** the cards are no longer buttons (the Thor's WebView drew nothing inside a rounded, clipped button), and the picture keeps its own layer.
 - **Mew and Deoxys had no event flag:** the real ones carry it (fateful encounter), and without it Emerald's Mew and Deoxys don't obey and the Gen 3 trade wouldn't send them. The Mystery Gift Mew, a caught Deoxys and ones already on a save now get it.
 - **The Wailmer gift card** now says it holds a Mystic Water and knows Body Slam.
+- **A small stutter each second:** the Gen 3 trade page's list (about 900 Pokémon from both games) was made again every second on the game's own thread. Each Pokémon is now made again only when it changes, and the GBA game's side only when its save changes.
 - **The Wailmer gift could be received again** after loading a save: its "received" mark was dropped on load.
 - **MINIGAMES cards showed no pictures on the Thor:** the previews (Gateon's photo, the contest stage, the Walker's hills, the Day Care yard) came out empty. They now stand still, which the Thor's page draws.
 - **Symbols on the companion:** ★ ▶ ◀ ⚙ ✓ ♥ ✉ ⇄ and the other symbols the game's own font has no letter for now come from one small font built into the page (DejaVu Sans Bold), so they show the same on every device instead of going missing or mixing styles.

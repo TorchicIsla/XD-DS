@@ -501,7 +501,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "route" || v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim" || v == "shadow";
+    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim" || v == "shadow";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -561,10 +561,6 @@ void KitTick(int tick, bool quiet) {
       char letter = 0;
       if (!PortXD_UnownSpot(static_cast<int>(std::strtol(a, nullptr, 10)), &room, &entrance, &letter)) msg = "No such Unown spot.";
       else send("warp " + std::to_string(room) + " " + std::to_string(entrance)), msg = ok ? std::string("Warped to Unown ") + letter + "'s room: it should stand a few steps ahead." : msg;
-    } else if (v == "route") {  // 0.6.0: Route 1 (routes.cpp), the first new room between towns
-      const uint32_t r = PortXD_RouteFloor();
-      if (r == 0) msg = "Route 1 was not made (see the [routes] and [mods] lines in the log).";
-      else PortXD_RouteCheck(), send("warp " + std::to_string(r) + " 0"), msg = ok ? "Warped to Route 1 (room 0x" + Hex(r) + ")." : msg;
     } else if (v == "rwarp") {  // a mapped room (the kit's ROOMS list), by its id
       const long room = std::strtol(a, nullptr, 10);
       if (room <= 0 || room > 0x1F3) msg = "No such room.";

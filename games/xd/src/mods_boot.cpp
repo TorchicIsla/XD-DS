@@ -569,7 +569,6 @@ void AddGrassRooms(engine::mods::LoadResult& result, const engine::mods::DiscVie
 }
 }
 
-namespace xd::routes { void AddRoutes(engine::mods::LoadResult& result, const engine::mods::DiscView& disc); }  // routes.cpp
 extern "C" const char* PortXD_LanguageText(void);
 extern "C" bool PortXD_LanguageMenuTable(void);
 
@@ -957,7 +956,6 @@ extern "C" bool PortXD_LoadMods(void) {
   RepairDuplicateTocIds(result);
   AddLooksShinyArchives(result);
   AddGrassRooms(result, options.disc);
-  xd::routes::AddRoutes(result, options.disc);  // ORRE DS's routes (0.6.0): built over an unused room, like the grass
   xd::pt::AfterModsLoaded(result, options.modsFolder, options.listFile, options.disc);
   for (const em::Message& m : result.messages) {
     static const char* const kLabel[] = {"", "warning: ", "problem: "};

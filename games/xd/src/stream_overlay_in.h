@@ -137,8 +137,6 @@ void PortXD_ShinyCompanion(int noLock, int divisor); // shiny_odds.cpp (0.5.9)
 int PortXD_OrreHard(void);                            // orre_ds_battle.cpp (0.5.9): Challenge mode
 int PortXD_OrreHardOpen(void);
 int PortXD_OrreHardSet(int want);
-uint32_t PortXD_RouteFloor(void);  // routes.cpp
-void PortXD_RouteCheck(void);       // routes.cpp
 bool PortXD_DevGameAction(const char* action); // dev_menu.cpp: the companion's own game actions (fast travel, PURIFY NOW)
 const char* PortXD_DevMenuLastStatus(void);
 bool itemDataCheckValid(u16 id);

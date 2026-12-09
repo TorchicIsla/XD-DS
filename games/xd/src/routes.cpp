@@ -1,3 +1,6 @@
+/* SHELVED (Dec 2026): this file is NOT built (it is left out of games/xd/CMakeLists.txt) and nothing calls it.
+   Kept for future route work. To bring it back: add it to the source list, the dev_menu include property and the
+   route_1.json embed again, call AddRoutes from mods_boot.cpp and PortXD_RoutesFrame from dev_menu.cpp. */
 /* ORRE DS's routes (0.6.0): new rooms between the towns, walked instead of jumping on the world map.
 
    A route is built over one of the game's unused rooms, in place, the way ORRE DS's wild grass changes its rooms (the path

@@ -1,11 +1,8 @@
-<p align="center"><img src="docs/dual-screen/slides/cover.jpg" width="100%" alt="XD: DS"></p>
+<p align="center"><img src="docs/dual-screen/slides/cover.jpg" width="100%" alt="XD: DS"></p> <p align="center"><img src="docs/dual-screen/slides/port.jpg" width="100%" alt="Not an emulator. The game itself."></p>
+
 
 <p align="center"><b>Experience the Orre region like never before!</b><br>
-<b>The Orre region is growing. Are you ready?</b>
-
-<p align="center">XD:DS brings XD: Gale of Darkness natively on Android, now with a fully integrated dual-screen companion inspired by a simple question: "What if the developers had more time?"
-
-<p align="center"><img src="docs/dual-screen/slides/port.jpg" width="100%" alt="Not an emulator. The game itself."></p>
+<p align="center">XD:DS brings Gale of Darkness to Android, Natively and now with a fully integrated dual-screen companion inspired by a simple question: "What if the developers had more time?"
 
 ## 🎮 Expanded Gameplay
 
@@ -16,7 +13,6 @@
 - **Wild Pokémon Around Orre:** Step into tall grass in Relic Forest, Mt. Battle and the Outskirt Stand, or walk up to the wild Pokémon waiting in Orre's towns. After the story, all six Kanto and Hoenn starters turn up as rare finds!
 - **Complete Pokédex:** Turn it on and any one GBA game is enough to find every Generation 1-3 Pokémon, except the 11 that evolve by trading.
 - **Expanded Poké Spots:** Discover even more wild Pokémon through the new Dual-Slot feature detailed below!
-
 <p align="center"><img src="docs/dual-screen/slides/post-game.jpg" width="100%" alt="After the story, more to chase"></p>
 
 ## 📱 Dual-Screen Companion
@@ -55,8 +51,6 @@ In-game shiny indicators, more immersive Unown battles, and fuller Pokémon XG s
 - Optional: a Gen 3 GBA ROM and save for Dual-Slot and trading.
 
 ## ⬇️ Download
-
-Release coming soon.
 
 <p align="center"><img src="docs/dual-screen/slides/coming-soon.jpg" width="100%" alt="Coming soon"></p>
 

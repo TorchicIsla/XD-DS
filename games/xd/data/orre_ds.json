@@ -123,6 +123,25 @@
                  {"species": "Cacnea", "levels": [5, 9], "weight": 25}, {"species": "Torchic", "levels": [30, 30], "weight": 5, "after_story": true}, {"species": "Nidoran F", "levels": [5, 9], "weight": 20, "complete": true}, {"species": "Dunsparce", "levels": [5, 9], "weight": 15, "complete": true}, {"species": "Plusle", "levels": [5, 9], "weight": 15, "complete": true}]}
   ],
 
+  "_route_grass": [
+    "The grass of XD: DS's routes (0.5.9.1), Settings > Routes. As wild_grass, but each part names its route instead of a room and",
+    "an archive: the route's room is made at start-up and draws a patch of grass at each patch here. Route 1 runs from Gateon Port",
+    "(south) to Agate Village (north): its shore by the sea, then its meadow. x and z are the route room's own (south is +z).",
+    "A file's route_grass replaces this whole list."
+  ],
+  "route_grass": [
+    {"place": "Route 1, the shore", "route": "route_1", "rate": 10, "story_levels": [-12, -8], "field": ["Gateon"],
+     "patches": [{"x": -28, "y": 0, "z": -800, "r": 30}, {"x": 100, "y": 0, "z": -940, "r": 30}],
+     "pokemon": [{"species": "Wingull", "levels": [14, 18], "weight": 30}, {"species": "Krabby", "levels": [14, 18], "weight": 25},
+                 {"species": "Marill", "levels": [14, 18], "weight": 20}, {"species": "Horsea", "levels": [15, 19], "weight": 15},
+                 {"species": "Slowpoke", "levels": [16, 20], "weight": 10}, {"species": "Pelipper", "levels": [22, 24], "weight": 3}]},
+    {"place": "Route 1, the meadow", "route": "route_1", "rate": 10, "story_levels": [-11, -7], "field": ["Agate"],
+     "patches": [{"x": -76, "y": 0, "z": -1260, "r": 32}, {"x": 17, "y": 0, "z": -1420, "r": 32}, {"x": -90, "y": 0, "z": -1580, "r": 30}],
+     "pokemon": [{"species": "Electrike", "levels": [16, 21], "weight": 22}, {"species": "Whismur", "levels": [16, 21], "weight": 20},
+                 {"species": "Nidoran M", "levels": [16, 21], "weight": 18}, {"species": "Oddish", "levels": [16, 21], "weight": 15},
+                 {"species": "Hoothoot", "levels": [16, 21], "weight": 15, "night": true}, {"species": "Gloom", "levels": [22, 24], "weight": 3}]}
+  ],
+
   "_overworld": [
     "Pokemon standing in a town's main room (Settings > Enhanced > Pokemon around Orre): 2 or 3 each visit, each at one of",
     "the room's spots ([x, y, z]; found from the room maps, away from walls, doors, people, the legendary homes and the Unown).",

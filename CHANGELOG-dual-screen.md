@@ -3,6 +3,9 @@
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
 ## v0.5.9.1
+### Added
+- **Route 1 (a test version):** a walk between Gateon Port and Agate Village, from the sand by the sea into a meadow, with wild Pokémon in its tall grass (Wingull, Krabby, Marill, Horsea and Slowpoke by the shore; Electrike, Whismur, Nidoran ♂, Oddish, and Hoothoot at night in the meadow; their levels follow the story). It's made from your own disc when the game starts. Settings › Routes turns it on or off. For now the test kit takes you there (ROOMS › ROUTE 1); walking off its north end brings you to Agate Village, its south end to Gateon Port.
+
 ### Changed
 - **Brought up to the PC port's 0.9.0** (from 0.8.13). What it brings to the Thor:
   - Online rooms for up to 4 or 8 people, with their own rules and shareable setups; the online and team pages are drawn as the game's own windows.

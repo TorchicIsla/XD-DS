@@ -136,7 +136,7 @@ int PortXD_UnownIsCaught(int i);
 int PortXD_LegendPreviewHere(int row, int* room, float* x, float* y, float* z, float* face);
 void* floorDataBiosGetPtr(uint32_t key);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
-bool PortXD_DevKitAction(const char* action);
+bool PortXD_DevKitAction(const char* action);uint32_t PortXD_RouteFloor(void);void PortXD_RouteWhere(char* out,size_t size); // routes.cpp (0.5.9.1)
 void PortXD_ShinyCompanion(int noLock, int divisor); // shiny_odds.cpp (0.5.9)
 int PortXD_OrreHard(void);                            // orre_ds_battle.cpp (0.5.9): Challenge mode
 int PortXD_OrreHardOpen(void);

@@ -108,6 +108,13 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.routes", C::Gameplay, "Routes",
+                       "Route 1, a walk between Gateon Port and Agate Village: from the sand by the sea into a meadow, with wild Pokemon in "
+                       "its tall grass. It is made from your own disc. Off: the towns are as in the original. Not on Pokemon XG. Takes effect "
+                       "the next time the game starts. A test version: for now the test kit takes you there.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("video.icon_bounce", C::Video, "Smooth box icons (companion)",
                        "The companion's animated PC-box icons: their three frames play 1-2-3-2 and around, so they rock back and forth. "
                        "Off: 1-2-3, then straight back to 1.",

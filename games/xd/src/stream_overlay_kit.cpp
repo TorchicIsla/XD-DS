@@ -501,7 +501,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim" || v == "shadow";
+    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "route" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim" || v == "shadow";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -699,6 +699,18 @@ void KitTick(int tick, bool quiet) {
       else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "unown_maps.txt", ec), ok = true, msg = "Earlier maps forgotten.";
       else if (sSurvey.on) msg = "The room survey is running; stop it first.";
       else MapStart(), ok = sMaps.on, msg = ok ? "Mapping " + std::to_string(sMaps.rooms.size()) + " rooms, about " + std::to_string(sMaps.rooms.size() * 5 / 60 + 1) + " min. Don't touch the controls; it comes back here at the end." : "Every Unown room is mapped already (FORGET EARLIER MAPS to start over).";
+    } else if (v == "route") {
+      /* 0.5.9.1: Route 1 for testing: "route go" warps to its south end; "route here" says (and logs) where the hero stands,
+         to find the place on Gateon's edge where the route will start */
+      if (std::strcmp(a, "here") == 0) {
+        char where[160];
+        PortXD_RouteWhere(where, sizeof where);
+        ok = true, msg = std::string("You stand in ") + where + ". It's in the report too.";
+      } else if (PortXD_RouteFloor() == 0) {
+        msg = "Route 1 is not there: Settings > Routes is off, or its room could not be made (the report says why).";
+      } else {
+        send("warp " + std::to_string(PortXD_RouteFloor()) + " 0"), msg = ok ? "To Route 1's south end. Walk north to Agate Village, south to Gateon Port." : msg;
+      }
     } else if (v == "survey") {
       if (std::strcmp(a, "stop") == 0) sSurvey.on = false, ok = true, msg = "Survey stopped.";
       else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "survey_notes.txt", ec), ok = true, msg = "Earlier survey runs forgotten.";

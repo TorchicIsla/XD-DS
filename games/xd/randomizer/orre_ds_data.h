@@ -70,6 +70,9 @@ struct Grass {
   std::string place;    // for the log and the companion
   std::string archive;  // the room's archive on the disc, without .fsys (M3_cave_1F_1)
   uint16_t room = 0;    // its floor number (the test kit shows it)
+  /* route_grass (0.5.9.1): the XD: DS route this part of grass is on ("route_1"); the room number is known only once the
+     route's room is made at start-up (routes.cpp), and the route draws its own grass, so room and archive are not given */
+  std::string route;
   uint8_t rate = 10;    // chance of a wild battle per step in the grass, in percent
   std::vector<std::string> field;  // words that find the place's own battle field (as the legendary homes'); none: the Rock Poke Spot's
   bool hasTint = false;            // the grass's colour (dry grass in the desert): what mid-grey becomes, red, green, blue
@@ -106,6 +109,7 @@ struct Data {
   std::vector<Home> homes;
   std::map<int, BreedChange> dayCare;      // national number -> change
   std::vector<Grass> grass;                // wild grass, by room
+  std::vector<Grass> routeGrass;           // 0.5.9.1: the grass of XD: DS's routes, by route and part (route_grass)
   std::vector<Overworld> overworld;        // overworld Pokemon, by room
   std::vector<std::string> notes;          // what was refused or left out, for the log
 };
@@ -122,7 +126,7 @@ std::string_view BuiltInText();
 /* Reads a whole file into out (the built-in one). False with error when the file cannot be used at all. */
 bool Parse(std::string_view text, Data& out, std::string& error);
 
-/* Changes base with a file of changes: each part the file has replaces (new_members, greevil, wild_grass, overworld) or changes
+/* Changes base with a file of changes: each part the file has replaces (new_members, greevil, wild_grass, route_grass, overworld) or changes
    (catch_rates, legendary_homes by species, day_care) that part of base. A part with a mistake is left as it was, with a note in
    base.notes. False with error only when the text is not JSON at all. */
 bool ApplyChanges(std::string_view text, Data& base, std::string& error);

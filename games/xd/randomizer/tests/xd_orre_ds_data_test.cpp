@@ -190,6 +190,27 @@ int main() {
               f.grass.size() == 5 && f.notes.size() == 1,
           "wild_grass with \"M3_out.fsys\" (not an archive name): left as built in, one note");
   }
+  {
+    /* route_grass (0.5.9.1): Route 1's shore and meadow, by route instead of room */
+    const auto& r = d.routeGrass;
+    bool ok = r.size() == 2 && r[0].route == "route_1" && r[1].route == "route_1" && r[0].room == 0 && r[0].archive.empty() &&
+              r[0].patches.size() == 2 && r[1].patches.size() == 3 && r[0].story && r[0].storyLow == -12 && r[0].storyHigh == -8 &&
+              r[0].field.size() == 1 && r[0].field[0] == "Gateon" && r[1].field[0] == "Agate";
+    for (const auto& g : r)
+      for (const auto& m : g.pokemon) ok = ok && m.nat > 0 && m.row > 0 && m.low <= m.high;
+    ok = ok && r[0].pokemon.front().nat == 278 && r[1].pokemon.front().nat == 309;  // Wingull, Electrike
+    check(ok, "route_grass: Route 1's shore (2 patches) and meadow (3), by route, every species known, the story's levels");
+    for (const auto& g : d.grass) check(g.route.empty(), "wild_grass places name no route (" + g.place + ")");
+    od::Data b = d;
+    check(od::ApplyChanges(R"({"route_grass": [{"route": "Route 1", "patches": [{"x": 0, "z": 0}], "pokemon": [{"species": "Pikachu", "levels": [14, 18]}]}]})", b, error) &&
+              b.routeGrass.size() == 2 && b.notes.size() == 1,
+          "route_grass with a route of capitals and a space: left as built in, one note");
+    od::Data two = d;
+    check(od::ApplyChanges(R"({"route_grass": [{"route": "route_2", "patches": [{"x": 0, "z": 0}], "pokemon": [{"species": "Pikachu", "levels": [14, 18]}]},
+                                                {"route": "route_2", "patches": [{"x": 50, "z": 0}], "pokemon": [{"species": "Pichu", "levels": [4, 8]}]}]})", two, error) &&
+              two.routeGrass.size() == 2 && two.routeGrass[0].place == "route_2" && two.notes.empty() && two.grass.size() == d.grass.size(),
+          "route_grass given: two parts of one route are fine; wild_grass is not touched");
+  }
 
   std::printf(sOk ? "all passed\n" : "SOME FAILED\n");
   return sOk ? 0 : 1;

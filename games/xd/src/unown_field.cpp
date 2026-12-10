@@ -313,6 +313,14 @@ void LegendForRoom(int32_t room) {
    a patch is a chance of a battle (the place's rate), after a few calm steps once a battle is over. */
 using Grass = xd::orreds::Grass;
 std::vector<uint16_t> sGrassRooms;
+/* every place with grass: orre_ds.json's wild_grass, then (0.5.9.1) the parts of XD: DS's routes, given their room by
+   PortXD_RouteGrassRoom once the route's room is made (on the game's thread, before any of its battles) */
+std::vector<Grass> sAllGrass;
+bool sAllGrassMade = false;
+const std::vector<Grass>& AllGrass() {
+  if (!sAllGrassMade) sAllGrass = xd::orreds::Current().grass, sAllGrassMade = true;
+  return sAllGrass;
+}
 struct GrassWalk {
   bool have = false, moving = false;
   UfVec last{};
@@ -370,7 +378,7 @@ uint32_t GrassRandom() {
 }
 int GrassPlaceOf(int32_t room) {
   if (std::find(sGrassRooms.begin(), sGrassRooms.end(), static_cast<uint16_t>(room)) == sGrassRooms.end()) return -1;
-  const std::vector<Grass>& all = xd::orreds::Current().grass;
+  const std::vector<Grass>& all = AllGrass();
   for (size_t i = 0; i < all.size(); i++)
     if (all[i].room == static_cast<uint16_t>(room)) return static_cast<int>(i);
   return -1;
@@ -653,8 +661,7 @@ bool MayCome(const xd::orreds::GrassMon& m, bool storyOver) {
 }
 /* wild grass: the hero's walk in this room's patches, each frame. True when a battle was started (the frame stops there). */
 bool GrassStep(int32_t room) {
-  const int place = GrassPlaceOf(room);
-  if (place < 0) return false;
+  if (GrassPlaceOf(room) < 0) return false;
   /* only the player's own walking counts: not in a window, a menu, a scene, the first second in the room, or while one of
      our other battles is coming */
   if (S.afterBattle || S.wantBattle || CryPending() || S.settled < S.quiet || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) {
@@ -670,13 +677,18 @@ bool GrassStep(int32_t room) {
   const float dx = hero.x - G.last.x, dz = hero.z - G.last.z, d = std::sqrt(dx * dx + dz * dz);
   G.last = hero;
   if (!G.moving || d < 0.01f || d > 30.f) return false;  // standing, or put somewhere (not a walk)
-  const Grass& g = xd::orreds::Current().grass[static_cast<size_t>(place)];
-  bool in = false;
-  for (const xd::orreds::GrassPatch& p : g.patches) {
-    const float px = hero.x - p.x, pz = hero.z - p.z;
-    in = in || (px * px + pz * pz <= p.r * p.r && std::fabs(hero.y - p.y) < 15.f);
+  /* the place whose patch the hero walks in (0.5.9.1: a route's room has several, its shore and its meadow) */
+  const std::vector<Grass>& all = AllGrass();
+  int place = -1;
+  for (size_t i = 0; i < all.size() && place < 0; i++) {
+    if (all[i].room != static_cast<uint16_t>(room)) continue;
+    for (const xd::orreds::GrassPatch& p : all[i].patches) {
+      const float px = hero.x - p.x, pz = hero.z - p.z;
+      if (px * px + pz * pz <= p.r * p.r && std::fabs(hero.y - p.y) < 15.f) place = static_cast<int>(i);
+    }
   }
-  if (!in) return false;
+  if (place < 0) return false;
+  const Grass& g = all[static_cast<size_t>(place)];
   G.walked += d;
   if (G.walked < xd::orreds::kGrassStep) return false;
   G.walked -= xd::orreds::kGrassStep;
@@ -710,7 +722,7 @@ bool GrassStep(int32_t room) {
   G.place = g.place;
   /* the place's own battle field, looked up here on the game's own thread (the lookup reads every battle: too much for the
      battle thread's small stack, as with the legendaries) */
-  if (G.fields.size() != xd::orreds::Current().grass.size()) G.fields.assign(xd::orreds::Current().grass.size(), -2);
+  if (G.fields.size() != AllGrass().size()) G.fields.assign(AllGrass().size(), -2);
   if (G.fields[static_cast<size_t>(place)] == -2) G.fields[static_cast<size_t>(place)] = g.field.empty() ? -1 : xd::challenges::FieldFor(g.field);
   G.field = G.fields[static_cast<size_t>(place)];
   G.walked = 0;
@@ -1273,6 +1285,22 @@ extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }
 extern "C" void PortXD_GrassRoomReady(int room) {
   if (room > 0 && room <= 0xFFFF && std::find(sGrassRooms.begin(), sGrassRooms.end(), static_cast<uint16_t>(room)) == sGrassRooms.end())
     sGrassRooms.push_back(static_cast<uint16_t>(room));
+}
+/* 0.5.9.1 (routes.cpp, once the mods are loaded): this route's room is made, with the grass of its parts (route_grass) */
+extern "C" void PortXD_RouteGrassRoom(const char* route, int room) {
+  if (route == nullptr || room <= 0 || room > 0xFFFF) return;
+  AllGrass();
+  sAllGrass.erase(std::remove_if(sAllGrass.begin(), sAllGrass.end(), [route](const Grass& g) { return g.route == route; }), sAllGrass.end());  // mods loaded again
+  int parts = 0;
+  for (const Grass& part : xd::orreds::Current().routeGrass) {
+    if (part.route != route) continue;
+    Grass g = part;
+    g.room = static_cast<uint16_t>(room);
+    sAllGrass.push_back(std::move(g));
+    parts++;
+  }
+  if (parts > 0) PortXD_GrassRoomReady(room);
+  std::fprintf(stderr, "[grass] %s (room 0x%X): %d part(s) of grass with wild Pokemon\n", route, static_cast<unsigned>(room), parts);
 }
 /* the letter (0 A .. 25 Z, 26 !, 27 ?) a personality value gives */
 extern "C" int PortXD_UnownLetterOf(uint32_t rnd) {

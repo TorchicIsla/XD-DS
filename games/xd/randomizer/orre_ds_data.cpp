@@ -324,34 +324,52 @@ bool ReadField(const json::Value& e, const std::string& place, std::vector<std::
   return true;
 }
 
-bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& why) {
+/* route (0.5.9.1): the list is route_grass: each part names its route instead of a room and an archive (routes.cpp makes the
+   route's room and its grass at start-up), and a route may have several parts (its shore, its meadow) */
+bool ReadGrass(const json::Value& list, std::vector<Grass>& out, std::string& why, bool route = false) {
+  const char* const listName = route ? "route_grass" : "wild_grass";
   if (list.kind != json::Value::Kind::Array || list.items.size() > 16) {
-    why = "wild_grass is a list of at most 16 places";
+    why = std::string(listName) + " is a list of at most 16 places";
     return false;
   }
   std::vector<Grass> got;
   for (const json::Value& e : list.items) {
-    if (e.kind != json::Value::Kind::Object) return why = "a wild_grass place is not a {...} block" + At(e), false;
+    if (e.kind != json::Value::Kind::Object) return why = std::string("a ") + listName + " place is not a {...} block" + At(e), false;
     Grass g;
     uint32_t n = 0;
     if (const json::Value* v = Field(e, "place"); v != nullptr && v->kind == json::Value::Kind::String) g.place = v->text;
-    const json::Value* room = Field(e, "room");
-    if (room == nullptr || !Whole(*room, 1, 0xFFFF, n)) return why = "a wild_grass place needs its room, a number such as \"0x7D\"" + At(e), false;
-    g.room = static_cast<uint16_t>(n);
-    if (g.place.empty()) {
-      char b[16];
-      std::snprintf(b, sizeof b, "room 0x%X", n);
-      g.place = b;
+    if (route) {
+      const json::Value* r = Field(e, "route");
+      bool good = r != nullptr && r->kind == json::Value::Kind::String && !r->text.empty() && r->text.size() <= 40;
+      for (const char c : good ? r->text : std::string())
+        good = good && ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_');
+      if (!good) return why = (g.place.empty() ? std::string("a route_grass place") : g.place) + ": route is the route's name, such as \"route_1\"" + At(e), false;
+      g.route = r->text;
+      if (g.place.empty()) g.place = g.route;
     }
-    const json::Value* arch = Field(e, "archive");
-    if (arch == nullptr || arch->kind != json::Value::Kind::String || arch->text.empty() || arch->text.size() > 40)
-      return why = g.place + ": archive is the room's archive name, such as \"M3_cave_1F_1\"" + At(e), false;
-    for (const char c : arch->text)
-      if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'))
-        return why = g.place + ": archive has only letters, digits and _" + At(*arch), false;
-    g.archive = arch->text;
-    for (const Grass& o : got)
-      if (o.room == g.room || Key(o.archive) == Key(g.archive)) return why = g.place + ": its room is already in wild_grass" + At(e), false;
+    const json::Value* room = route ? nullptr : Field(e, "room");
+    if (route) {
+      // no room and no archive: the route's room is made at start-up
+    } else if (room == nullptr || !Whole(*room, 1, 0xFFFF, n)) {
+      return why = "a wild_grass place needs its room, a number such as \"0x7D\"" + At(e), false;
+    }
+    if (!route) {
+      g.room = static_cast<uint16_t>(n);
+      if (g.place.empty()) {
+        char b[16];
+        std::snprintf(b, sizeof b, "room 0x%X", n);
+        g.place = b;
+      }
+      const json::Value* arch = Field(e, "archive");
+      if (arch == nullptr || arch->kind != json::Value::Kind::String || arch->text.empty() || arch->text.size() > 40)
+        return why = g.place + ": archive is the room's archive name, such as \"M3_cave_1F_1\"" + At(e), false;
+      for (const char c : arch->text)
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'))
+          return why = g.place + ": archive has only letters, digits and _" + At(*arch), false;
+      g.archive = arch->text;
+      for (const Grass& o : got)
+        if (o.room == g.room || Key(o.archive) == Key(g.archive)) return why = g.place + ": its room is already in wild_grass" + At(e), false;
+    }
     if (const json::Value* v = Field(e, "rate")) {
       if (!Whole(*v, 1, 100, n)) return why = g.place + ": rate is 1 to 100 (percent per step)" + At(*v), false;
       g.rate = static_cast<uint8_t>(n);
@@ -542,12 +560,16 @@ bool ApplyChanges(std::string_view text, Data& base, std::string& error) {
   if (const json::Value* v = Field(doc, "day_care")) ReadDayCare(*v, base.dayCare, base.notes);
   if (const json::Value* v = Field(doc, "wild_grass"))
     if (!ReadGrass(*v, base.grass, why)) base.notes.push_back("wild_grass left as it was: " + why), why.clear();
+  if (const json::Value* v = Field(doc, "route_grass"))  // 0.5.9.1
+    if (!ReadGrass(*v, base.routeGrass, why, true)) base.notes.push_back("route_grass left as it was: " + why), why.clear();
   if (const json::Value* v = Field(doc, "overworld"))
     if (!ReadOverworld(*v, base.overworld, why)) base.notes.push_back("overworld left as it was: " + why), why.clear();
   for (const std::string& k : doc.order) {
     if (k.empty() || k[0] == '_') continue;
-    if (k != "new_members" && k != "greevil" && k != "catch_rates" && k != "legendary_homes" && k != "day_care" && k != "wild_grass" && k != "overworld")
-      base.notes.push_back("\"" + k + "\" is not a part of the file (new_members, greevil, catch_rates, legendary_homes, day_care, wild_grass, overworld): not used");
+    if (k != "new_members" && k != "greevil" && k != "catch_rates" && k != "legendary_homes" && k != "day_care" && k != "wild_grass" && k != "route_grass" &&
+        k != "overworld")
+      base.notes.push_back("\"" + k + "\" is not a part of the file (new_members, greevil, catch_rates, legendary_homes, day_care, wild_grass, route_grass, "
+                           "overworld): not used");
   }
   return true;
 }

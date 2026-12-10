@@ -1,40 +1,39 @@
-/* SHELVED (Dec 2026): this file is NOT built (it is left out of games/xd/CMakeLists.txt) and nothing calls it.
-   Kept for future route work. To bring it back: add it to the source list, the dev_menu include property and the
-   route_1.json embed again, call AddRoutes from mods_boot.cpp and PortXD_RoutesFrame from dev_menu.cpp. */
-/* ORRE DS's routes (0.6.0): new rooms between the towns, walked instead of jumping on the world map.
+/* XD: DS's routes (0.5.9.1): Route 1, a walk between Gateon Port (south) and Agate Village (north), on the Gateon end by the
+   sea, turning into a meadow towards Agate. Settings > Routes (gameplay.routes).
 
-   A route is built over one of the game's unused rooms, in place, the way ORRE DS's wild grass changes its rooms (the path
-   that works on the Thor): the last of the developers' empty test rooms, TEST004 (a floor no player ever reaches) is rebuilt at start-up
-   from a recipe (data/routes/route_1.json, built into the program: names of rooms and pieces of the player's own disc) plus
-   a walkable ground strip made here (parts/ground.glb). No room is added and no room changes number, so saves are not
-   touched. (Tests 1-3 added a NEW room the way a mod does; the game never managed to open its new archive on the Thor.)
+   The route is a NEW room, made the way the 0.9.0 port's mods make theirs (the Safari Zone mod's rooms open on the Thor,
+   Dec 9; the earlier tests, before 0.9.0, never managed to open a new room there):
+   - a built-in data file adds the floor "route_1", a copy of a small Agate house (M3_houseA_1F: its light, script and text;
+     the Safari Zone's rooms are copies of it too);
+   - its recipe (rooms/route_1/room.json, written here at start-up into a folder of the player's data, with our own ground
+     and sea models) puts the route far north of the house (the house stays where it was, out of sight and out of reach)
+     and furnishes it with pieces of the player's own disc: Mt. Battle's cliffs and bushes, the Outskirt Stand's crates, the
+     HQ Lab lawn's grass tufts (the pieces the wild grass uses), so nothing of the game is in the program or the APK;
+   - its grass parts and Pokemon are orre_ds.json's route_grass (the shore, the meadow), battled as the wild grass is
+     (unown_field.cpp, PortXD_RouteGrassRoom);
+   - walking off either end takes the hero to that town (each frame here, as the room has no exits of its own there).
+   This first version is for testing: the test kit warps in (ROOMS > ROUTE 1) and says where the hero stands, to find the
+   place on Gateon's edge where the route will start. */
+#include "xd_routes.h"
 
-   The test room keeps its own entrance and camera: on arrival the hero is put at the route's south end.
-
-   Route 1 runs from Gateon Port (south end) to Agate Village (north end). This first version is for testing: the test kit
-   warps in, and walking off either end takes you to that town's main entrance. */
-#include "data/xd_toc.h"
+#include "xd_added_rows.h"
 #include "xd_user_folder.h"
-
-#include <port_disc.h>
 #include "xd_xg.h"
-
-#include "data/xd_room_lib.h"
-
-#include <game/pxdvs/app/floor/floorData.h>
+#include "orre_ds_data.h"
 
 #include <mods.h>
+#include <settings.h>
 
-#include <chrono>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
-
-extern const char kRoute1RecipeText[];
-extern const unsigned long kRoute1RecipeText_size;
 
 extern "C" {
 int32_t GSfloorGetCurrent(void);
@@ -42,56 +41,69 @@ bool GSfloorIsFloorPushed(void);
 uint8_t fightIsFight(void);
 int32_t windowGetActiveID(void);
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
-void peopleSetPos(uint32_t groupID, uint32_t peopleID, void* pos);
 extern void* floordata;
-extern int32_t* floordata_number;
 bool PortXD_DevGameAction(const char* action);
-int32_t DVDConvertPathToEntrynum(const char* path);
+void PortXD_RouteGrassRoom(const char* route, int room);  // unown_field.cpp
 }
 
 namespace {
 
-struct RouteVec { float x, y, z; };
-constexpr float kEnd = 462.f;  // past this (either way along z) the route ends; the canyon runs from z 470 (south) to -470 (north)
-constexpr uint32_t kGateon = 0x99, kAgate = 0x84;
+namespace fs = std::filesystem;
 
-using FloorRow = FloorData;  // decomp: floorData.h (the port's own layout of the rows)
+constexpr const char* kModId = "xdds_routes";
+constexpr const char* kModName = "XD: DS routes";
+constexpr const char* kRoute = "route_1";
+constexpr const char* kBase = "M3_houseA_1F";
+constexpr uint32_t kGateon = 0x99, kAgate = 0x84;  // the towns at its ends, each at its main entrance (0) for now
+/* the route's own coordinates: z from 500 (south, Gateon) to -500 (north, Agate) along a gently winding path; in the room
+   it lies kOff further north, well away from the house it is a copy of (the house is about 80 across, round 0) */
+constexpr float kOff = -1200.f;
+constexpr float kHalf = 110.f;  // half the walkable width
+constexpr float kEnd = 488.f;   // past this (either way) the hero leaves for the town at that end
+constexpr float kShore = 120.f; // the sea lies east of the route from here south
 
-constexpr float kRouteX = 0.f;
-constexpr const char* kRouteRoom = "TEST004";  // the unused room the route is built over (0.6.0 test 5: not TEST000, which the
-                                               // game may read at start-up: test 4 crashed while booting)
-float PathX(float z) { return kRouteX + 45.f * std::sin(z / 170.f); }
+bool sOn = false;
+uint32_t sFloor = 0;
+bool sLeaving = false;
 
-/* the route's walkable ground: a strip 220 wide along the path, 20 long a step, as glTF (the room builder makes its triangles
-   the room's ground; the sand floor drawn on top hides it) */
-std::vector<uint8_t> GroundGlb() {
-  std::vector<float> v;
+float PathX(float z) { return 45.f * std::sin(z / 170.f); }
+
+/* ---- our own models (glTF 2.0, written here: positions, vertex colours, triangles; unlit, coloured by their corners) ---- */
+struct Mesh {
+  std::vector<float> pos, col;  // x y z / r g b (0..1)
   std::vector<uint16_t> idx;
-  int rows = 0;
-  for (int z = -500; z <= 500; z += 20, rows++) {
-    const float c = PathX(static_cast<float>(z));
-    v.insert(v.end(), {c - 110.f, -0.3f, static_cast<float>(z), c + 110.f, -0.3f, static_cast<float>(z)});
-  }
-  for (int k = 0; k + 1 < rows; k++) {
-    const uint16_t a = static_cast<uint16_t>(2 * k);
-    idx.insert(idx.end(), {a, static_cast<uint16_t>(a + 2), static_cast<uint16_t>(a + 1), static_cast<uint16_t>(a + 1), static_cast<uint16_t>(a + 2),
-                           static_cast<uint16_t>(a + 3)});
-  }
-  float mn[3] = {1e9f, 1e9f, 1e9f}, mx[3] = {-1e9f, -1e9f, -1e9f};
-  for (size_t i = 0; i < v.size(); i++) mn[i % 3] = std::min(mn[i % 3], v[i]), mx[i % 3] = std::max(mx[i % 3], v[i]);
-  std::vector<uint8_t> bin(v.size() * 4 + idx.size() * 2);
-  std::memcpy(bin.data(), v.data(), v.size() * 4);  // glTF is little-endian, as is every machine the port runs on
-  std::memcpy(bin.data() + v.size() * 4, idx.data(), idx.size() * 2);
+};
+
+/* a grid of rows (south-going) by columns (east-going), its triangles facing up */
+void Grid(Mesh& m, int rows, int cols) {
+  for (int k = 0; k + 1 < rows; k++)
+    for (int c = 0; c + 1 < cols; c++) {
+      const auto at = [cols](int r, int q) { return static_cast<uint16_t>(r * cols + q); };
+      m.idx.insert(m.idx.end(), {at(k, c), at(k + 1, c), at(k, c + 1), at(k, c + 1), at(k + 1, c), at(k + 1, c + 1)});
+    }
+}
+
+std::vector<uint8_t> Glb(const Mesh& m) {
+  std::vector<uint8_t> bin(m.pos.size() * 4 + m.col.size() * 4 + m.idx.size() * 2);
+  std::memcpy(bin.data(), m.pos.data(), m.pos.size() * 4);  // glTF is little-endian, as is every machine the port runs on
+  std::memcpy(bin.data() + m.pos.size() * 4, m.col.data(), m.col.size() * 4);
+  std::memcpy(bin.data() + (m.pos.size() + m.col.size()) * 4, m.idx.data(), m.idx.size() * 2);
   while (bin.size() % 4) bin.push_back(0);
-  char json[1400];
+  float mn[3] = {1e9f, 1e9f, 1e9f}, mx[3] = {-1e9f, -1e9f, -1e9f};
+  for (size_t i = 0; i < m.pos.size(); i++) mn[i % 3] = std::min(mn[i % 3], m.pos[i]), mx[i % 3] = std::max(mx[i % 3], m.pos[i]);
+  const size_t posBytes = m.pos.size() * 4, colBytes = m.col.size() * 4;
+  char json[1800];
   std::snprintf(json, sizeof json,
                 "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"mesh\":0}],"
-                "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1,\"material\":0}]}],"
-                "\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.87,0.85,0.6,1]}}],\"buffers\":[{\"byteLength\":%zu}],"
-                "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":%zu},{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}],"
+                "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"COLOR_0\":1},\"indices\":2,\"material\":0}]}],"
+                "\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,1,1,1]}}],\"buffers\":[{\"byteLength\":%zu}],"
+                "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":%zu},{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu},"
+                "{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}],"
                 "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":%zu,\"type\":\"VEC3\",\"min\":[%g,%g,%g],\"max\":[%g,%g,%g]},"
-                "{\"bufferView\":1,\"componentType\":5123,\"count\":%zu,\"type\":\"SCALAR\"}]}",
-                bin.size(), v.size() * 4, v.size() * 4, idx.size() * 2, v.size() / 3, mn[0], mn[1], mn[2], mx[0], mx[1], mx[2], idx.size());
+                "{\"bufferView\":1,\"componentType\":5126,\"count\":%zu,\"type\":\"VEC3\"},"
+                "{\"bufferView\":2,\"componentType\":5123,\"count\":%zu,\"type\":\"SCALAR\"}]}",
+                bin.size(), posBytes, posBytes, colBytes, posBytes + colBytes, m.idx.size() * 2, m.pos.size() / 3, mn[0], mn[1], mn[2], mx[0], mx[1],
+                mx[2], m.col.size() / 3, m.idx.size());
   std::string js = json;
   while (js.size() % 4) js += ' ';
   std::vector<uint8_t> out;
@@ -104,161 +116,228 @@ std::vector<uint8_t> GroundGlb() {
   return out;
 }
 
-uint32_t sRouteFloor = 0;
-bool sLooked = false;
+float Mix(float a, float b, float t) { return a + (b - a) * std::clamp(t, 0.f, 1.f); }
 
-/* the archive list as the game reads it (GSfsys.toc): group number -> archive name */
-bool ReadToc(std::vector<uint8_t>& bytes, xd::toc::Toc& t) {
-  size_t size = 0;
-  uint8_t* raw = PortDisc_ReadFile("GSfsys.toc", &size);
-  if (raw == nullptr) return false;
-  bytes.assign(raw, raw + size);
-  PortDisc_Free(raw);
-  return xd::toc::Read(bytes, t);
+/* the walkable ground: sand at the Gateon end, grass towards Agate, a lighter path down the middle (its triangles are the
+   room's ground: "collide": "mesh") */
+std::vector<uint8_t> GroundGlb() {
+  Mesh m;
+  const float across[] = {-kHalf, -22.f, 0.f, 22.f, kHalf};
+  int rows = 0;
+  for (int z = -500; z <= 500; z += 20, rows++) {
+    const float t = (static_cast<float>(z) - 40.f) / 140.f;  // 0 at z 40 (all grass) .. 1 at z 180 (all sand)
+    for (int c = 0; c < 5; c++) {
+      const bool path = c >= 1 && c <= 3;
+      const float grass[3] = {path ? 0.70f : 0.40f, path ? 0.62f : 0.58f, path ? 0.42f : 0.28f};
+      const float sand[3] = {path ? 0.93f : 0.86f, path ? 0.87f : 0.78f, path ? 0.68f : 0.55f};
+      m.pos.insert(m.pos.end(), {PathX(static_cast<float>(z)) + across[c], 0.f, static_cast<float>(z)});
+      for (int i = 0; i < 3; i++) m.col.push_back(Mix(grass[i], sand[i], t));
+    }
+  }
+  Grid(m, rows, 5);
+  return Glb(m);
 }
 
-bool sBuilt = false;
-
-/* the route's floor: the room whose archive is TEST000 */
-uint32_t RouteFloor() {
-  if (!sBuilt) return 0;
-  if (sLooked || floordata == nullptr || floordata_number == nullptr) return sRouteFloor;
-  sLooked = true;
-  std::vector<uint8_t> bytes;
-  xd::toc::Toc t;
-  if (!ReadToc(bytes, t)) {
-    std::fprintf(stderr, "[routes] the archive list could not be read: no Route 1\n");
-    return 0;
+/* the sea east of the shore (no collision: the route's east wall keeps the hero on the sand) */
+std::vector<uint8_t> SeaGlb() {
+  Mesh m;
+  int rows = 0;
+  for (int z = static_cast<int>(kShore); z <= 500; z += 20, rows++) {
+    const float x = PathX(static_cast<float>(z)) + kHalf;
+    const float near = std::clamp((static_cast<float>(z) - kShore) / 60.f, 0.f, 1.f);  // the water starts where the sand does
+    m.pos.insert(m.pos.end(), {x, -1.f, static_cast<float>(z), x + 320.f, -1.f, static_cast<float>(z)});
+    m.col.insert(m.col.end(), {Mix(0.40f, 0.46f, near), Mix(0.62f, 0.76f, near), Mix(0.45f, 0.82f, near), 0.10f, 0.40f, 0.56f});
   }
-  const FloorRow* rows = static_cast<const FloorRow*>(floordata);
-  for (int32_t i = 0; i < *floordata_number && sRouteFloor == 0; i++)
-    if (rows[i].groupID[0] != 0 && xd::toc::Name(bytes, t, rows[i].groupID[0]) == kRouteRoom) sRouteFloor = rows[i].floorID;
-  std::fprintf(stderr, "[routes] Route 1 is room 0x%X (%s)%s\n", static_cast<unsigned>(sRouteFloor), kRouteRoom, sRouteFloor == 0 ? ": the game has no such room" : "");
-  return sRouteFloor;
+  Grid(m, rows, 2);
+  return Glb(m);
+}
+
+/* ---- the recipe ---- */
+std::string Num(float v) {
+  char b[32];
+  std::snprintf(b, sizeof b, "%.1f", static_cast<double>(v));
+  return b;
+}
+std::string At(float x, float y, float z) { return "[" + Num(x) + ", " + Num(y) + ", " + Num(z + kOff) + "]"; }
+
+uint32_t sSeed = 0x1D5E01u;
+float Rand01() {
+  sSeed ^= sSeed << 13, sSeed ^= sSeed >> 17, sSeed ^= sSeed << 5;
+  return static_cast<float>(sSeed % 10000u) / 10000.f;
+}
+
+/* the HQ Lab lawn's grass tufts (the wild grass's, randomizer/orre_ds_data.cpp: M5_out model 6) */
+constexpr const char* kLabMap = "8d64621d9c1a8dcefd62ebe33df84250bee09cc1";
+constexpr int kTufts[] = {243, 244, 246, 238, 240, 241, 250, 254, 311};
+
+std::string Recipe() {
+  sSeed = 0x1D5E01u;  // the same route on every start
+  std::vector<std::string> pieces, patches, walls;
+  pieces.push_back(R"({ "gltf": "parts/ground.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "mesh" })");
+  pieces.push_back(R"({ "gltf": "parts/sea.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");
+  /* Mt. Battle's cliffs along both sides (the east side only north of the shore) */
+  for (int z = 470; z >= -470; z -= 70) {
+    const float zf = static_cast<float>(z);
+    pieces.push_back(R"({ "from": "D2_out", "model": 0, "joint": 84, "at": )" + At(PathX(zf) - kHalf - 45.f - 25.f * Rand01(), -6, zf) +
+                     R"(, "turn": )" + Num(-6.f + 12.f * Rand01()) + R"(, "scale": )" + Num(0.33f + 0.05f * Rand01()) + R"(, "group": "cliffs" })");
+    if (zf < kShore - 30.f)
+      pieces.push_back(R"({ "from": "D2_out", "model": 0, "joint": 84, "at": )" + At(PathX(zf) + kHalf + 40.f + 25.f * Rand01(), -6, zf) +
+                       R"(, "turn": )" + Num(-6.f + 12.f * Rand01()) + R"(, "scale": )" + Num(0.33f + 0.05f * Rand01()) + R"(, "group": "cliffs" })");
+  }
+  /* bushes along the meadow's edges, the lawn's flat green under two of the meadow's patches */
+  const int bushes[] = {85, 82, 86, 51};
+  for (int i = 0, z = 60; z >= -470; z -= 55, i++) {
+    const float zf = static_cast<float>(z), side = (i % 2 == 0) ? -1.f : 1.f;
+    pieces.push_back(R"({ "from": "D2_out", "model": 0, "joint": )" + std::to_string(bushes[i % 4]) + R"(, "at": )" +
+                     At(PathX(zf) + side * (kHalf - 12.f - 8.f * Rand01()), 0, zf) + R"(, "turn": )" + Num(360.f * Rand01()) +
+                     R"(, "scale": 0.9, "group": "bushes" })");
+  }
+  pieces.push_back(R"({ "from": "D2_out", "model": 1, "joint": 15, "at": )" + At(PathX(-250.f) - 40.f, 1.2f, -250.f) + R"(, "group": "lawn" })");
+  pieces.push_back(R"({ "from": "D2_out", "model": 1, "joint": 15, "at": )" + At(PathX(-420.f) + 30.f, 1.2f, -420.f) + R"(, "group": "lawn" })");
+  /* crates on the sand, out of the path (they stop the hero) */
+  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 139, "at": )" + At(PathX(440.f) - 80.f, 0, 440.f) + R"(, "turn": 20, "group": "cargo", "collide": "box" })");
+  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 93, "at": )" + At(PathX(330.f) + 85.f, 0, 330.f) + R"(, "group": "cargo", "collide": "box" })");
+  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 145, "at": )" + At(PathX(180.f) - 85.f, 0, 180.f) + R"(, "group": "cargo", "collide": "box" })");
+  /* the grass: two kinds of tuft over each patch of route_grass (the patches battled in), from a fixed seed */
+  int k = 0;
+  for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
+    if (g.route != kRoute) continue;
+    for (const xd::orreds::GrassPatch& p : g.patches)
+      for (int t = 0; t < 2; t++, k++)
+        patches.push_back(R"({ "from": "M5_out", "hash": ")" + std::string(kLabMap) + R"(", "model": 6, "joint": )" + std::to_string(kTufts[k % 9]) +
+                          R"(, "circle": [)" + Num(p.x) + ", " + Num(p.z) + ", " + Num(std::max(4.f, p.r - 2.f)) + R"(], "y": )" + Num(p.y) +
+                          R"(, "spacing": 9, "jitter": 0.4, "scale": 1.6, "scale_jitter": 0.2, "seed": )" + std::to_string(k + 1) + " }");
+  }
+  /* walls: both sides (each stops a hero on the route's side), and across both ends just past where the hero leaves */
+  const auto wall = [&](float x0, float z0, float x1, float z1) {
+    walls.push_back(R"({ "line": [)" + Num(x0) + ", " + Num(z0 + kOff) + ", " + Num(x1) + ", " + Num(z1 + kOff) + R"(], "y": -2, "height": 40 })");
+  };
+  for (int z = -500; z < 500; z += 40) {
+    const float a = static_cast<float>(z), b = static_cast<float>(z + 40);
+    wall(PathX(a) - kHalf, a, PathX(b) - kHalf, b);  // west side, going south: stops a hero east of it
+    wall(PathX(b) + kHalf, b, PathX(a) + kHalf, a);  // east side, going north: stops a hero west of it
+  }
+  wall(PathX(505.f) - kHalf, 505.f, PathX(505.f) + kHalf, 505.f);      // the south end, going east: stops a hero north of it
+  wall(PathX(-505.f) + kHalf, -505.f, PathX(-505.f) - kHalf, -505.f);  // the north end, going west: stops a hero south of it
+
+  const auto list = [](const std::vector<std::string>& v) {
+    std::string s;
+    for (size_t i = 0; i < v.size(); i++) s += (i ? ",\n    " : "\n    ") + v[i];
+    return s + "\n  ";
+  };
+  return std::string("{\n  \"format\": \"xd-room\", \"version\": 1,\n  \"name\": \"") + kRoute + "\",\n  \"base\": \"" + kBase + "\",\n" +
+         "  \"pieces\": [" + list(pieces) + "],\n" +
+         "  \"patches\": [" + list(patches) + "],\n" +
+         "  \"walls\": { \"add\": [" + list(walls) + "] },\n" +
+         "  \"entrances\": [ { \"x\": " + Num(PathX(470.f)) + ", \"y\": 0, \"z\": " + Num(470.f + kOff) + ", \"angle\": 0 }, { \"x\": " +
+         Num(PathX(-470.f)) + ", \"y\": 0, \"z\": " + Num(-470.f + kOff) + ", \"angle\": 180 } ],\n" +
+         "  \"camera\": [ { \"kind\": 0, \"x\": 0, \"y\": 0, \"z\": " + Num(kOff) +
+         ", \"distance\": 150, \"height\": 100, \"rotY\": 0, \"radius\": 1500, \"ratio\": 1, \"angle\": 0, \"pow\": 1, \"blend\": 30, \"fov\": 35 } ]\n}\n";
+}
+
+bool WriteIfChanged(const fs::path& file, const std::string& text) {
+  std::error_code ec;
+  fs::create_directories(file.parent_path(), ec);
+  {
+    std::ifstream in(file, std::ios::binary);
+    if (in) {
+      const std::string old((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+      if (old == text) return true;
+    }
+  }
+  const fs::path tmp = file.string() + ".tmp";
+  {
+    std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+    if (!out || !out.write(text.data(), static_cast<std::streamsize>(text.size()))) return false;
+  }
+  fs::rename(tmp, file, ec);
+  return !ec;
+}
+bool WriteIfChanged(const fs::path& file, const std::vector<uint8_t>& bytes) {
+  return WriteIfChanged(file, std::string(bytes.begin(), bytes.end()));
+}
+
+bool Wanted() {
+  if (xd::xg::On()) return false;
+  const auto& reg = engine::settings::Global();
+  return reg.Find("gameplay.routes") != engine::settings::kNoSetting && reg.Bool("gameplay.routes").Get();
 }
 
 }  // namespace
 
 namespace xd::routes {
 
-/* called after the mods load (mods_boot.cpp, next to the wild grass): TEST000.fsys rebuilt as Route 1 */
-/* Routes are shelved for a later update (0.6.0): the developers' test rooms load with no control of the player, a new room's
-   archive was never opened on the Thor, and the usable unused rooms (Realgam's outside, the Pyrite Cave) need the route
-   trimmed under the room size limit. See the project's routes-research notes. Off: no room is rebuilt. */
-constexpr bool kRoutesOn = false;
+void Prepare(engine::mods::LoadOptions& options) {
+  sOn = false, sFloor = 0;
+  if (!Wanted()) {
+    std::fprintf(stderr, "[routes] Routes are off (Settings > Routes, or Pokemon XG): no Route 1\n");
+    return;
+  }
+  const fs::path folder = xd::SettingsFolder() / "xdds_routes";
+  const fs::path room = folder / "rooms" / kRoute;
+  const std::string recipe = Recipe();
+  if (!WriteIfChanged(room / "room.json", recipe) || !WriteIfChanged(room / "parts" / "ground.glb", GroundGlb()) ||
+      !WriteIfChanged(room / "parts" / "sea.glb", SeaGlb())) {
+    std::fprintf(stderr, "[routes] Route 1's files could not be written to %s: no Route 1\n", folder.string().c_str());
+    return;
+  }
+  options.builtInFolders[kModId] = folder;
+  sOn = true;
+  std::fprintf(stderr, "[routes] Route 1: its recipe (%zu bytes) and models are ready in %s\n", recipe.size(), folder.string().c_str());
+}
 
-void AddRoutes(engine::mods::LoadResult& result, const engine::mods::DiscView& disc) {
-  if (!kRoutesOn) return;
-  if (xd::xg::On()) return;  // XD's rooms only
-  const std::string file = xd::rooms::FindArchiveFile(disc.files, kRouteRoom);
-  if (file.empty()) {
-    std::fprintf(stderr, "[routes] the disc has no %s.fsys: no Route 1\n", kRouteRoom);
+void AddData(std::vector<engine::mods::DataModFile>& out) {
+  if (!sOn) return;
+  engine::mods::DataModFile d;
+  d.mod = kModId;
+  d.modName = kModName;
+  d.label = "xdds_routes/data/routes.json";
+  d.builtIn = true;
+  d.text = std::string("{ \"add\": { \"floors\": { \"") + kRoute + "\": { \"copy\": \"" + kBase + "\" } } } }";
+  out.push_back(std::move(d));
+}
+
+void AfterLoad() {
+  if (!sOn) return;
+  for (const engine::mods::AddedRow& r : xd::added::Rows())
+    if (r.table == "floordata" && r.mod == kModId && r.key == kRoute) sFloor = r.id;
+  if (sFloor == 0) {
+    std::fprintf(stderr, "[routes] Route 1's room was not made (see the mods' messages above): no Route 1\n");
     return;
   }
-  for (const engine::mods::Replacement& r : result.files)
-    if (r.discPath == file) {
-      std::fprintf(stderr, "[routes] a mod changes %s: no Route 1\n", file.c_str());
-      return;
-    }
-  const std::vector<uint8_t> glb = GroundGlb();
-  const auto read = [&](const std::string& path, std::vector<uint8_t>& out) { return disc.read && disc.read(path, out); };
-  const auto part = [&](const std::string& path, std::vector<uint8_t>& out) {
-    if (path != "parts/ground.glb") return false;
-    out = glb;
-    return true;
-  };
-  std::fprintf(stderr, "[routes] Route 1: building over %s\n", file.c_str());
-  const auto t0 = std::chrono::steady_clock::now();
-  xd::rooms::BuiltRoom room;
-  if (!xd::rooms::BuildRoom(std::string(kRoute1RecipeText, kRoute1RecipeText_size), kRouteRoom, read, disc.files, room, part)) {
-    for (const std::string& why : room.problems) std::fprintf(stderr, "[routes] Route 1: %s\n", why.c_str());
-    std::fprintf(stderr, "[routes] Route 1 could not be made\n");
-    return;
-  }
-  const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
-  std::fprintf(stderr, "[routes] Route 1 (Gateon Port to Agate Village) built over %s: %d pieces, %zu KB, %lld ms\n", file.c_str(), room.out.pieces,
-               room.archive.size() >> 10, ms);
-  engine::mods::Replacement r;
-  r.discPath = file;
-  r.data = std::move(room.archive);
-  r.rebuilt = true;
-  r.from = "ORRE DS routes";
-  result.files.push_back(std::move(r));
-  sBuilt = true;
+  std::fprintf(stderr, "[routes] Route 1 is room 0x%X (a copy of %s); Gateon Port 0x%X to the south, Agate Village 0x%X to the north\n",
+               static_cast<unsigned>(sFloor), kBase, static_cast<unsigned>(kGateon), static_cast<unsigned>(kAgate));
+  PortXD_RouteGrassRoom(kRoute, static_cast<int>(sFloor));
 }
 
 }  // namespace xd::routes
 
-/* 0.6.0 test 3: before the warp, what the game will need to open the room, in the log: its row's archive groups, their
-   names in the archive list (GSfsys.toc, as the game reads it, with the mods' changes) and whether the disc finds each file.
-   (Test 2 and 3 never got there: the game kept failing to open a file.) */
-extern "C" void PortXD_RouteCheck(void) {
-  const uint32_t route = RouteFloor();
-  if (route == 0 || floordata == nullptr || floordata_number == nullptr) return;
-  const FloorRow* rows = static_cast<const FloorRow*>(floordata);
-  const FloorRow* row = nullptr;
-  for (int32_t i = 0; i < *floordata_number; i++)
-    if (rows[i].floorID == route) row = &rows[i];
-  if (row == nullptr) {
-    std::fprintf(stderr, "[routes] check: no row for room 0x%X among %d\n", static_cast<unsigned>(route), static_cast<int>(*floordata_number));
-    return;
-  }
-  std::fprintf(stderr, "[routes] check: room 0x%X (row %d of %d): area %u kind %u map 0x%X groups %u %u %u %u %u\n", static_cast<unsigned>(route),
-               static_cast<int>(row - rows), static_cast<int>(*floordata_number), row->area, row->kind, static_cast<unsigned>(row->mapResID),
-               static_cast<unsigned>(row->groupID[0]), static_cast<unsigned>(row->groupID[1]), static_cast<unsigned>(row->groupID[2]),
-               static_cast<unsigned>(row->groupID[3]), static_cast<unsigned>(row->groupID[4]));
-  size_t size = 0;
-  uint8_t* raw = PortDisc_ReadFile("GSfsys.toc", &size);
-  std::vector<uint8_t> toc;
-  if (raw != nullptr) toc.assign(raw, raw + size), PortDisc_Free(raw);
-  xd::toc::Toc t;
-  if (!xd::toc::Read(toc, t)) {
-    std::fprintf(stderr, "[routes] check: GSfsys.toc not read (%zu bytes)\n", size);
-    return;
-  }
-  for (uint32_t g : row->groupID) {
-    if (g == 0) continue;
-    const std::string name = xd::toc::Name(toc, t, g);
-    const std::string file = name + ".fsys";
-    std::fprintf(stderr, "[routes] check: group %u = \"%s\" (%u groups in the list): disc entry %d\n", static_cast<unsigned>(g), name.c_str(),
-                 static_cast<unsigned>(t.count), name.empty() ? -1 : static_cast<int>(DVDConvertPathToEntrynum(file.c_str())));
-  }
+extern "C" uint32_t PortXD_RouteFloor(void) { return sFloor; }
+
+/* where the hero stands, for the test kit: "room 0x99 at (x, y, z)" (and in the log) */
+extern "C" void PortXD_RouteWhere(char* out, size_t size) {
+  struct { float x, y, z; } p{};
+  const int32_t room = floordata != nullptr ? GSfloorGetCurrent() : 0;
+  if (room != 0) peopleGetPos(0, 0x64, &p);
+  std::snprintf(out, size, "room 0x%X at (%.1f, %.1f, %.1f)%s", static_cast<unsigned>(room), static_cast<double>(p.x), static_cast<double>(p.y),
+                static_cast<double>(p.z), room != 0 && static_cast<uint32_t>(room) == sFloor ? " (Route 1)" : "");
+  std::fprintf(stderr, "[routes] the hero stands in %s\n", out);
 }
 
-/* the test kit's ROUTE 1: "warp <floor> 0" (0 when the route was not made) */
-extern "C" uint32_t PortXD_RouteFloor(void) { return RouteFloor(); }
-
-/* each frame: on the route, walking off an end goes to that town's main entrance (Gateon Port south, Agate Village north) */
+/* each frame (the developer menu's frame, as the Unown's): off either end of Route 1, on to that town */
 extern "C" void PortXD_RoutesFrame(void) {
-  if (!xd::routes::kRoutesOn) return;  // shelved: and the floors are not up yet on the first frames, so nothing here may ask for them
-  static int wait = 0;
-  if (wait > 0) {
-    wait--;
+  if (sFloor == 0 || floordata == nullptr) return;
+  if (static_cast<uint32_t>(GSfloorGetCurrent()) != sFloor) {
+    sLeaving = false;
     return;
   }
-  static int32_t lastFloor = -1;
-  static int arrive = 0;
-  const uint32_t route = RouteFloor();
-  if (route == 0) return;  // no Route 1 room built: nothing to watch
-  const int32_t cur = GSfloorGetCurrent();
-  if (cur != lastFloor) {
-    lastFloor = cur;
-    arrive = route != 0 && cur == static_cast<int32_t>(route) ? 20 : 0;  // a few frames in, the room is up
-  }
-  if (route == 0 || cur != static_cast<int32_t>(route)) return;
-  if (fightIsFight() != 0 || GSfloorIsFloorPushed() || windowGetActiveID() != 0) return;
-  RouteVec p{};
+  if (sLeaving || fightIsFight() != 0 || windowGetActiveID() != 0 || GSfloorIsFloorPushed()) return;
+  struct { float x, y, z; } p{};
   peopleGetPos(0, 0x64, &p);
-  if (arrive > 0 && --arrive == 0) {  // the test room's own entrance is at its middle: the route starts at its south end
-    RouteVec start{PathX(440.f), 0.f, 440.f};
-    std::fprintf(stderr, "[routes] Route 1: arrived at (%.0f, %.0f, %.0f): put at the south end\n", p.x, p.y, p.z);
-    peopleSetPos(0, 0x64, &start);
-    return;
-  }
-  if (arrive > 0) return;
-  const uint32_t to = p.z > kEnd ? kGateon : p.z < -kEnd ? kAgate : 0;
+  const float z = p.z - kOff;
+  const uint32_t to = z > kEnd ? kGateon : z < -kEnd ? kAgate : 0;
   if (to == 0) return;
-  std::fprintf(stderr, "[routes] Route 1: off the %s end at (%.0f, %.0f): to room 0x%X\n", to == kGateon ? "south" : "north", p.x, p.z, static_cast<unsigned>(to));
-  PortXD_DevGameAction(("warp " + std::to_string(to) + " 0").c_str());
-  wait = 120;  // the warp takes a moment; ask once
+  sLeaving = PortXD_DevGameAction(("warp " + std::to_string(to) + " 0").c_str());
+  std::fprintf(stderr, "[routes] Route 1: off the %s end at (%.0f, %.0f): on to room 0x%X%s\n", to == kGateon ? "south" : "north",
+               static_cast<double>(p.x), static_cast<double>(p.z), static_cast<unsigned>(to), sLeaving ? "" : " (not sent)");
 }

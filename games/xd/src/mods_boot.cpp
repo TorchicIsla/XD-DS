@@ -33,6 +33,7 @@
 #include "xd_mod_assets.h"
 #include "data/xd_room_lib.h"
 #include "orre_ds_data.h"
+#include "xd_routes.h"
 
 #include <mods.h>
 #include <mod_layout.h>
@@ -860,6 +861,7 @@ extern "C" bool PortXD_LoadMods(void) {
       } else {
         for (const em::DataModFile& f : gen4Files) out.push_back(f);
       }
+      xd::routes::AddData(out);  // 0.5.9.1: Route 1's room (with Settings > Routes on)
       if (xd::xg::restore::Prepared()) {
         std::string why;
         if (!xd::xg::restore::MakeData(catalog, read, out, why)) std::fprintf(stderr, "[xg restore] not put back: %s\n", why.c_str());
@@ -970,6 +972,7 @@ extern "C" bool PortXD_LoadMods(void) {
       return MakeLater(catalog, read, moreShadowsText, &r, editorShadows, out, error);
     };
   }
+  xd::routes::Prepare(options);  // 0.5.9.1: Route 1's recipe and models, a built-in mod's folder
   std::error_code ec;
   if (!playerFilesReadOnly) {
     std::filesystem::create_directories(options.modsFolder, ec);
@@ -1090,6 +1093,7 @@ extern "C" bool PortXD_LoadMods(void) {
   xd::gen57::AfterLoad(result);
   xd::xg::restore::AfterLoad(result);
   xd::added::Install(result);
+  xd::routes::AfterLoad();  // 0.5.9.1: Route 1's room number, and its grass for the wild battles
   {
     std::vector<em::Message> ignored;
     std::vector<std::string> notes;

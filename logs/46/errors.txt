@@ -1,3 +1,0 @@
-FAILED: [code=1] games/xd/libxdgame.so 
-ld.lld: error: undefined symbol: PortXD_PcTradeBusy
-clang++: error: linker command failed with exit code 1 (use -v to see invocation)

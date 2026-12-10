@@ -25,7 +25,7 @@ $('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=
 $('rail').onclick=e=>{const b=e.target.closest('[data-go]');if(b)show(PAGES.indexOf(b.dataset.go))};
 $('p0').onclick=e=>{const c=e.target.closest('[data-pcard]');if(c){sel=+c.dataset.pcard;PVIEW='one';party();return}if(e.target.closest('[data-pback]')){PVIEW='grid';party();return}const ul=e.target.closest('[data-ul]');if(ul){const v=ul.dataset.ul;uSel=v==='q'?'?':v==='x'?'!':v;party();return}const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
 /* controller shortcuts from the app (Select held + B / L / R; XdActivity.java) */
-window.XDKey=k=>{if(k==='on'||k==='off'){$('stage').classList.toggle('ctlon',k==='on');return}if(k==='up'||k==='dn'||k==='lt'||k==='rt'){devKey(k);kmove(k);return}
+window.XDKey=k=>{if(k==='fa'){fReel();return}/* 0.5.9.1: the controller's A while a fishing line is out */if(k==='on'||k==='off'){$('stage').classList.toggle('ctlon',k==='on');return}if(k==='up'||k==='dn'||k==='lt'||k==='rt'){devKey(k);kmove(k);return}
  if(k==='a'){if(KF&&document.contains(KF)){const x=KF;x.click();setTimeout(()=>{if(!document.contains(x))KF=null},0)}else kmove('dn');return}
  if(k==='b'&&$('stage').querySelector('.sheet')){sheet(null);return}
  if(k==='b'){if($('dexs').classList.contains('on')){closeDex();return}
@@ -76,6 +76,9 @@ if(location.protocol!=='https:'){
 let bt=0;setInterval(()=>{bt++;if(document.hidden)return;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)feed('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
  /* 0.5.9.1: the list of changed files every 1 s (every 0.5 s in a battle, every 2 s with Lighter companion), and every file again only once a minute when it says nothing changed: about 70 reloads a minute instead of 230 (Thor, Dec 9) */
  let ft=0;setInterval(()=>{ft++;if(document.hidden)return;if(data.in_battle||(BAT&&BAT.on)||ft%(SET.lite?4:2)===0)load('feeds.js','feedsf')},500);
+ /* 0.5.9.1: while a contest is being opened or closed, its answer straight from contest.js every second (the game is held then,
+    and the once-a-minute reload made the contest look frozen on opening) */
+ setInterval(()=>{if(!document.hidden&&typeof CON!=='undefined'&&(CON.phase==='wait'||CON.phase==='finish'))load('contest.js','conf')},1000);
 }
 function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-22 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+(MAPS&&MAPS.text?'\n\n==== map unown rooms ====\n'+MAPS.text:'')+(SURVEY&&SURVEY.text?'\n\n==== room survey ====\n'+SURVEY.text:'')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');

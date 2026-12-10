@@ -501,7 +501,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "route" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim" || v == "shadow";
+    const bool field = v == "uwarp" || v == "uplace" || v == "rwarp" || v == "lplace" || v == "survey" || v == "maps" || v == "route" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown" || v == "additem" || v == "fieldadd" || v == "fieldanim" || v == "shadow" || v == "heroanim";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -720,6 +720,9 @@ void KitTick(int tick, bool quiet) {
       const long id = std::strtol(a, nullptr, 10), lv = std::clamp(std::strtol(b, nullptr, 10), 1L, 100L);
       if (id < 1 || static_cast<uint32_t>(id) >= darkPokemonList_number) msg = "No such Shadow Pokémon.";
       else send("giveshadow " + std::to_string(id) + " " + std::to_string(lv)), msg = ok ? "Sent: the Shadow Pokémon joins your party (it needs a free party slot)." : msg;
+    } else if (v == "heroanim") {  // 0.5.9.1: one of the hero's own animations for 3 s (fishing_field.cpp), to pick a fishing pose
+      msg = PortXD_HeroAnimTest(static_cast<int>(std::strtol(a, nullptr, 10)));
+      ok = msg.rfind("Animation ", 0) == 0;
     } else if (v == "fieldadd" || v == "fieldanim") {
       /* 0.5.9, overworld research: "fieldadd <row> <scale x10>" one more Pokemon beside the shown ones (up to three, the
          game's memory logged before and after each); "fieldanim <n>" plays animation n on them all */

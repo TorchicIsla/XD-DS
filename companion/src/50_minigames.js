@@ -2,9 +2,12 @@ function mgShell(){const el=$('pd');let b=$('mgb');
  if(!b){el.innerHTML=`<div class="mg8"><div class="rt8"><button data-mg="home">◀ ALL</button><button data-mg="fish">FISHING</button><button data-mg="con">CONTESTS</button><button data-mg="pal">ORRE WALKER</button><button data-mg="dc">DAY CARE</button></div><div class="mgbody" id="mgb"></div></div>`;b=$('mgb')}
  el.querySelectorAll('[data-mg]').forEach(x=>x.classList.toggle('on',x.dataset.mg===MG));const bar=el.querySelector('.rt8');if(bar)bar.style.display=MG==='home'||(MG==='con'&&typeof CON!=='undefined'&&['live','done'].includes(CON.phase))?'none':'';return b}
 function minigames(){if(MG==='dc')daycare();else if(MG==='pal')stepPal();else if(MG==='con')contests();else if(MG==='home')mgHome(mgShell());else fishing()}
-/* Fishing: the spot follows the place you are in (where.js); a bite, then hold REEL and ease off before the line snaps.
-   KEEP IT asks the game (companion_fish.txt "nat,level,nonce"): it joins your party or PC through the gift path once you
-   stand still in the field, 5 a day (fish.js gives the game's count). Timers run only while you fish on this tab. */
+/* Fishing (0.5.9.1: as the Gen 3 games): the spot follows the place you are in (where.js). CAST, wait, and when "Oh! A bite!"
+   shows press A on the controller or REEL in time; pressing too early reels in nothing. Magikarp needs one bite hooked,
+   the others two in a row, a rare one three (Ruby and Sapphire's Super Rod). Hooked, the page asks the game
+   (companion_fish.txt "nat,level,spot,nonce") and a wild battle with it starts in the game once you stand in the field:
+   catch it with your own balls. While a line is out, the controller's A is the page's (XDNative.fishA). Timers run only
+   while you fish on this tab. */
 /* each fish: [No., lowest, highest, rare, story lowest, story highest]. The levels follow the story (0.5.9): next to the
    story's next boss (fish.js boss), as the game's kFish; the plain levels only when the game can't read the story */
 const FSPOTS=[
@@ -17,8 +20,7 @@ const FSPOTS=[
 const fishOf=s=>s?s.f.filter(f=>!f[6]||(FISHO&&FISHO.complete)):[];
 const fLv=f=>{const b=FISHO&&FISHO.boss|0;if(b<=0)return[f[1],f[2]];const lo=Math.min(100,Math.max(2,b+f[4]));return[lo,Math.min(100,Math.max(lo,b+f[5]))]};
 const FNAME={129:'Magikarp',72:'Tentacool',320:'Wailmer',170:'Chinchou',370:'Luvdisc',222:'Corsola',118:'Goldeen',60:'Poliwag',183:'Marill',339:'Barboach',349:'Feebas',54:'Psyduck',270:'Lotad',283:'Surskit',120:'Staryu',98:'Krabby',90:'Shellder',116:'Horsea',131:'Lapras',73:'Tentacruel',319:'Sharpedo',130:'Gyarados',171:'Lanturn',321:'Wailord',230:'Kingdra'};
-const FMAX=5;
-let FISHO=null,FST='idle',FCUR=null,FN=0,FMSG='',FLOG=false,FT=0,FIV=0,FHOLD=false,FTEN=0,FPRO=0,FRUN=0,FAGE=0;
+let FISHO=null,FST='idle',FCUR=null,FN=0,FMSG='',FLOG=false,FT=0;
 const FLS=(()=>{try{const o=JSON.parse(localStorage.getItem(K('xdfish'))||'{}');return{got:o.got||{},total:o.total|0}}catch(e){return{got:{},total:0}}})();
 const fSave=()=>{try{localStorage.setItem(K('xdfish'),JSON.stringify(FLS))}catch(e){}};
 const FROWS={};
@@ -27,68 +29,53 @@ const fName=n=>{const r=fRow(n);return(r&&nameOf(r))||FNAME[n]||('No.'+n)};
 const fType=n=>{const r=fRow(n),t=r&&DEX&&DEX[r]&&DEX[r].t;return Array.isArray(t)&&t.length?t:['Water']};
 const fSpot=()=>{const p=norm(PLACE||data.area||'').normalize('NFD').replace(/[̀-ͯ]/g,'');return FSPOTS.find(s=>p.includes(s.k))||null};
 const fc=(n,sil,px=64)=>{const r=fRow(n);return `<span class="fcir" style="--c:${px}px">${sil||!r?'<b>?</b>':bicon(r,false,FD+r+'_small.png')}</span>`};
-const fLeft=()=>FISHO&&FISHO.on?Math.max(0,(FISHO.max||FMAX)-(FISHO.count|0)):null;
 const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
-function fStop(){clearTimeout(FT);clearInterval(FIV);FT=0;FIV=0;FHOLD=false;if(FST==='wait'||FST==='bite'||FST==='hook')FST='idle'}
-window.XDFish=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(FISHO))return;FISHO=o;if(fRes()&&FST==='sent')FST='kept';if(PAGES[cur]==='pd'&&MG==='fish'&&!['wait','bite','hook'].includes(FST))fishing()};
-function fCast(){const s=fSpot();if(!s)return;fStop();FST='wait';FMSG='';fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
-function fBite(){const s=fSpot();if(FST!=='wait')return;if(!s){fStop();fishing();return}const rare=fishOf(s).filter(f=>f[3]),norm2=fishOf(s).filter(f=>!f[3]);
+/* the controller's A belongs to the page while a line is out (the app gives it back by itself after a few seconds unless asked again) */
+const fNat=()=>{try{window.XDNative&&XDNative.fishA&&XDNative.fishA(FST==='wait'||FST==='bite')}catch(_){}};
+window.XDFish=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(FISHO))return;FISHO=o;if(fRes()&&FST==='sent'){FST='kept';if(fRes().ok&&FCUR){FLS.got[FCUR.n]=(FLS.got[FCUR.n]|0)+1;FLS.total++;fSave()}}/* found once its battle starts (not before: the battle shows what it is) */if(PAGES[cur]==='pd'&&MG==='fish'&&!['wait','bite'].includes(FST))fishing()};
+function fStop(){clearTimeout(FT);FT=0;if(FST==='wait'||FST==='bite')FST='idle';fNat()}
+/* which fish this cast is: a rare one now and then; how many bites it takes to hook */
+function fPick(s){const si=FSPOTS.indexOf(s),rare=fishOf(s).filter(f=>f[3]),norm2=fishOf(s).filter(f=>!f[3]);
  const f=rare.length&&Math.random()<.06?rare[0]:norm2[Math.floor(Math.random()*norm2.length)];
- const L=fLv(f);FCUR={n:f[0],lv:L[0]+Math.floor(Math.random()*(L[1]-L[0]+1)),rare:!!f[3],cm:0,spot:s.name};FCUR.cm=Math.round((FCUR.rare?90:40)+Math.random()*60+FCUR.lv);
- FST='bite';fishing();FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG='It got away… Tap REEL when it bites!';fishing()}},1400)}
-function fHook(){clearTimeout(FT);FST='hook';FTEN=20;FPRO=22;FRUN=0;FAGE=0;fishing();
- const pull=FCUR.rare?1.6:1+FCUR.lv/60;
- FIV=setInterval(()=>{FAGE++;if(FRUN>0)FRUN--;else if(Math.random()<.035*pull)FRUN=12+Math.floor(Math.random()*10);
-  if(FHOLD){FPRO+=FRUN?.4:2.1/pull;FTEN+=FRUN?7*pull:2.6}else{FTEN-=5;FPRO-=FRUN?1.4:.5}
-  FTEN=Math.max(0,FTEN);FPRO=Math.min(100,FPRO);
-  if(FTEN>=100){fStop();FST='lost';FMSG='The line snapped! Ease off when LINE turns red.';fishing();return}
-  if(FPRO<=0||FAGE>600){fStop();FST='lost';FMSG='It got away…';fishing();return}
-  if(FPRO>=100){fStop();FST='caught';FLS.got[FCUR.n]=(FLS.got[FCUR.n]|0)+1;FLS.total++;fSave();fishing();return}
-  fBars()},50)}
-function fBars(){const l=$('flin'),n=$('flinn'),p=$('frel'),sea=document.querySelector('.fi8 .sea');if(!l)return;
- const t=Math.min(100,Math.round(FTEN));l.style.width=t+'%';l.className='fill '+(t>=70?'r':t>=40?'y':'');n.textContent=t;p.style.width=Math.round(FPRO)+'%';if(sea)sea.classList.toggle('run',FRUN>0)}
-function fKeep(){if(!FCUR||FST!=='caught')return;FN=Date.now();FST='sent';try{window.XDNative&&XDNative.fish&&XDNative.fish(FCUR.n+','+FCUR.lv+','+FN)}catch(_){}fishing()}
+ const L=fLv(f);return{n:f[0],lv:L[0]+Math.floor(Math.random()*(L[1]-L[0]+1)),rare:!!f[3],spot:s.name,si,need:f[0]===129?1:f[3]?3:2,got:0}}
+function fCast(){const s=fSpot();if(!s)return;fStop();FCUR=fPick(s);FST='wait';FMSG='';fNat();fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
+function fBite(){if(FST!=='wait')return;if(!fSpot()){fStop();fishing();return}FST='bite';fNat();try{window.XDNative&&XDNative.fishFx&&XDNative.fishFx('bite')}catch(_){}fishing();
+ FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG=FCUR.got?'The Pokémon got away…':'It got away… Press A as soon as it bites!';fNat();fishing()}},FCUR.got?900:1200)}
+/* A or REEL: too early reels in nothing; on a bite it is one more bite hooked, and the last one hooks it */
+function fReel(){if(FST==='wait'){clearTimeout(FT);FST='lost';FMSG='Not even a nibble… Wait for "Oh! A bite!", then press A.';fNat();fishing();return}
+ if(FST!=='bite')return;clearTimeout(FT);FCUR.got++;
+ if(FCUR.got<FCUR.need){FST='wait';fNat();fishing();FT=setTimeout(fBite,500+Math.random()*1300);return}
+ FST='sent';FN=Date.now();fNat();
+ try{window.XDNative&&XDNative.fish&&XDNative.fish(FCUR.n+','+FCUR.lv+','+FCUR.si+','+FN)}catch(_){}fishing()}
 function fishing(){const el=mgShell();
- const on=!FISHO||FISHO.on,s=fSpot(),left=fLeft(),res=fRes();
- const today=left===null?'<span style="color:#888">--</span>':`${left} <small>OF ${FISHO.max||FMAX} LEFT</small>`;
+ const on=!FISHO||FISHO.on,s=fSpot(),res=fRes();
  const ty=n=>fType(n).map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('');
- const list=sp=>`<div class="fdl">${fishOf(sp).map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr ${FCUR&&FCUR.n===f[0]&&FST==='caught'?'here':''}">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${fLv(f).join('–')}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT CAUGHT YET'}</span></div></div></div>`}).join('')}</div>`;
+ const list=sp=>`<div class="fdl">${fishOf(sp).map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${fLv(f).join('–')}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT HOOKED YET'}</span></div></div></div>`}).join('')}</div>`;
  const found=sp=>fishOf(sp).filter(f=>FLS.got[f[0]]).length;
  const logList=`<div class="fdl">${FSPOTS.map(sp=>`<div class="fr ${s===sp?'here':''}"><span class="fcir" style="--c:64px"><b style="color:#ffd84a">${found(sp)}</b></span><div><div class="nm tx">${esc(sp.name)}</div><div class="sub"><span class="lv tx">${found(sp)} OF ${sp.f.length} FOUND · ${sp.w}</span></div></div></div>`).join('')}</div>`;
- const hook=FST==='hook',bite=FST==='bite',wait=FST==='wait';
- const bx=hook?'62%':'58%',by=hook?'60%':'56%',sc=s?s.sc:'port',line=wait||bite||hook;
+ const bite=FST==='bite',wait=FST==='wait',hooked=FST==='sent'||FST==='kept',line=wait||bite||hooked;
+ const bx=hooked?'62%':'58%',by=hooked?'60%':'56%',sc=s?s.sc:'port';
+ const dots=FCUR&&(wait||bite)&&FCUR.need>1?`<span class="tx" style="font:700 30px var(--f);letter-spacing:6px">${'●'.repeat(FCUR.got)}<span style="color:#666">${'●'.repeat(FCUR.need-FCUR.got)}</span></span>`:'';
  const scene=`<div class="sea ${sc==='port'?'':sc} ${s?'':'off'} ${wait?'wait':''} ${bite?'bite':''}"><i class="sun"></i><i class="cl" style="left:8%;top:9%;width:90px"></i><i class="cl" style="left:30%;top:5%;width:60px;opacity:.7"></i><i class="cl" style="left:80%;top:15%;width:70px;opacity:.8"></i>
   <i class="land"></i>${s&&s.k==='gateon'?'<i class="lh"></i><i class="lhl"></i>':''}<i class="spec"></i>
   <i class="wv" style="left:6%;top:47%;width:70px"></i><i class="wv" style="left:34%;top:44%;width:90px"></i><i class="wv" style="left:76%;top:52%;width:60px"></i><i class="wv" style="left:70%;top:72%;width:90px"></i><i class="wv" style="left:46%;top:84%;width:70px"></i>
   <i class="pier"></i>
-  <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M10 96 L36 50" stroke="#1a1c22" stroke-width="1.4" stroke-linecap="round"/>${line?`<path d="M36 50 Q${hook?'52 52':'48 40'} ${parseFloat(bx)} ${parseFloat(by)}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".35"/>`:''}</svg>
-  ${hook||bite?`<i class="shd" style="left:${bx};top:calc(${by} + 10px)"></i><i class="rg" style="left:${bx};top:${by};width:150px;height:150px;opacity:.35"></i><i class="rg" style="left:${bx};top:${by};width:95px;height:95px;opacity:.6"></i>`:''}
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M10 96 L36 50" stroke="#1a1c22" stroke-width="1.4" stroke-linecap="round"/>${line?`<path d="M36 50 Q${hooked?'52 52':'48 40'} ${parseFloat(bx)} ${parseFloat(by)}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".35"/>`:''}</svg>
+  ${hooked||bite?`<i class="shd" style="left:${bx};top:calc(${by} + 10px)"></i><i class="rg" style="left:${bx};top:${by};width:150px;height:150px;opacity:.35"></i><i class="rg" style="left:${bx};top:${by};width:95px;height:95px;opacity:.6"></i>`:''}
   ${line?`<i class="rg" style="left:${bx};top:${by};width:46px;height:46px"></i><i class="bob" style="left:${bx};top:${by}"></i>`:''}
-  ${bite?'<div class="xdmsg tx">Oh! A bite!</div>':!s?'<div class="xdmsg tx">No fishing here. Try the water at Gateon Port, Agate, Phenac, the HQ Lab or Citadark Isle.</div>':''}</div>`;
- let mid,memo2,btn;
+  ${bite?'<div class="xdmsg tx">Oh! A bite!</div>':hooked?'<div class="xdmsg tx">A Pokémon\'s on the hook!</div>':!s?'<div class="xdmsg tx">No fishing here. Try the water at Gateon Port, Agate, Phenac, the HQ Lab or Citadark Isle.</div>':''}</div>`;
  if(!on){el.innerHTML=`<div class="fi8">${memo('FISHING',`<div class="cmsg" style="color:#888">Fishing is off on Pokémon XG.</div>`)}</div>`;return}
- if(FCUR&&(FST==='caught'||FST==='sent'||FST==='kept')){const c=FCUR;
-  mid=`<div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${c.lv}</span><span>${esc(fName(c.n))}</span></div><div class="pic">${fc(c.n,0,220)}</div></div>
-  <div class="rows">${row('TYPE',ty(c.n))}${row('SIZE',`${c.cm} <small>CM</small>${c.rare?' <span style="color:#ffd84a;margin-left:8px">RARE!</span>':''}`)}${row('SPOT',esc(c.spot.toUpperCase()))}${row('TODAY',today)}${row('CAUGHT',FLS.total)}</div></div>`;
-  const msg=FST==='kept'&&res?`<div class="cmsg tx ${res.ok?'':'no'}">${esc(res.msg)}</div>`:FST==='sent'?`<div class="cmsg tx">${esc(FISHO&&FISHO.wait||'Sending it to your game…')}<br><small>It goes to your party or PC next time you stand still in the field.</small></div>`
-   :`<div class="cmsg tx">You caught ${/^[AEIOU]/i.test(fName(c.n))?'an':'a'} <span class="hl">${esc(fName(c.n).toUpperCase())}</span>!<br><small>${left===0?'That\'s all you can keep today. Let it go, or come back tomorrow.':left===null?'Waiting for the game…':'Keep it, and it goes to your party or PC next time you stand still.'}</small></div>`;
-  memo2=memo(FST==='kept'?(res&&res.ok?'KEPT!':'NOT KEPT'):'CAUGHT!',msg+(s?list(s):''),'moves');
-  btn=FST==='caught'?`<div class="dcb"><button class="r" data-fa="keep" ${left?'':'disabled'}>KEEP IT ▶</button><button data-fa="free">LET IT GO</button><button data-fa="again" ${s?'':'disabled'}>CAST AGAIN</button></div>`
-   :`<div class="dcb"><button class="r" data-fa="cast" ${s&&FST==='kept'?'':'disabled'}>CAST ▶</button><button data-fa="log">FISH LOG</button></div>`;
- }else{
-  mid=`<div class="mid"><div class="frame info"><div class="hd tx"><span class="lv" style="font-family:var(--f);font-size:22px;letter-spacing:1px">SPOT</span><span>${s?esc(s.name):'<span style="color:#888">No water here</span>'}</span></div>${scene}</div>
-  <div class="rows">${hook
-   ?`${row('LINE',`<div class="hpw"><div class="hpl fln">LINE</div><div class="trk"><div class="fill" id="flin" style="width:20%;transition:none"></div></div><span class="nums" id="flinn">20</span></div>`)}${row('REEL',`<div class="xp"><i id="frel" style="width:22%"></i></div>`)}${row('FISH','<span style="display:flex;align-items:center;gap:16px">'+fc(FCUR.n,1,44)+'<span style="color:#888;font:700 28px var(--f)">?????</span></span>')}${row('SIZE',FCUR.cm>=110?'<span style="color:#ffd84a">BIG ONE!</span>':'<span style="color:#c9cdd8">A FAIR ONE</span>')}${row('TODAY',today)}`
-   :`${row('WATER',s?s.w:'<span style="color:#888">NONE</span>')}${row('BITES',s?s.b:'<span style="color:#888">--</span>')}${row('FOUND',s?`${found(s)} <small>OF ${fishOf(s).length}</small>`:'<span style="color:#888">--</span>')}${row('TODAY',today)}${row('CAUGHT',FLS.total)}`}</div></div>`;
-  const tip=hook?'<div class="cmsg tx">Hold <span class="hl">REEL</span> to pull. Ease off when <span class="hl">LINE</span> turns red!</div>'
-   :wait?'<div class="cmsg tx">Wait for a bite, then tap <span class="hl">REEL</span>!</div>'
-   :FST==='lost'?`<div class="cmsg tx no">${esc(FMSG)}</div>`:fBusy()?`<div class="cmsg tx">${esc(FISHO.wait||'Sending your last fish to your game…')}</div>`:'';
-  memo2=FLOG||!s?memo('FISH LOG',(FST==='lost'?tip:'')+logList,'moves'):memo(hook?'REEL IN':`FOUND HERE &nbsp;${found(s)}/${fishOf(s).length}`,tip+list(s),'moves');
-  btn=hook||bite?`<div class="dcb"><button class="r reel ${bite?'go':''}" data-fa="reel">REEL ●</button><button data-fa="free">LET IT GO</button></div>`
-   :wait?`<div class="dcb"><button class="r reel" data-fa="reel">REEL ●</button><button data-fa="free">STOP</button></div>`
-   :`<div class="dcb"><button class="r" data-fa="cast" ${s&&!fBusy()?'':'disabled'}>CAST ▶</button><button data-fa="log" ${s?'':'disabled'}>${FLOG?'FOUND HERE':'FISH LOG'}</button></div>`;
- }
- el.innerHTML=`<div class="fi8">${mid}${memo2}${btn}</div>`;if(hook)fBars()}
+ const mid=`<div class="mid"><div class="frame info"><div class="hd tx"><span class="lv" style="font-family:var(--f);font-size:22px;letter-spacing:1px">SPOT</span><span>${s?esc(s.name):'<span style="color:#888">No water here</span>'}</span></div>${scene}</div>
+  <div class="rows">${(wait||bite)&&FCUR&&FCUR.need>1?row('HOOK',dots):row('WATER',s?s.w:'<span style="color:#888">NONE</span>')}${row('BITES',s?s.b:'<span style="color:#888">--</span>')}${row('FOUND',s?`${found(s)} <small>OF ${fishOf(s).length}</small>`:'<span style="color:#888">--</span>')}${row('HOOKED',FLS.total)}</div></div>`;
+ const tip=wait?(FCUR&&FCUR.got?'<div class="cmsg tx">Keep it up! Wait for the next bite…</div>':'<div class="cmsg tx">Wait for a bite, then press <span class="hl">A</span> (or <span class="hl">REEL</span>) right away!</div>')
+  :bite?'<div class="cmsg tx">Press <span class="hl">A</span> now!</div>'
+  :FST==='sent'?`<div class="cmsg tx">${esc(FISHO&&FISHO.wait||'The battle starts in your game…')}<br><small>Stand still in the field for a moment.</small></div>`
+  :FST==='kept'&&res?`<div class="cmsg tx ${res.ok?'':'no'}">${esc(res.msg)}</div>`
+  :FST==='lost'?`<div class="cmsg tx no">${esc(FMSG)}</div>`:'';
+ const memo2=FLOG||!s?memo('FISH LOG',(FST==='lost'?tip:'')+logList,'moves'):memo(hooked?'ON THE HOOK!':wait||bite?'FISHING':`FOUND HERE &nbsp;${found(s)}/${fishOf(s).length}`,tip+list(s),'moves');
+ const btn=wait||bite?`<div class="dcb"><button class="r reel ${bite?'go':''}" data-fa="reel">REEL ● (A)</button><button data-fa="free">STOP</button></div>`
+  :`<div class="dcb"><button class="r" data-fa="cast" ${s&&FST!=='sent'?'':'disabled'}>CAST ▶</button><button data-fa="log" ${s?'':'disabled'}>${FLOG?'FOUND HERE':'FISH LOG'}</button></div>`;
+ el.innerHTML=`<div class="fi8">${mid}${memo2}${btn}</div>`}
 /* ---- 0.5.8: the Day Care (daycare.js; companion_daycare.txt asks the game) ---- */
 let DC=null,DCN=0,DCSEND=false;
 window.XDDaycare=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DC))return;DC=o;const rb=document.querySelector('#rail [data-go="pd"]');if(rb)rb.classList.toggle('dot',!!(o.egg&&o.egg.steps>=o.egg.need));if(PAGES[cur]==='pd')daycare()};
@@ -145,7 +132,7 @@ function mgHome(el){
  const palPv=`<span class="wk8 walk ${wph?'ph':''}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
  const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?`<em>EGG · ${DC.egg.steps|0} / ${DC.egg.need|0} STEPS</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
  el.innerHTML=`<div class="mgh"><div class="mghd"><span>PICK A MINIGAME</span><small>Played here while you're in the field</small></div><div class="mgg">
-  ${card('fish',fishPv,'FISHING','Cast at the water in five places. Keep up to 5 a day.')}
+  ${card('fish',fishPv,'FISHING','Cast at the water in five places. Hook one and battle it in your game.')}
   ${card('con',conPv,'CONTESTS','Hoenn\'s contests, live on Hoenn TV. Win ribbons that go back to your GBA game.',lock)}
   ${card('pal',palPv,'ORRE WALKER',pal?`${esc(nameOf(pal.row)||'Your pal')} walks with you, finds items and grows closer.`:'Pick a Pokémon to walk with you. It finds items and grows closer.')}
   ${card('dc',dcPv,'DAY CARE','Leave two Pokémon. Eggs come as you walk, and hatch here.')}</div></div>`}
@@ -291,13 +278,12 @@ function conLive(el){const me=CON.ent[0],moves=me.moves;
 function contests(){if(MG!=='con')return;const el=mgShell();
  if(!conReady()){el.innerHTML=`<div class="fi8">${memo('CONTESTS',`<div class="cmsg tx">🔒 Contests need your own Pokémon Emerald ROM.<br><small>${esc(conLockWhy())} It is read once for the contest data and pictures, and not kept.</small></div>`)}<div class="dcb"><button class="r" data-con="rom">CHOOSE ROM</button></div></div>`;return}
  if(CON.phase==='live'||CON.phase==='done')conLive(el);else conLobby(el)}
-const fBusy=()=>!!(FN&&FISHO&&FISHO.on&&!fRes());
+const fBusy=()=>FST==='sent';
 $('pd').onclick=e=>{const m=e.target.closest('[data-mg]');if(m){if(MG!==m.dataset.mg){fStop();MG=SUB.mg=m.dataset.mg;subSave();minigames()}return}
  const f=e.target.closest('[data-fa]');if(f){if(f.disabled)return;const a=f.dataset.fa;
-  if(a==='cast'||a==='again'){if(fBusy())return;FLOG=false;FCUR=null;fCast()}
+  if(a==='cast'){if(fBusy())return;FLOG=false;fCast()}
   else if(a==='free'){fStop();FST='idle';FCUR=null;fishing()}
-  else if(a==='log'){if(FST==='sent'||FST==='kept'){FST='idle';FCUR=null;FLOG=true}else FLOG=!FLOG;fishing()}
-  else if(a==='keep')fKeep();
+  else if(a==='log'){if(FST==='kept'||FST==='lost')FST='idle';FLOG=!FLOG;fishing()}
   return}
  const b=e.target.closest('[data-dc]');if(b&&!b.disabled){DCSEND=false;dcAsk(b.dataset.dc);return}if(e.target.closest('[data-dcsend]')){DCSEND=!DCSEND;daycare();return}
  const pl=e.target.closest('[data-pal]');if(pl&&!pl.disabled){const a=pl.dataset.pal;if(a==='change'){PALPICK=true;stepPal()}else if(a==='back'){PALPICK=false;stepPal()}else{if(a.startsWith('pick'))PALPICK=false;palAsk(a)}return}
@@ -310,7 +296,6 @@ $('pd').onclick=e=>{const m=e.target.closest('[data-mg]');if(m){if(MG!==m.datase
   if(a==='enter')conEnter();else if(a==='rom'){try{XDNative.gba('rom')}catch(_){}}else if(a==='unwait'){conAsk('cancel');CON.phase='lobby';contests()}
   else if(a==='finish')conFinish(false);else if(a==='quit'){if(Date.now()-(CON.qt||0)>4000){CON.qt=Date.now();toast2('Tap STOP again to stop the contest (no ribbon).',4000);return}conFinish(true)}else if(a==='stop'){conAsk('cancel');tv(null);CON.phase='lobby';contests()}
   return}};
-$('pd').addEventListener('pointerdown',e=>{if(!e.target.closest('[data-fa="reel"]'))return;e.preventDefault();if(FST==='bite'){FHOLD=true;fHook()}else if(FST==='hook')FHOLD=true});
-['pointerup','pointercancel','blur'].forEach(t=>addEventListener(t,()=>{FHOLD=false}));
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&['wait','bite','hook'].includes(FST)){fStop();if(PAGES[cur]==='pd'&&MG==='fish')fishing()}});
+$('pd').addEventListener('pointerdown',e=>{if(!e.target.closest('[data-fa="reel"]'))return;e.preventDefault();fReel()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&['wait','bite'].includes(FST)){fStop();if(PAGES[cur]==='pd'&&MG==='fish')fishing()}});
 /* the tip bar: tips, and every third turn the achievements you are close to */

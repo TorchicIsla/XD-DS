@@ -160,11 +160,25 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_daycare.txt", line);
         }
 
-        /** 0.5.9: MINIGAMES fishing: a kept fish "national number,level,nonce" (companion_fish.txt); given once the player stands in the field. */
+        /** MINIGAMES fishing (0.5.9.1): a hooked fish "national number,level,spot 0-4,nonce" (companion_fish.txt); its wild battle
+            starts in the game once the player stands in the field. */
         @JavascriptInterface
         public void fish(String line) {
-            if (line == null || !line.matches("[0-9]{1,3},[0-9]{1,3},[0-9]{1,15}")) return;
+            if (line == null || !line.matches("[0-9]{1,3},[0-9]{1,3},[0-4],[0-9]{1,15}")) return;
             writeRequest("companion_fish.txt", line);
+        }
+
+        /** 0.5.9.1: fishing: "bite" (companion_fishfx.txt): the game shows its own "!" over the hero. */
+        @JavascriptInterface
+        public void fishFx(String what) {
+            if (what == null || !what.matches("bite")) return;
+            writeRequest("companion_fishfx.txt", what);
+        }
+
+        /** 0.5.9.1: fishing: while a line is out the controller's A is the page's (XDKey('fa')), not the game's. */
+        @JavascriptInterface
+        public void fishA(boolean want) {
+            if (outer instanceof XdActivity) ((XdActivity) outer).setFishA(want);
         }
 
         /** 0.5.9: fast travel and PURIFY NOW: "travel <floor>|purify,nonce" (companion_act.txt); done once the player stands in the field. */
@@ -297,7 +311,7 @@ final class CompanionPresentation extends Presentation {
     }
 
     void key(String k) {
-        if (web != null && k != null && k.matches("b|l|r|a|up|dn|lt|rt|on|off"))
+        if (web != null && k != null && k.matches("b|l|r|a|fa|up|dn|lt|rt|on|off"))
             web.evaluateJavascript("window.XDKey&&XDKey('" + k + "')", null);
     }
 }

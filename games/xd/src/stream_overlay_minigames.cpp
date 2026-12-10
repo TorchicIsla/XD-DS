@@ -40,10 +40,11 @@ void DayCareTick(int tick, bool quiet) {
   static std::string last;
   if (t != last && WriteWhole(sFolder / "daycare.js", t)) last = t;
 }
-/* ---- 0.5.9: fishing (the companion's MINIGAMES tab): a fish the player keeps (companion_fish.txt "nat,level,nonce") joins
-   the party or PC through the gift path once the player stands still in the field; 5 a day (fish_today.txt keeps the count
-   by local day), off on XG. fish.js gives the page the count and the answer. Only the species and levels the page's spots
-   can give are accepted. */
+/* ---- fishing (the companion's MINIGAMES tab). 0.5.9.1: as the main series: the page hooks a fish (companion_fish.txt
+   "nat,level,spot,nonce") and a wild battle with it starts here once the player stands still in the field
+   (unown_field.cpp, PortXD_FishBattle): it is caught with the player's own balls, so there is no daily limit any more (0.5.9
+   gave a kept fish through the gift path, 5 a day). Off on XG. fish.js gives the page the answer. Only the species and
+   levels the page's spots can give are accepted. */
 /* lo, hi: the levels when the story can't be read. olo, ohi (0.5.9): the levels follow the story, next to the strongest
    Pokemon of the story's next boss (after the end, the final boss's), as the wild grass does; the page uses the same numbers
    (FSPOTS). Magikarp lowest, each spot's rare one a little higher, Citadark Isle's near the boss. */
@@ -70,28 +71,27 @@ void FishLevels(const FishKind& k, int boss, int& lo, int& hi) {
   }
   lo = std::clamp(boss + k.olo, 2, 100), hi = std::clamp(boss + k.ohi, lo, 100);
 }
-constexpr int kFishPerDay = 5;
 bool SettingIsOn(const char* id) {
   const es::Registry& reg = es::Global();
   const size_t i = reg.Find(id);
   return i != es::kNoSetting && reg.ValueOf(i).i != 0;
 }
+std::string ReadRequest(const fs::path& req);  // below
 void FishTick(int tick, bool quiet) {
   if (!sWorld.ok || floordata == nullptr) return;
-  static bool loaded = false;
-  static int day = 0, count = 0;
-  static std::string result, wait;  // wait: why a kept fish is still waiting (kept until it is given)
-  if (!loaded) {
-    loaded = true;
-    std::ifstream f(sFolder / "fish_today.txt");
-    if (!(f >> day >> count)) day = 0, count = 0;
-  }
+  static std::string result, wait;  // wait: why a hooked fish is still waiting for its battle
   std::error_code ec;
-  const fs::path req = sFolder / "companion_fish.txt";
-  if (tick % 15 == 8) {
-    const int today = LocalDay();
-    if (today != day) day = today, count = 0;
+  /* 0.5.9.1: a bite on the page: the game's own "!" over the hero at once (companion_fishfx.txt "bite"), checked every other
+     frame so it shows with the page's "Oh! A bite!" */
+  if (tick % 2 == 0) {
+    const fs::path fx = sFolder / "companion_fishfx.txt";
+    if (fs::exists(fx, ec)) {
+      const std::string what = ReadRequest(fx);
+      fs::remove(fx, ec);
+      if (what.rfind("bite", 0) == 0 && quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !sWorld.xg) PortXD_FishMark();
+    }
   }
+  const fs::path req = sFolder / "companion_fish.txt";
   if (tick % 15 == 8 && !fs::exists(req, ec)) wait.clear();
   else if (tick % 15 == 8) {
     std::string line;
@@ -99,9 +99,9 @@ void FishTick(int tick, bool quiet) {
       std::ifstream f(req);
       std::getline(f, line);
     }
-    int nat = 0, level = 0;
+    int nat = 0, level = 0, spot = -1;
     long nonce = 0;
-    const bool parsed = std::sscanf(line.c_str(), "%d,%d,%ld", &nat, &level, &nonce) == 3;
+    const bool parsed = std::sscanf(line.c_str(), "%d,%d,%d,%ld", &nat, &level, &spot, &nonce) == 4;
     bool known = false;
     const int boss = xd::challenges::StoryBossLevel(GSflagGet(0x3C4));
     const bool complete = SettingIsOn("gameplay.complete_dex");
@@ -114,23 +114,15 @@ void FishTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
     std::string msg;
     bool ok = false, done = true;
-    if (!parsed || !known) msg = "That fish could not be read.";
+    const auto it = sWorld.rowOf.find(nat);
+    if (!parsed || !known || spot < 0 || spot > 4 || it == sWorld.rowOf.end()) msg = "That fish could not be read.";
     else if (sWorld.xg) msg = "Fishing is off on Pokémon XG.";
-    else if (count >= kFishPerDay) msg = "That's all the fish you can keep today. Come back tomorrow!";
     else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
     else {
-      const auto it = sWorld.rowOf.find(nat);
-      const int32_t r = it == sWorld.rowOf.end() ? -3 : PortXD_GiftPokemonMade(it->second, level, 3);  // 0.5.9: marked as fished (legality tags)
-      ok = r >= 0 || r == -1;
-      if (ok) {
-        count++;
-        WriteWhole(sFolder / "fish_today.txt", std::to_string(day) + " " + std::to_string(count) + "\n");
-      }
-      msg = r >= 0 ? "It joined your party. Save your game to keep it."
-            : r == -1 ? "Your party is full, so it went to your PC. Save your game to keep it."
-            : r == -2 ? "There's no room in your party or your PC. Make some room, then keep it again."
-                      : "The game could not make this Pokémon.";
-      std::fprintf(stderr, "[fish] No.%d Lv%d: %s (%d)\n", nat, level, ok ? "given" : "not given", r);
+      const int r = PortXD_FishBattle(it->second, level, spot);
+      if (r == 0) done = false, wait = "Waiting for the game…";
+      else ok = r > 0, msg = r > 0 ? "A wild battle! Catch it in your game." : "The game could not start its battle.";
+      std::fprintf(stderr, "[fish] No.%d Lv%d at spot %d: %s\n", nat, level, spot, r > 0 ? "its battle starts" : r == 0 ? "waits" : "no battle");
     }
     if (done) {
       wait.clear();
@@ -139,10 +131,9 @@ void FishTick(int tick, bool quiet) {
     }
   }
   if (tick % 30 != 13) return;
-  const std::string t = std::string("window.XDFish&&XDFish({\"on\":") + (sWorld.xg ? "0" : "1") + ",\"day\":" + std::to_string(day) +
+  const std::string t = std::string("window.XDFish&&XDFish({\"on\":") + (sWorld.xg ? "0" : "1") +
                         ",\"boss\":" + std::to_string(xd::challenges::StoryBossLevel(GSflagGet(0x3C4))) +
                         ",\"complete\":" + (SettingIsOn("gameplay.complete_dex") ? "1" : "0") +
-                        ",\"count\":" + std::to_string(count) + ",\"max\":" + std::to_string(kFishPerDay) +
                         ",\"res\":" + (result.empty() ? "null" : result) + ",\"wait\":" + JsonString(wait) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "fish.js", t)) last = t;
@@ -576,6 +567,7 @@ bool ContestPageFrame(void*, const PortMenuInput* in) {
   }
   if (C.frames % 15 == 4) ContestRequest(true);
   if (C.frames % 30 == 11) ContestWrite();
+  if (C.frames % 15 == 12) FeedStamps();  // 0.5.9.1: the page's change list too (the companion feed's own tick is held with the game)
   if (C.frames % 4 == 2) ContestCry(C);
   return !C.closeNow;
 }

@@ -77,9 +77,24 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         if (companion != null) companion.key(on ? "on" : "off");
     }
 
+    /* 0.5.9.1: fishing on the companion: while its line is out, A hooks the fish there instead of reaching the game. The page
+       asks again at each cast and bite; without that the A goes back to the game by itself after a few seconds (a page that
+       stopped answering can't keep it). */
+    private volatile long fishAUntil;
+    private boolean fishASwallowed;
+    void setFishA(boolean want) { fishAUntil = want ? android.os.SystemClock.uptimeMillis() + 8000 : 0; }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         final int k = e.getKeyCode(), a = e.getAction();
+        if (k == KeyEvent.KEYCODE_BUTTON_A && companion != null) {
+            if (a == KeyEvent.ACTION_DOWN && android.os.SystemClock.uptimeMillis() < fishAUntil) {
+                if (e.getRepeatCount() == 0) companion.key("fa");
+                fishASwallowed = true;
+                return true;
+            }
+            if (a == KeyEvent.ACTION_UP && fishASwallowed) { fishASwallowed = false; return true; }
+        }
         if (k == ctlKey) {
             if (a == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { // (a press whose release was lost starts over)
                 ctlDown = true; ctlWasOn = ctlOn; ctlUsed = false; ctlDownAt = e.getEventTime();

@@ -92,6 +92,9 @@ int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t move1, int32_
 int32_t PortXD_GiftPokemonShiny(int32_t species, int32_t level);  // day_care.cpp: the same, always shiny
 int32_t PortXD_GiftPokemonMade(int32_t species, int32_t level, int32_t kind);  // day_care.cpp: marked as made by the companion (0.5.9)
 int32_t PortXD_MadeKind(uint32_t pid);  // day_care.cpp: 0, or how the companion made it (0.5.9)
+int PortXD_FishBattle(uint32_t row, int level, int spot);  // unown_field.cpp: a hooked fish's wild battle (0.5.9.1)
+void PortXD_FishMark(void);                  // fishing_field.cpp: a bite's "!" over the hero (0.5.9.1)
+const char* PortXD_HeroAnimTest(int n);     // fishing_field.cpp: the test kit's HERO ANIM (0.5.9.1)
 int PortXD_MythicalEventFlags(void);  // day_care.cpp: Mew and Deoxys get their event flag (0.5.9)
 int32_t PortXD_GiftPokemonDressed(int32_t species, int32_t level, int32_t friendship, int32_t item, int32_t move);  // day_care.cpp: with friendship, an item, a move (0.5.9)
 int32_t windowGetActiveID(void);
@@ -297,7 +300,9 @@ struct TravelPlace {
   u32 floor = 0, flag = 0, key = 0;
 };
 extern std::vector<TravelPlace> sTravel;
-bool GateonVisited();void TravelRemember(const std::vector<TravelPlace>& places);
+bool GateonVisited();
+void FeedStamps();  // feeds.js (stream_overlay.cpp); also from the contest page (0.5.9.1)
+void TravelRemember(const std::vector<TravelPlace>& places);
 }  // namespace in
 using namespace in;
 }  // namespace xd::stream

@@ -41,6 +41,8 @@ struct UfVec {
 };
 struct GSthread;
 GSthread* GSthreadCreate(uint8_t affinity, uint32_t group, uint32_t stackSize, uint8_t usesFPU, uint8_t autoStart, void* entry);
+void GSthreadSwitch(void);                    // 0.5.9.1: town Pokemon walk on the game's own frames
+extern int32_t pokecoloFrameCounter;
 int32_t GSfloorGetCurrentFloorGroupID(void);
 int32_t GSfloorGetCurrent(void);
 extern void* floordata;
@@ -57,6 +59,7 @@ void GSmodelSetScale(void* model, UfVec* scale);
 void GSmodelSetRotation(void* model, UfVec* rotation);
 void GSmodelSetBoundCheck(void* model, uint8_t enable);
 void GSmodelSetRenderCamera(void* model, void* camera);
+void GSmodelGetPosition(void* model, UfVec* out);
 void* GSmodelGetBound(void* model);                                                        // 0.5.9.1: town Pokemon walk about
 void GSboundGetMinMax(void* bound, UfVec* min, UfVec* max, bool scale, bool rot, bool trans, bool ignoreRoot);
 bool GScolsys2HitCollision(UfVec* start, UfVec* end, float radius, UfVec* hitOut);
@@ -340,6 +343,7 @@ struct GrassWalk {
   uint32_t seed = 0;
 } G;
 constexpr int kGrassCalmSteps = 4;
+bool sFishing = false;  // 0.5.9.1: this grass battle is a hooked fish (the companion's fishing): caught ones are tagged "fished"
 
 /* overworld Pokemon (0.5.9): the rooms in orre_ds.json's overworld; each visit 2 or 3 of the room's spots get a Pokemon of
    the place (a rare one about 1 visit in 10). Models load one at a time, in a thread of the room, like the Unown's. */
@@ -357,6 +361,8 @@ struct OverSlot {
   int pause = 0;
   void* model = nullptr;
   std::shared_ptr<xd::locomotion::Walker> walker;
+  float pace = 0.f;  // its speed now (it speeds up and slows down instead of starting and stopping at once)
+  int walked = 0;    // game frames of this walk (for the log)
 };
 struct OverState {
   int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
@@ -367,6 +373,7 @@ struct OverState {
   std::vector<OverSlot> slots;
   std::chrono::steady_clock::time_point cryAt{};
   UfVec cryHero{};
+  bool walkThread = false;  // 0.5.9.1: the room's walking thread was started
 } O;
 /* caught today (gone for the day): room << 8 | spot; cleared when the local day changes */
 std::vector<uint32_t> sOverCaughtToday;
@@ -923,28 +930,53 @@ void NewTarget(OverSlot& s, size_t self) {
   }
   s.target = s.at;  // nowhere to go just now: it stands a while longer
 }
-void OverWalk(const UfVec& hero) {
-  if (!WalkOn() || S.loading || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) return;
+/* One game frame of walking. Since the first walk-about build this runs on a thread of the room, once per game frame (as the
+   follower's keeper), not from the frame hook at present time: the Thor showed them playing their walk in place and then
+   jumping to where they were going, so the model's place is now set where the game updates its models. */
+void OverWalk() {
+  if (!WalkOn() || S.loading || O.crySlot >= 0 || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) return;
+  UfVec hero{};
+  peopleGetPos(0, 0x64, &hero);
   for (size_t i = 0; i < O.slots.size(); i++) {
     OverSlot& s = O.slots[i];
     if (s.seq == nullptr || s.gone || s.model == nullptr || !s.walker) continue;
     float moved = 0.f;
     if (s.pause > 0) {
       s.pause--;
+      s.pace = 0.f;
     } else {
       const float tx = s.target.x - s.at.x, tz = s.target.z - s.at.z, dist = std::hypot(tx, tz);
-      if (dist < 0.8f) {
+      if (dist < 0.3f) {
+        if (s.walked > 0) {
+          UfVec shown{};
+          GSmodelGetPosition(s.model, &shown);
+          std::fprintf(stderr, "[overworld walk] row %u arrived at (%.1f %.1f) after %d game frames; its model is at (%.1f %.1f)\n", static_cast<unsigned>(s.row), s.at.x,
+                       s.at.z, s.walked, shown.x, shown.z);
+        }
+        s.walked = 0, s.pace = 0.f;
         s.pause = 90 + static_cast<int>(GrassRandom() % 210);  // 1.5 to 5 s
         NewTarget(s, i);
+        if (s.target.x != s.at.x || s.target.z != s.at.z)
+          std::fprintf(stderr, "[overworld walk] row %u will walk %.1f units to (%.1f %.1f) after %d game frames\n", static_cast<unsigned>(s.row),
+                       std::hypot(s.target.x - s.at.x, s.target.z - s.at.z), s.target.x, s.target.z, s.pause);
       } else {
-        const float step = std::min(kWalkSpeed, dist);
+        /* speeds up over about half a second and slows down over its last few units */
+        const float top = std::min(kWalkSpeed, std::max(0.08f, dist * 0.12f));
+        s.pace = std::min(top, s.pace + kWalkSpeed / 30.f);
+        const float step = std::min(s.pace, dist);
         const UfVec next{s.at.x + tx / dist * step, s.at.y, s.at.z + tz / dist * step};
         if (std::hypot(hero.x - next.x, hero.z - next.z) < kOverSolid + 2.f && std::fabs(hero.y - s.at.y) < 15.f) {
-          s.pause = 30;  // the player is in the way: wait
+          s.pause = 30, s.pace = 0.f;  // the player is in the way: wait
         } else {
           s.at = next, moved = step;
           const float want = std::atan2(tx, tz);  // facing (sin, cos) of its angle, as the entrances
-          s.face.y += std::remainder(want - s.face.y, 6.28318531f) * 0.25f;
+          s.face.y += std::remainder(want - s.face.y, 6.28318531f) * 0.15f;
+          if (++s.walked % 60 == 1) {  // every 60 game frames while it walks: where it is, and where its model is drawn
+            UfVec shown{};
+            GSmodelGetPosition(s.model, &shown);
+            std::fprintf(stderr, "[overworld walk] row %u walking: at (%.1f %.1f), model at (%.1f %.1f), %.2f a frame\n", static_cast<unsigned>(s.row), s.at.x, s.at.z,
+                         shown.x, shown.z, step);
+          }
         }
       }
     }
@@ -954,6 +986,20 @@ void OverWalk(const UfVec& hero) {
     GSmodelSetPosition(s.model, &pp);
     GSmodelSetRotation(s.model, &rr);
     GSmodelSetScale(s.model, &kk);
+  }
+}
+/* the room's walking thread: one pass per game frame until the room changes (a thread of the room's group goes with it) */
+uint32_t sWalkGen = 0;
+int32_t OverWalkThread() {
+  const uint32_t mine = sWalkGen;
+  std::fprintf(stderr, "[overworld walk] walking thread on for this room (game frame %d)\n", static_cast<int>(pokecoloFrameCounter));
+  int32_t seen = pokecoloFrameCounter;
+  for (;;) {
+    GSthreadSwitch();
+    if (mine != S.gen || !WalkOn()) return 1;
+    if (pokecoloFrameCounter == seen) continue;
+    seen = pokecoloFrameCounter;
+    OverWalk();
   }
 }
 
@@ -988,7 +1034,12 @@ bool OverFrame(int32_t room) {
     if (!Start(&BattleThread)) S.battleSpot = -1, O.battleSlot = -1;
     return true;
   }
-  OverWalk(hero);  // 0.5.9.1
+  /* 0.5.9.1: walking about runs on its own thread of the room, started once the room's Pokemon are planned */
+  if (WalkOn() && (!O.walkThread || sWalkGen != S.gen) && !O.slots.empty() && !GSfloorIsFloorPushed()) {  // once a room (again if the room's threads were given up)
+    sWalkGen = S.gen, O.walkThread = true;
+    if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(&OverWalkThread)) == nullptr)
+      std::fprintf(stderr, "[overworld walk] no game thread could be made: they stand still in this room\n");
+  }
   for (const OverSlot& s : O.slots) {
     if (s.seq == nullptr || s.gone) continue;
     const float dx = hero.x - s.at.x, dz = hero.z - s.at.z, d = std::sqrt(dx * dx + dz * dz);
@@ -1031,7 +1082,9 @@ bool OverPadA() {
 
 /* each frame (boot.c, through the developer menu's frame): show this room's Unown, keep it solid, start its battle */
 extern "C" void PortXD_UnownFieldFrame(void) {
-  if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr && sGrassRooms.empty() && !OverOn()) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
+  if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr && sGrassRooms.empty() && !OverOn() && S.battleSpot < 0 && !S.inBattle) || floordata == nullptr ||
+      PortXD_IsXG())
+    return;  // nothing before the rooms are loaded (0.5.9.1: a fishing battle's end is still seen to with everything else off)
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
   if (fight) {
@@ -1045,7 +1098,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     if (sSwapRow != 0) SetRowField(sSwapRow, sSwapOwn), sSwapRow = 0, sFieldSwapped = false;
     PutBgmBack();
     S.inBattle = false, S.fightSeen = false, S.battleSpot = -1, S.won = false, S.afterBattle = false, S.loading = false;
-    O.battleSlot = -1, O.caught = false;
+    O.battleSlot = -1, O.caught = false, sFishing = false;
     PortXD_WildDisarm();
   }
   if (sRescale && !S.loading && S.seq != nullptr && room == S.room) sRescale = !Start(&ScaleThread);
@@ -1068,7 +1121,8 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   }
   if (S.afterBattle && !S.loading && S.battleSpot == kGrass) {  // a wild grass battle: nothing stands there to hide
     S.afterBattle = false;
-    std::fprintf(stderr, "[grass] after the battle: %s\n", S.won ? "won" : "caught, ran or lost");
+    std::fprintf(stderr, "[%s] after the battle: %s\n", sFishing ? "fishing" : "grass", S.won ? "won" : "caught, ran or lost");
+    sFishing = false;
     S.battleSpot = -1;
     S.won = false;
     G.have = false, G.walked = 0, G.calm = kGrassCalmSteps;
@@ -1229,6 +1283,26 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
   S.wantBattle = true;
 }
 
+/* 0.5.9.1: the companion's fishing hooked a fish (stream_overlay_minigames.cpp, FishTick): its wild battle, as a wild grass
+   one (the same menu, RUN and catching), on the spot's own battle field. 1: started; 0: not now (another battle or one of
+   our threads is busy: asked again); -1: not here (no room, or Pokemon XG). */
+extern "C" int PortXD_FishBattle(uint32_t row, int level, int spot) {
+  static const char* const kFields[] = {"Gateon", "Agate", "Phenac", "HQ Lab", "Citadark"};  // the page's spots, in its order
+  if (floordata == nullptr || GSfloorGetCurrent() == 0 || PortXD_IsXG() || row == 0) return -1;
+  if (S.loading || S.inBattle || S.battleSpot >= 0 || S.afterBattle || fightIsFight() != 0 || O.crySlot >= 0 || GSfloorIsFloorPushed()) return 0;
+  if (S.room != GSfloorGetCurrent()) return 0;  // the frame has not seen this room yet
+  G.row = row, G.level = static_cast<uint8_t>(std::clamp(level, 2, 100));
+  G.place = spot >= 0 && spot < 5 ? std::string("fishing at ") + kFields[spot] : "fishing";
+  G.field = spot >= 0 && spot < 5 ? xd::challenges::FieldFor({kFields[spot]}) : -1;  // on the game's own thread, as the grass's
+  std::fprintf(stderr, "[fishing] hooked row %u (Lv %u) at spot %d: its battle starts\n", static_cast<unsigned>(row), G.level, spot);
+  S.battleSpot = kGrass, sFishing = true;
+  if (!Start(&BattleThread)) {
+    S.battleSpot = -1, sFishing = false;
+    return 0;
+  }
+  return 1;
+}
+
 /* the catch hook: an Unown caught in our battle takes its letter off this save's list */
 extern "C" void PortXD_UnownOnCaught(void* pokemon) {
   /* 0.5.9.1: anything caught in one of our own battles (grass, the towns' Pokémon, an Unown, a legendary at its home), and
@@ -1237,7 +1311,7 @@ extern "C" void PortXD_UnownOnCaught(void* pokemon) {
      instead of judging it by XD's own random numbers */
   if (pokemon != nullptr) {
     const uint16_t row = pokemonBiosGetPokemonDataId(pokemon);
-    if (S.battleSpot >= 0 || row == 152 || row == 155 || row == 158) PortXD_MarkMade(pokemon, 5);
+    if (S.battleSpot >= 0 || row == 152 || row == 155 || row == 158) PortXD_MarkMade(pokemon, S.battleSpot == kGrass && sFishing ? 3 : 5);
   }
   if (S.battleSpot == kGrass) return;  // a wild grass Pokemon: nothing more of ours to mark
   if (S.battleSpot == kOver) {

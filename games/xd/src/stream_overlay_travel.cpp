@@ -63,6 +63,17 @@ bool GateonVisited() {
     if (TravelKey(p) == gateon && p.flag != 0 && GSflagGet(p.flag) == 2) return true;
   return false;
 }
+/* 0.5.9.1: a world-map place visited: marked visited (2) by the map, or the player standing there (routes.cpp: Gateon's way
+   out leads to Route 1 once Agate has been visited) */
+bool PlaceVisited(u32 floor) {
+  if (floordata == nullptr || GSfloorGetCurrent() == 0) return false;
+  const u32 place = floorGetPlaceName(floor);
+  if (place == 0) return false;
+  if (floorGetPlaceName(static_cast<u32>(GSfloorGetCurrent())) == place) return true;
+  for (TravelPlace& p : sTravel)  // the world map's places, as the companion last read them (empty until then: the caller has the story to go by)
+    if (TravelKey(p) == place && p.flag != 0 && GSflagGet(p.flag) == 2) return true;
+  return false;
+}
 /* 0.5.9: the POKé SPOTS page (spots.js). The game counts steps, not time (esaba.cpp): with snacks out and no visitor,
    one may come once flag4 reaches limitA and surely by limitB; a visitor eats a snack every "rate" steps (flag8 counts
    toward it) and leaves when they are gone. When a visitor first shows up is noted here (the game keeps no time). */
@@ -161,3 +172,5 @@ void ActTick(int tick, bool quiet) {
 
 }  // namespace in
 }  // namespace xd::stream
+
+extern "C" int PortXD_PlaceVisited(uint32_t floor) { return xd::stream::in::PlaceVisited(floor) ? 1 : 0; }  // routes.cpp (0.5.9.1)

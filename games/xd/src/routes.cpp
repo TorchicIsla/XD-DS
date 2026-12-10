@@ -7,11 +7,12 @@
      the Safari Zone's rooms are copies of it too);
    - its recipe (rooms/route_1/room.json, written here at start-up into a folder of the player's data, with our own ground
      and sea models) puts the route far north of the house (the house stays where it was, out of sight and out of reach)
-     and furnishes it with pieces of the player's own disc: Mt. Battle's cliffs and bushes, the Outskirt Stand's crates, the
-     HQ Lab lawn's grass tufts (the pieces the wild grass uses), so nothing of the game is in the program or the APK;
+     and furnishes it with pieces of the player's own disc: Mt. Battle's bushes, the Outskirt Stand's cargo, the HQ Lab
+     lawn's grass tufts (the pieces the wild grass uses), so nothing of the game is in the program or the APK;
    - its grass parts and Pokemon are orre_ds.json's route_grass (the shore, the meadow), battled as the wild grass is
      (unown_field.cpp, PortXD_RouteGrassRoom);
-   - walking off either end takes the hero to that town (each frame here, as the room has no exits of its own there).
+   - walking off either end takes the hero to that town (each frame here, as the room has no exits of its own there), and
+     once Agate has been visited, Gateon Port's way out leads here instead of to the world map (0.5.9.1, below).
    This first version is for testing: the test kit warps in (ROOMS > ROUTE 1) and says where the hero stands, to find the
    place on Gateon's edge where the route will start. */
 #include "xd_routes.h"
@@ -44,6 +45,10 @@ void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
 extern void* floordata;
 bool PortXD_DevGameAction(const char* action);
 void PortXD_RouteGrassRoom(const char* route, int room);  // unown_field.cpp
+int PortXD_PlaceVisited(uint32_t floor);                  // stream_overlay_travel.cpp (0.5.9.1)
+uint32_t GSflagGet(uint32_t id);
+extern void* floor_event_list;  // the rooms' event zones (relglobal.h), among them the planes that lead out of a room
+extern uint32_t* floor_event_list_number;
 }
 
 namespace {
@@ -71,41 +76,126 @@ float PathX(float z) { return 45.f * std::sin(z / 170.f); }
 
 /* ---- our own models (glTF 2.0, written here: positions, vertex colours, triangles; unlit, coloured by their corners) ---- */
 struct Mesh {
-  std::vector<float> pos, col;  // x y z / r g b (0..1)
+  std::vector<float> pos, col, uv;  // x y z / r g b (0..1) / u v (only when the model wears a picture)
+  std::vector<uint8_t> picture;     // that picture (a PNG): the grain below, or the water's ripples
   std::vector<uint16_t> idx;
 };
 
+float Mix(float a, float b, float t) { return a + (b - a) * std::clamp(t, 0.f, 1.f); }
+
 /* a grid of rows (south-going) by columns (east-going), its triangles facing up */
-void Grid(Mesh& m, int rows, int cols) {
+void Grid(Mesh& m, int rows, int cols, int first = 0) {
   for (int k = 0; k + 1 < rows; k++)
     for (int c = 0; c + 1 < cols; c++) {
-      const auto at = [cols](int r, int q) { return static_cast<uint16_t>(r * cols + q); };
+      const auto at = [cols, first](int r, int q) { return static_cast<uint16_t>(first + r * cols + q); };
       m.idx.insert(m.idx.end(), {at(k, c), at(k + 1, c), at(k, c + 1), at(k, c + 1), at(k + 1, c), at(k + 1, c + 1)});
     }
 }
 
+/* 0.5.9.1: a small grain picture (our own, made here: light speckles and short strokes, nearly white) that the ground and the
+   banks wear under their corner colours, so the sand and the grass are not one flat colour. A PNG with its data stored
+   uncompressed (the rooms' reader takes any PNG). */
+uint32_t Crc(const uint8_t* p, size_t n, uint32_t c = 0xFFFFFFFFu) {
+  for (size_t i = 0; i < n; i++) {
+    c ^= p[i];
+    for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+  }
+  return c;
+}
+std::vector<uint8_t> Png(int w, int h, const std::vector<uint8_t>& rgb) {
+  std::vector<uint8_t> raw;
+  for (int y = 0; y < h; y++) raw.push_back(0), raw.insert(raw.end(), rgb.begin() + y * w * 3, rgb.begin() + (y + 1) * w * 3);
+  std::vector<uint8_t> z{0x78, 0x01};
+  for (size_t at = 0; at < raw.size();) {
+    const size_t n = std::min<size_t>(raw.size() - at, 65535);
+    z.push_back(at + n == raw.size() ? 1 : 0);
+    z.push_back(static_cast<uint8_t>(n)), z.push_back(static_cast<uint8_t>(n >> 8));
+    z.push_back(static_cast<uint8_t>(~n)), z.push_back(static_cast<uint8_t>(~n >> 8));
+    z.insert(z.end(), raw.begin() + static_cast<long>(at), raw.begin() + static_cast<long>(at + n));
+    at += n;
+  }
+  uint32_t a = 1, b = 0;
+  for (uint8_t v : raw) a = (a + v) % 65521u, b = (b + a) % 65521u;
+  for (uint32_t v : {b >> 8, b, a >> 8, a}) z.push_back(static_cast<uint8_t>(v));
+  std::vector<uint8_t> out{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+  const auto chunk = [&](const char* type, const std::vector<uint8_t>& d) {
+    const uint32_t n = static_cast<uint32_t>(d.size());
+    for (int i = 3; i >= 0; i--) out.push_back(static_cast<uint8_t>(n >> (8 * i)));
+    const size_t from = out.size();
+    out.insert(out.end(), type, type + 4);
+    out.insert(out.end(), d.begin(), d.end());
+    const uint32_t c = ~Crc(out.data() + from, out.size() - from);
+    for (int i = 3; i >= 0; i--) out.push_back(static_cast<uint8_t>(c >> (8 * i)));
+  };
+  std::vector<uint8_t> hdr;
+  for (int v : {w, h})
+    for (int i = 3; i >= 0; i--) hdr.push_back(static_cast<uint8_t>(v >> (8 * i)));
+  hdr.insert(hdr.end(), {8, 2, 0, 0, 0});  // 8 bits, RGB, no interlacing
+  chunk("IHDR", hdr), chunk("IDAT", z), chunk("IEND", {});
+  return out;
+}
+constexpr int kGrain = 64;
+std::vector<uint8_t> GrainPng() {
+  uint32_t seed = 0x5EED5u;
+  const auto rnd = [&seed] { seed ^= seed << 13, seed ^= seed >> 17, seed ^= seed << 5; return static_cast<float>(seed % 10000u) / 10000.f; };
+  /* soft blotches at three sizes (each repeats evenly across the picture, so the tiles meet without a seam), then a few specks */
+  std::vector<float> v(kGrain * kGrain, 0.f);
+  const struct { int cells; float amount; } octaves[] = {{4, 0.09f}, {8, 0.06f}, {16, 0.04f}};
+  for (const auto& o : octaves) {
+    std::vector<float> g(static_cast<size_t>(o.cells * o.cells));
+    for (float& x : g) x = rnd();
+    const float cell = static_cast<float>(kGrain) / static_cast<float>(o.cells);
+    for (int y = 0; y < kGrain; y++)
+      for (int x = 0; x < kGrain; x++) {
+        const float fx = static_cast<float>(x) / cell, fy = static_cast<float>(y) / cell;
+        const int x0 = static_cast<int>(fx), y0 = static_cast<int>(fy);
+        float tx = fx - static_cast<float>(x0), ty = fy - static_cast<float>(y0);
+        tx = tx * tx * (3.f - 2.f * tx), ty = ty * ty * (3.f - 2.f * ty);
+        const auto at = [&](int i, int j) { return g[static_cast<size_t>((j % o.cells) * o.cells + (i % o.cells))]; };
+        const float top = Mix(at(x0, y0), at(x0 + 1, y0), tx), bottom = Mix(at(x0, y0 + 1), at(x0 + 1, y0 + 1), tx);
+        v[static_cast<size_t>(y * kGrain + x)] += o.amount * Mix(top, bottom, ty);
+      }
+  }
+  for (int s = 0; s < 150; s++) v[static_cast<size_t>(rnd() * kGrain * kGrain) % v.size()] += rnd() < 0.7f ? -0.07f : 0.05f;
+  std::vector<uint8_t> rgb;
+  for (float x : v) {
+    const uint8_t g = static_cast<uint8_t>(std::clamp(0.84f + x, 0.f, 1.f) * 255.f + 0.5f);
+    rgb.insert(rgb.end(), {g, g, g});
+  }
+  return Png(kGrain, kGrain, rgb);
+}
+
 std::vector<uint8_t> Glb(const Mesh& m) {
-  std::vector<uint8_t> bin(m.pos.size() * 4 + m.col.size() * 4 + m.idx.size() * 2);
-  std::memcpy(bin.data(), m.pos.data(), m.pos.size() * 4);  // glTF is little-endian, as is every machine the port runs on
-  std::memcpy(bin.data() + m.pos.size() * 4, m.col.data(), m.col.size() * 4);
-  std::memcpy(bin.data() + (m.pos.size() + m.col.size()) * 4, m.idx.data(), m.idx.size() * 2);
-  while (bin.size() % 4) bin.push_back(0);
+  const bool grain = !m.uv.empty() && !m.picture.empty();
+  const std::vector<uint8_t>& pic = m.picture;
+  struct View { size_t at, size; };
+  std::vector<uint8_t> bin;
+  std::vector<View> views;
+  const auto add = [&](const void* p, size_t n) {
+    views.push_back({bin.size(), n});
+    bin.insert(bin.end(), static_cast<const uint8_t*>(p), static_cast<const uint8_t*>(p) + n);  // glTF is little-endian, as is every machine the port runs on
+    while (bin.size() % 4) bin.push_back(0);
+  };
+  add(m.pos.data(), m.pos.size() * 4);
+  add(m.col.data(), m.col.size() * 4);
+  add(m.idx.data(), m.idx.size() * 2);
+  if (grain) add(m.uv.data(), m.uv.size() * 4), add(pic.data(), pic.size());
   float mn[3] = {1e9f, 1e9f, 1e9f}, mx[3] = {-1e9f, -1e9f, -1e9f};
   for (size_t i = 0; i < m.pos.size(); i++) mn[i % 3] = std::min(mn[i % 3], m.pos[i]), mx[i % 3] = std::max(mx[i % 3], m.pos[i]);
-  const size_t posBytes = m.pos.size() * 4, colBytes = m.col.size() * 4;
-  char json[1800];
-  std::snprintf(json, sizeof json,
-                "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"mesh\":0}],"
-                "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"COLOR_0\":1},\"indices\":2,\"material\":0}]}],"
-                "\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,1,1,1]}}],\"buffers\":[{\"byteLength\":%zu}],"
-                "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":%zu},{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu},"
-                "{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}],"
-                "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":%zu,\"type\":\"VEC3\",\"min\":[%g,%g,%g],\"max\":[%g,%g,%g]},"
-                "{\"bufferView\":1,\"componentType\":5126,\"count\":%zu,\"type\":\"VEC3\"},"
-                "{\"bufferView\":2,\"componentType\":5123,\"count\":%zu,\"type\":\"SCALAR\"}]}",
-                bin.size(), posBytes, posBytes, colBytes, posBytes + colBytes, m.idx.size() * 2, m.pos.size() / 3, mn[0], mn[1], mn[2], mx[0], mx[1],
-                mx[2], m.col.size() / 3, m.idx.size());
-  std::string js = json;
+  const auto n = [](size_t v) { return std::to_string(v); };
+  const auto f = [](float v) { char b[32]; std::snprintf(b, sizeof b, "%g", static_cast<double>(v)); return std::string(b); };
+  std::string js = "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"mesh\":0}],"
+                   "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"COLOR_0\":1" +
+                   std::string(grain ? ",\"TEXCOORD_0\":3" : "") + "},\"indices\":2,\"material\":0}]}],\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,1,1,1]" +
+                   std::string(grain ? ",\"baseColorTexture\":{\"index\":0}" : "") + "}}],";
+  if (grain) js += "\"textures\":[{\"source\":0,\"sampler\":0}],\"samplers\":[{\"wrapS\":10497,\"wrapT\":10497}],\"images\":[{\"bufferView\":4,\"mimeType\":\"image/png\"}],";
+  js += "\"buffers\":[{\"byteLength\":" + n(bin.size()) + "}],\"bufferViews\":[";
+  for (size_t i = 0; i < views.size(); i++) js += (i ? "," : "") + std::string("{\"buffer\":0,\"byteOffset\":") + n(views[i].at) + ",\"byteLength\":" + n(views[i].size) + "}";
+  js += "],\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":" + n(m.pos.size() / 3) + ",\"type\":\"VEC3\",\"min\":[" + f(mn[0]) + "," + f(mn[1]) + "," +
+        f(mn[2]) + "],\"max\":[" + f(mx[0]) + "," + f(mx[1]) + "," + f(mx[2]) + "]},{\"bufferView\":1,\"componentType\":5126,\"count\":" + n(m.col.size() / 3) +
+        ",\"type\":\"VEC3\"},{\"bufferView\":2,\"componentType\":5123,\"count\":" + n(m.idx.size()) + ",\"type\":\"SCALAR\"}";
+  if (grain) js += ",{\"bufferView\":3,\"componentType\":5126,\"count\":" + n(m.uv.size() / 2) + ",\"type\":\"VEC2\"}";
+  js += "]}";
   while (js.size() % 4) js += ' ';
   std::vector<uint8_t> out;
   const auto put32 = [&](uint32_t x) { for (int i = 0; i < 4; i++) out.push_back(static_cast<uint8_t>(x >> (8 * i))); };
@@ -117,39 +207,150 @@ std::vector<uint8_t> Glb(const Mesh& m) {
   return out;
 }
 
-float Mix(float a, float b, float t) { return a + (b - a) * std::clamp(t, 0.f, 1.f); }
+constexpr float kGrainSize = 48.f;  // the grain repeats every this many units
+void Corner(Mesh& m, float x, float y, float z, const float* rgb) {
+  m.pos.insert(m.pos.end(), {x, y, z});
+  m.col.insert(m.col.end(), {rgb[0], rgb[1], rgb[2]});
+  m.uv.insert(m.uv.end(), {x / kGrainSize, z / kGrainSize});
+}
+/* past the north end the way climbs into a hill (the camera looks north, so it sees far past that end) */
+float Cap(float z) {
+  const float k = std::clamp((-560.f - z) / 240.f, 0.f, 1.f);
+  return 90.f * k * k * (3.f - 2.f * k);
+}
+/* how much of the ground is sand at z: 0 at z 40 (all grass) .. 1 at z 180 (all sand) */
+float Sandy(float z) { return std::clamp((z - 40.f) / 140.f, 0.f, 1.f); }
+void GroundColour(float z, int c, float* out) {
+  const bool path = c >= 1 && c <= 3;
+  const float grass[3] = {path ? 0.70f : 0.40f, path ? 0.62f : 0.58f, path ? 0.42f : 0.28f};
+  const float sand[3] = {path ? 0.93f : 0.86f, path ? 0.87f : 0.78f, path ? 0.68f : 0.55f};
+  for (int i = 0; i < 3; i++) out[i] = Mix(grass[i], sand[i], Sandy(z));
+}
+constexpr float kAcross[] = {-kHalf, -22.f, 0.f, 22.f, kHalf};
+void GroundRows(Mesh& m, int from, int to) {
+  const int first = static_cast<int>(m.pos.size() / 3);
+  int rows = 0;
+  for (int z = from; z <= to; z += 20, rows++)
+    for (int c = 0; c < 5; c++) {
+      float rgb[3];
+      GroundColour(static_cast<float>(z), c, rgb);
+      Corner(m, PathX(static_cast<float>(z)) + kAcross[c], Cap(static_cast<float>(z)), static_cast<float>(z), rgb);
+    }
+  Grid(m, rows, 5, first);
+}
 
 /* the walkable ground: sand at the Gateon end, grass towards Agate, a lighter path down the middle (its triangles are the
    room's ground: "collide": "mesh") */
 std::vector<uint8_t> GroundGlb() {
   Mesh m;
-  const float across[] = {-kHalf, -22.f, 0.f, 22.f, kHalf};
-  int rows = 0;
-  for (int z = -500; z <= 500; z += 20, rows++) {
-    const float t = (static_cast<float>(z) - 40.f) / 140.f;  // 0 at z 40 (all grass) .. 1 at z 180 (all sand)
-    for (int c = 0; c < 5; c++) {
-      const bool path = c >= 1 && c <= 3;
-      const float grass[3] = {path ? 0.70f : 0.40f, path ? 0.62f : 0.58f, path ? 0.42f : 0.28f};
-      const float sand[3] = {path ? 0.93f : 0.86f, path ? 0.87f : 0.78f, path ? 0.68f : 0.55f};
-      m.pos.insert(m.pos.end(), {PathX(static_cast<float>(z)) + across[c], 0.f, static_cast<float>(z)});
-      for (int i = 0; i < 3; i++) m.col.push_back(Mix(grass[i], sand[i], t));
-    }
-  }
-  Grid(m, rows, 5);
+  m.picture = GrainPng();
+  GroundRows(m, -500, 500);
   return Glb(m);
 }
 
-/* the sea east of the shore (no collision: the route's east wall keeps the hero on the sand) */
+/* 0.5.9.1: the land round the route, to look at only ("collide": "none"; the walls keep the hero on the route): banks rising
+   from both edges (grass, darker up the slope, bare earth at the top; low dunes along the shore), and the ground and the
+   banks going on past both ends, so the room's black never shows round the route. Before this, Mt. Battle's cliff pieces
+   stood there and showed as thin dark slabs with black between them (Thor, Dec 10). */
+constexpr float kBankOut[] = {0.f, 14.f, 32.f, 56.f, 86.f, 122.f, 164.f, 212.f, 270.f, 360.f, 480.f, 640.f};
+constexpr float kFarSouth = 760.f, kFarNorth = 1100.f;  // how far the land goes past the middle (the hero turns back at 488)
+float Bump(float a, float b) { return std::sin(a * 0.071f + b * 0.023f) * std::cos(a * 0.031f - b * 0.057f); }
+void BankColour(float z, float up, float* out) {
+  const float low[3] = {0.40f, 0.58f, 0.28f}, mid[3] = {0.27f, 0.45f, 0.21f}, top[3] = {0.47f, 0.41f, 0.31f};
+  const float dune[3] = {0.86f, 0.78f, 0.55f}, duneGrass[3] = {0.64f, 0.67f, 0.42f}, duneTop[3] = {0.47f, 0.57f, 0.31f};
+  const float t = Sandy(z);
+  for (int i = 0; i < 3; i++) {
+    const float g = up < 0.5f ? Mix(low[i], mid[i], up * 2.f) : Mix(mid[i], top[i], (up - 0.5f) * 2.f);
+    const float s = up < 0.5f ? Mix(dune[i], duneGrass[i], up * 2.f) : Mix(duneGrass[i], duneTop[i], (up - 0.5f) * 2.f);
+    out[i] = Mix(g, s, t);
+  }
+}
+/* the east side's coast: the land north of it, the sea south of it; it leaves the route's edge at the shore and runs away
+   north-east, wavering, so the sea's edge is not one straight line */
+float CoastZ(float out) { return kShore - 0.45f * out + 18.f * Bump(out, 3.f); }
+void Bank(Mesh& m, float side, float zFrom, float zTo, bool coast) {
+  const int first = static_cast<int>(m.pos.size() / 3), cols = static_cast<int>(std::size(kBankOut));
+  int rows = 0;
+  for (float z = zFrom; z <= zTo + 0.1f; z += 20.f, rows++) {
+    const float sandy = Sandy(z);
+    const float tall = Mix(82.f, 34.f, sandy) + 22.f * Bump(z, side * 40.f);  // dunes by the sea are low
+    for (int c = 0; c < cols; c++) {
+      const float out = kBankOut[c], k = std::clamp(out / 212.f, 0.f, 1.f), rise = k * k * (3.f - 2.f * k);
+      const float inland = coast ? CoastZ(out) - z : 1000.f;  // how far north of the coast (east side only)
+      const float fade = std::clamp(inland / 90.f, 0.f, 1.f);
+      float y = std::max(Cap(z), (tall * rise + (c > 0 ? 3.f * Bump(z * 1.7f, out) : 0.f)) * fade);
+      y = std::max(y, 0.f);  // never below the route (the sea runs under the east bank)
+      if (inland < 0.f && c > 0) y = std::max(-6.f, inland * 0.06f);  // into the sea, under the water
+      float rgb[3];
+      BankColour(z, std::clamp(rise + 0.12f * Bump(out, z), 0.f, 1.f), rgb);
+      if (coast) {  // a strip of sand along the water
+        const float beach = 1.f - std::clamp(inland / 50.f, 0.f, 1.f), sand[3] = {0.86f, 0.78f, 0.55f};
+        for (int i = 0; i < 3; i++) rgb[i] = Mix(rgb[i], sand[i], beach);
+      }
+      Corner(m, PathX(z) + side * (kHalf + out), y, z, rgb);
+    }
+  }
+  /* the rows go south and, on the east side, the columns go east, so both face up; the west side's columns go west, so its
+     triangles are turned round to face up too */
+  const size_t from = m.idx.size();
+  Grid(m, rows, cols, first);
+  if (side < 0)
+    for (size_t i = from; i + 2 < m.idx.size(); i += 3) std::swap(m.idx[i + 1], m.idx[i + 2]);
+}
+std::vector<uint8_t> LandGlb() {
+  Mesh m;
+  m.picture = GrainPng();
+  GroundRows(m, -static_cast<int>(kFarNorth), -500);  // the ground on past both ends (the walkable part is ground.glb)
+  GroundRows(m, 500, static_cast<int>(kFarSouth));
+  Bank(m, -1.f, -kFarNorth, kFarSouth, false);  // west, the whole way
+  Bank(m, 1.f, -kFarNorth, kShore + 20.f, true);  // east, down to its coast (the sea lies east of the sand)
+  return Glb(m);
+}
+
+/* 0.5.9.1: the water's ripples (our own picture, made here): soft crossing swells, nearly white, with a few bright glints;
+   the waves fit the picture a whole number of times, so the tiles meet without a seam */
+std::vector<uint8_t> WavesPng() {
+  constexpr int n = 64;
+  constexpr float tau = 6.2831853f;
+  uint32_t seed = 0xC0A57u;
+  const auto rnd = [&seed] { seed ^= seed << 13, seed ^= seed >> 17, seed ^= seed << 5; return static_cast<float>(seed % 10000u) / 10000.f; };
+  std::vector<float> v(n * n);
+  for (int y = 0; y < n; y++)
+    for (int x = 0; x < n; x++) {
+      const float u = static_cast<float>(x) / n, w = static_cast<float>(y) / n;
+      const float a = std::sin(tau * (2.f * w + 0.35f * std::sin(tau * u)));   // long swells across
+      const float b = std::sin(tau * (3.f * u + 2.f * w + 0.25f * std::sin(tau * 2.f * w)));  // shorter ones, slanting
+      const float crest = std::max(0.f, a * 0.6f + b * 0.4f);
+      v[static_cast<size_t>(y * n + x)] = 0.84f + 0.12f * crest * crest + 0.03f * rnd();
+    }
+  for (int s = 0; s < 40; s++) v[static_cast<size_t>(rnd() * n * n) % v.size()] = 1.f;  // glints
+  std::vector<uint8_t> rgb;
+  for (float x : v) {
+    const uint8_t g = static_cast<uint8_t>(std::clamp(x, 0.f, 1.f) * 255.f + 0.5f);
+    rgb.insert(rgb.end(), {g, g, g});
+  }
+  return Png(n, n, rgb);
+}
+
+/* the sea east of the shore, out to the edge of sight (no collision: the route's east wall keeps the hero on the sand): a white
+   line of surf on the sand's edge, clear shallows, then deeper and darker blue further out, all wearing the ripples */
 std::vector<uint8_t> SeaGlb() {
   Mesh m;
+  m.picture = WavesPng();
+  static constexpr float out[] = {0.f, 5.f, 16.f, 70.f, 320.f, 1600.f};
+  static constexpr float shade[][3] = {{0.93f, 0.97f, 0.97f}, {0.62f, 0.88f, 0.88f}, {0.38f, 0.78f, 0.84f}, {0.18f, 0.56f, 0.74f}, {0.08f, 0.38f, 0.60f}, {0.05f, 0.28f, 0.48f}};
+  constexpr int cols = static_cast<int>(std::size(out));
   int rows = 0;
-  for (int z = static_cast<int>(kShore); z <= 500; z += 20, rows++) {
-    const float x = PathX(static_cast<float>(z)) + kHalf;
-    const float near = std::clamp((static_cast<float>(z) - kShore) / 60.f, 0.f, 1.f);  // the water starts where the sand does
-    m.pos.insert(m.pos.end(), {x, -1.f, static_cast<float>(z), x + 320.f, -1.f, static_cast<float>(z)});
-    m.col.insert(m.col.end(), {Mix(0.40f, 0.46f, near), Mix(0.62f, 0.76f, near), Mix(0.45f, 0.82f, near), 0.10f, 0.40f, 0.56f});
+  for (int z = -static_cast<int>(kFarNorth); z <= static_cast<int>(kFarSouth); z += 20, rows++) {  // it starts under the east bank
+    const float zf = static_cast<float>(z), x = PathX(zf) + kHalf;
+    for (int c = 0; c < cols; c++) {
+      const float px = x + out[c];
+      m.pos.insert(m.pos.end(), {px, c == 0 ? -0.6f : -1.f, zf});
+      m.col.insert(m.col.end(), {shade[c][0], shade[c][1], shade[c][2]});
+      m.uv.insert(m.uv.end(), {px / 60.f, zf / 60.f});
+    }
   }
-  Grid(m, rows, 2);
+  Grid(m, rows, cols);
   return Glb(m);
 }
 
@@ -176,16 +377,9 @@ std::string Recipe() {
   std::vector<std::string> pieces, patches, walls;
   pieces.push_back(R"({ "gltf": "parts/ground.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "mesh" })");
   pieces.push_back(R"({ "gltf": "parts/sea.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");
-  /* Mt. Battle's cliffs along both sides (the east side only north of the shore) */
-  for (int z = 470; z >= -470; z -= 70) {
-    const float zf = static_cast<float>(z);
-    pieces.push_back(R"({ "from": "D2_out", "model": 0, "joint": 84, "at": )" + At(PathX(zf) - kHalf - 45.f - 25.f * Rand01(), -6, zf) +
-                     R"(, "turn": )" + Num(-6.f + 12.f * Rand01()) + R"(, "scale": )" + Num(0.33f + 0.05f * Rand01()) + R"(, "group": "cliffs" })");
-    if (zf < kShore - 30.f)
-      pieces.push_back(R"({ "from": "D2_out", "model": 0, "joint": 84, "at": )" + At(PathX(zf) + kHalf + 40.f + 25.f * Rand01(), -6, zf) +
-                       R"(, "turn": )" + Num(-6.f + 12.f * Rand01()) + R"(, "scale": )" + Num(0.33f + 0.05f * Rand01()) + R"(, "group": "cliffs" })");
-  }
-  /* bushes along the meadow's edges, the lawn's flat green under two of the meadow's patches */
+  pieces.push_back(R"({ "gltf": "parts/land.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");  // 0.5.9.1: the banks round it
+  /* bushes along the meadow's edges (0.5.9.1: Mt. Battle's cliffs and lawn are gone: the cliffs showed as thin dark slabs and
+     the lawn brought its own dark shading; the banks and the grain on the ground stand in for them) */
   const int bushes[] = {85, 82, 86, 51};
   for (int i = 0, z = 60; z >= -470; z -= 55, i++) {
     const float zf = static_cast<float>(z), side = (i % 2 == 0) ? -1.f : 1.f;
@@ -193,12 +387,10 @@ std::string Recipe() {
                      At(PathX(zf) + side * (kHalf - 12.f - 8.f * Rand01()), 0, zf) + R"(, "turn": )" + Num(360.f * Rand01()) +
                      R"(, "scale": 0.9, "group": "bushes" })");
   }
-  pieces.push_back(R"({ "from": "D2_out", "model": 1, "joint": 15, "at": )" + At(PathX(-250.f) - 40.f, 1.2f, -250.f) + R"(, "group": "lawn" })");
-  pieces.push_back(R"({ "from": "D2_out", "model": 1, "joint": 15, "at": )" + At(PathX(-420.f) + 30.f, 1.2f, -420.f) + R"(, "group": "lawn" })");
-  /* crates on the sand, out of the path (they stop the hero) */
+  /* cargo on the sand, out of the path (it stops the hero): the Outskirt Stand's ship's wheel and its neighbour (0.5.9.1: its
+     green bin is gone, it looked out of place) */
   pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 139, "at": )" + At(PathX(440.f) - 80.f, 0, 440.f) + R"(, "turn": 20, "group": "cargo", "collide": "box" })");
   pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 93, "at": )" + At(PathX(330.f) + 85.f, 0, 330.f) + R"(, "group": "cargo", "collide": "box" })");
-  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 145, "at": )" + At(PathX(180.f) - 85.f, 0, 180.f) + R"(, "group": "cargo", "collide": "box" })");
   /* the grass: two kinds of tuft over each patch of route_grass (the patches battled in), from a fixed seed */
   int k = 0;
   for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
@@ -279,7 +471,7 @@ void Prepare(engine::mods::LoadOptions& options) {
   const fs::path room = folder / "rooms" / kRoute;
   const std::string recipe = Recipe();
   if (!WriteIfChanged(room / "room.json", recipe) || !WriteIfChanged(room / "parts" / "ground.glb", GroundGlb()) ||
-      !WriteIfChanged(room / "parts" / "sea.glb", SeaGlb())) {
+      !WriteIfChanged(room / "parts" / "sea.glb", SeaGlb()) || !WriteIfChanged(room / "parts" / "land.glb", LandGlb())) {
     sWhy = "its files could not be written to the game's data folder";
     std::fprintf(stderr, "[routes] Route 1's files could not be written to %s: no Route 1\n", folder.string().c_str());
     return;
@@ -329,13 +521,51 @@ extern "C" void PortXD_RouteWhere(char* out, size_t size) {
   std::fprintf(stderr, "[routes] the hero stands in %s\n", out);
 }
 
+/* ---- 0.5.9.1: Gateon Port's way out leads to Route 1 ----
+   Once Agate Village has been visited (its world-map place marked visited, or the story past the Agate elder, as the
+   companion's Gen 3 trade counts Gateon), walking out of Gateon Port goes to Route 1's south end instead of to the world
+   map; before that it stays the world map's (the story's road to the Outskirt Stand and Phenac). The world map is still
+   one walk away: Route 1's north end is Agate, a place on it. The change is the game's own exit rows of Gateon, set in
+   memory while the hero is in Gateon (the rows a mod room's "exits" writes: script 0x05960004 with the room, entrance,
+   and 1 for a room or 0 for the world map), and put back as they were when the switch is off or Agate not yet visited. */
+struct EventRow {
+  uint8_t type, pad;
+  uint16_t floor;
+  uint32_t arg, script, args[4];
+};
+static_assert(sizeof(EventRow) == 0x1C, "floor_event_list rows are 0x1C bytes");
+constexpr uint32_t kWorldMap = 0x38E, kLeaveScript = 0x05960004u;
+bool AgateVisited() {
+  static bool seen = false;  // once seen, for this run (the story keeps it from then on anyway)
+  seen = seen || GSflagGet(0x3C4) >= 270 || PortXD_PlaceVisited(kAgate) != 0;
+  return seen;
+}
+void GateonWayOut(bool toRoute) {
+  if (floor_event_list == nullptr || floor_event_list_number == nullptr) return;
+  auto* rows = static_cast<EventRow*>(floor_event_list);
+  int changed = 0, found = 0;
+  for (uint32_t i = 0; i < *floor_event_list_number; i++) {
+    EventRow& e = rows[i];
+    if (e.floor != kGateon || e.type != 1 || e.script != kLeaveScript) continue;
+    const bool worldMapRow = e.args[0] == kWorldMap && e.args[2] == 0, routeRow = e.args[0] == sFloor && e.args[2] == 1;  // no row of the game leads to our room
+    found += worldMapRow || routeRow;
+    if (toRoute && worldMapRow) e.args[0] = sFloor, e.args[1] = 0, e.args[2] = 1, changed++;  // Route 1's south end (its entrance 0)
+    else if (!toRoute && routeRow) e.args[0] = kWorldMap, e.args[1] = 0, e.args[2] = 0, changed++;
+  }
+  static bool told = false;
+  if (changed != 0) std::fprintf(stderr, "[routes] Gateon Port's way out now leads to %s (%d exit row(s))\n", toRoute ? "Route 1" : "the world map", changed);
+  else if (found == 0 && !told) std::fprintf(stderr, "[routes] Gateon Port has no world-map exit row of the kind expected: its way out stays the world map's\n");
+  told = told || found == 0;
+}
+
 /* each frame (the developer menu's frame, as the Unown's): off either end of Route 1, on to that town.
    Only once the hero has stood on the route for a moment: while the room loads, the game still gives the hero's old place or
    (0, 0, 0), which lies far past the south end, and a warp sent then, in the middle of the room's loading, left the game black
    and stuck (Thor, Dec 10). */
 extern "C" void PortXD_RoutesFrame(void) {
-  static int steady = 0;
+  static int steady = 0, tick = 0;
   if (sFloor == 0 || floordata == nullptr) return;
+  if (static_cast<uint32_t>(GSfloorGetCurrent()) == kGateon && ++tick % 30 == 1) GateonWayOut(AgateVisited());  // 0.5.9.1
   if (static_cast<uint32_t>(GSfloorGetCurrent()) != sFloor) {
     sLeaving = false, steady = 0;
     return;

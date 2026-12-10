@@ -1,2 +1,2 @@
-69056 /home/runner/work/Orre-DualS/Orre-DualS/build/android/arm64/games/xd/libmain.so
-407904760 /home/runner/work/Orre-DualS/Orre-DualS/build/android/arm64/games/xd/libxdgame.so
+481996048 /home/runner/work/ORRe/ORRe/build/android/arm64/games/xd/libxdgame.so
+69024 /home/runner/work/ORRe/ORRe/build/android/arm64/games/xd/libmain.so

@@ -40,10 +40,6 @@ Bring your adventure to life with a fully integrated second screen featuring:
 
 <p align="center"><img src="docs/dual-screen/slides/gba-link.jpg" width="100%" alt="Your GBA games, plugged in"></p>
 
-## 🚧 Coming Soon
-
-In-game shiny indicators, more immersive Unown battles, and fuller Pokémon XG support!
-
 ## 📋 Requirements
 
 - An Android device. Built for dual-screen handhelds like the AYN Thor; on a single screen the game runs without the companion.

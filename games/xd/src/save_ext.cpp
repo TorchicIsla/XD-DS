@@ -126,12 +126,13 @@ int PortXD_SaveExtBeforeWrite(const uint8_t* image, size_t size) {
     if (h.save == nullptr) continue;
     std::vector<uint8_t> data = h.save();
     if (data.empty()) continue;
+    const bool needed = h.required || (h.requiredNow != nullptr && h.requiredNow());  // 0.5.9.1: required while in use
     se::Section s;
     s.name = h.name;
     s.version = h.version;
-    s.required = h.required;
+    s.required = needed;
     s.data = std::move(data);
-    if (h.required) required.push_back(h.name);
+    if (needed) required.push_back(h.name);
     file.sections.push_back(std::move(s));
   }
   sRequiredNow = required;

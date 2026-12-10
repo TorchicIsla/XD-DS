@@ -48,7 +48,26 @@ struct RumorDef {
   int game, nat, spot, level, step;
   bool birds; // the three legendary birds purified first
 };
-/* the legendary homes, in unown_field.cpp's kHomes order (the test kit's ids, names and places) */
+/* the legendary homes (the test kit's ids, names and places; Duking's letters, pda_mail.cpp, are in this order too).
+   0.5.9.1: this order is the code's own: a home's place in the data file's list is found by its species (kHomeNats), so the
+   list may be reordered or added to without mixing up the chains, the letters or a save's caught marks. */
+const int kHomeNats[] = {377, 378, 379, 380, 381, 383, 382, 384, 250, 244, 243, 245, 150, 386};
+static_assert(sizeof kHomeNats / sizeof kHomeNats[0] == kHomeIdCount, "one National Dex number per home id");
+/* the data file's place of the home with this index here (-1: not in the list), and the reverse (-1: not one of these) */
+int HomeListIndexOf(int slot) {
+  if (slot < 0 || slot >= kHomeIdCount) return -1;
+  const int n = std::min(PortXD_LegendHomeCount(), 32);
+  for (int i = 0; i < n; i++)
+    if (PortXD_LegendHomeNat(i) == kHomeNats[slot]) return i;
+  return -1;
+}
+int HomeSlotOf(int listIndex) {
+  if (listIndex < 0) return -1;
+  const int nat = PortXD_LegendHomeNat(listIndex);
+  for (int k = 0; k < kHomeIdCount; k++)
+    if (kHomeNats[k] == nat) return k;
+  return -1;
+}
 const char* const kHomeIds[] = {"regirock", "regice", "registeel", "latias", "latios", "groudon", "kyogre", "rayquaza", "hooh", "entei", "raikou", "suicune", "mewtwo", "deoxys"};
 const char* const kHomeNames[] = {"Regirock", "Regice", "Registeel", "Latias", "Latios", "Groudon", "Kyogre", "Rayquaza", "Ho-Oh", "Entei", "Raikou", "Suicune", "Mewtwo", "Deoxys"};
 const char* const kHomePlaces[] = {"Rock Poké Spot", "Cave Poké Spot", "Cipher Key Lair", "Phenac City", "Phenac City, after Latias", "by Kaminko's house", "Gateon Port",
@@ -340,8 +359,7 @@ void RewardsTick(int tick, bool quiet) {
   }
   /* 0.5.8: the legendary homes (unown_field.cpp) and their chains. Not tied to the GBA game in the slot: only XD's story,
      the chain and the keys. Only a catch in the legendary's own battle counts (unown_field's "legend_homes" marks), so one
-     traded in skips nothing. Order (kHomeIds): 0-2 Regis, 3 Latias, 4 Latios, 5 Groudon, 6 Kyogre, 7 Rayquaza, 8 Ho-Oh,
-     9-11 Entei / Raikou / Suicune, 12 Mewtwo, 13 Deoxys. */
+     traded in skips nothing. 0.5.9.1: each legendary is found in the list by its species (kHomeNats), not by its place. */
   const int homeCount = std::min(PortXD_LegendHomeCount(), 32);
   uint16_t homeRow[32] = {};
   for (int i = 0; i < homeCount; i++) {
@@ -349,7 +367,7 @@ void RewardsTick(int tick, bool quiet) {
     homeRow[i] = it != w.rowOf.end() ? static_cast<uint16_t>(it->second) : 0;
   }
   const uint32_t here = PortXD_LegendHomesCaught();
-  const auto got = [&](int i) { return ((here >> i) & 1) != 0; };
+  const auto got = [&](int i) { return i >= 0 && ((here >> i) & 1) != 0; };  // i: a place in the list (-1: not there)
   /* the keys for the Regis: a Wailord and a Relicanth in the party, both the player's own (their trainer ID) */
   bool wailord = false, relicanth = false, wailordAny = false, relicanthAny = false;  // in the party; anywhere (party or PC)
   if (const Hero* hero = static_cast<const Hero*>(savedataGetStatus(nullptr, 2))) {
@@ -379,19 +397,24 @@ void RewardsTick(int tick, bool quiet) {
   for (int j = 0; j < 3; j++)
     w.jstarter[kJohtoSpot[j]] = !w.xg && jpick != 0 && kJohto[j] != jpick && w.rowOf.count(kJohto[j]) && !hasCaught(kJohto[j]) ? kJohto[j] : 0;
   uint32_t live = 0;
-  const auto unlock = [&](int i, bool yes) { if (yes) live |= 1u << i; };
+  const auto unlock = [&](int i, bool yes) { if (i >= 0 && yes) live |= 1u << i; };
   if (!w.xg && w.legends) {
-    for (int i : {0, 1, 2}) unlock(i, afterKeyLair && wailord && relicanth);
-    for (int i : {3, 4}) unlock(i, afterStory && got(0) && got(1) && got(2));
-    unlock(5, got(3));
-    unlock(6, got(4));
-    unlock(7, got(5) && got(6));
-    unlock(8, afterStory && birds >= 3);
-    for (int i : {9, 10, 11}) unlock(i, got(8));
-    unlock(12, got(9) && got(10) && got(11) && lugia);
-    bool all = true;
-    for (int i = 0; i < 13; i++) all &= got(i);
-    unlock(13, all);
+    /* each one's place in the list, by kHomeIds' order (0.5.9.1) */
+    const auto at = [](int slot) { return HomeListIndexOf(slot); };
+    const int regirock = at(0), regice = at(1), registeel = at(2), latias = at(3), latios = at(4), groudon = at(5), kyogre = at(6),
+              rayquaza = at(7), hooh = at(8), entei = at(9), raikou = at(10), suicune = at(11), mewtwo = at(12), deoxys = at(13);
+    for (int i : {regirock, regice, registeel}) unlock(i, afterKeyLair && wailord && relicanth);
+    for (int i : {latias, latios}) unlock(i, afterStory && got(regirock) && got(regice) && got(registeel));
+    unlock(groudon, got(latias));
+    unlock(kyogre, got(latios));
+    unlock(rayquaza, got(groudon) && got(kyogre));
+    unlock(hooh, afterStory && birds >= 3);
+    for (int i : {entei, raikou, suicune}) unlock(i, got(hooh));
+    unlock(mewtwo, got(entei) && got(raikou) && got(suicune) && lugia);
+    bool all = true;  // Deoxys: every other one of these caught
+    for (int k = 0; k < kHomeIdCount; k++)
+      if (k != 13) all &= got(at(k));
+    unlock(deoxys, all);
   }
   const uint32_t chainLive = live;  // unlocked by the chains
   if (sKitRumor >= 0 && sKitRumor < homeCount && !w.xg) live |= 1u << sKitRumor;  // the test kit: even if caught already
@@ -399,8 +422,10 @@ void RewardsTick(int tick, bool quiet) {
   if (sKitRumor >= 0 && got(sKitRumor)) PortXD_LegendHomesSetCaught(here & ~(1u << sKitRumor));  // forced: back for another test
   /* Duking's letter for each unlocked legendary, as real mail in the P★DA (pda_mail.cpp), once */
   if (w.pdamail && !w.xg)
-    for (int i = 0; i < homeCount; i++)
-      if ((((chainLive >> i) & 1) && !got(i)) || i == sKitRumor) PortXD_MailDeliver(i);  // the test kit's unlock sends its letter too
+    for (int i = 0; i < homeCount; i++) {
+      const int letter = HomeSlotOf(i);  // 0.5.9.1: the letters are in kHomeIds' order; a home not among them has none
+      if (letter >= 0 && ((((chainLive >> i) & 1) && !got(i)) || i == sKitRumor)) PortXD_MailDeliver(letter);  // the test kit's unlock sends its letter too
+    }
   /* 0.5.9: Kaminko's letter (Complete Pokedex, after the story, a fossil never had): come to the manor */
   {
     const engine::settings::Registry& reg = engine::settings::Global();
@@ -412,12 +437,14 @@ void RewardsTick(int tick, bool quiet) {
   if (w.pdamail && !w.xg && !(sGiftsGot & 8u) && GateonVisited()) PortXD_MailDeliver(xd::pdamail::WailmerLetter());
   /* rumors (the companion: SPECIAL page, Duking's mail on Home): one per home */
   std::string rumors;
-  for (int i = 0; i < homeCount && i < kHomeIdCount; i++) {
+  for (int i = 0; i < homeCount; i++) {
+    const int slot = HomeSlotOf(i);  // 0.5.9.1: its id by species (a home not among kHomeIds is left out, as before)
+    if (slot < 0) continue;
     const int nat = PortXD_LegendHomeNat(i);
     const bool isLive = ((live >> i) & 1) && !got(i);
     for (int k = 0; k < 4; k++)
       if (kRumors[k].nat == nat && isLive && w.rumor < 0) w.rumor = k, w.force = sKitRumor == i;
-    rumors += std::string(i ? "," : "") + "{\"id\":\"" + kHomeIds[i] + "\",\"nat\":" + JNum(nat) + ",\"row\":" + JNum(homeRow[i]) + ",\"live\":" + (isLive ? "1" : "0") +
+    rumors += std::string(rumors.empty() ? "" : ",") + "{\"id\":\"" + kHomeIds[slot] + "\",\"nat\":" + JNum(nat) + ",\"row\":" + JNum(homeRow[i]) + ",\"live\":" + (isLive ? "1" : "0") +
               ",\"caught\":" + (got(i) ? "1" : "0") + ",\"test\":" + (sKitRumor == i ? "1" : "0") + ",\"birds\":" + JNum(birds) + ",\"story\":" + (afterStory ? "1" : "0") +
               ",\"keylair\":" + (afterKeyLair ? "1" : "0") + ",\"keys\":" + JNum((wailord ? 1 : 0) + (relicanth ? 2 : 0)) + "}";
   }

@@ -236,6 +236,7 @@ std::string LegalJson(const XdMon& m, int level, const std::array<uint8_t, 6>& i
     case 2: return tag("orre", "A gift from XD: DS");
     case 3: return tag("orre", "Fished in Orre");
     case 4: return tag("orre", "Revived by Kaminko");
+    case 5: return tag("orre", "Caught in XD: DS's own wild");  // 0.5.9.1
     default: break;
     }
     const uint16_t shadow = m.ShadowId();

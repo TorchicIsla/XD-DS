@@ -15,6 +15,9 @@ struct Handler {
   std::vector<uint8_t> (*save)() = nullptr;
   bool (*load)(const uint8_t* data, size_t size, uint16_t version) = nullptr;
   void (*reset)() = nullptr;
+  /* 0.5.9.1: required only while this says so (data kept nowhere else, like Pokémon left at the Day Care). A required
+     section refuses the save when the extension file is missing, damaged or from another save, instead of dropping it. */
+  bool (*requiredNow)() = nullptr;
 };
 
 void Register(const Handler& handler);

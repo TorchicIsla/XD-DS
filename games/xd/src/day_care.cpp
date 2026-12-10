@@ -155,7 +155,8 @@ int EggNat() {
 int Count() { return (S.slot[0].used ? 1 : 0) + (S.slot[1].used ? 1 : 0); }
 
 /* 0.5.9: Pokémon the companion made (the trade page's legality tags): personality value -> how it came (1 hatched at the Day
-   Care, 2 a gift from the companion, 3 fished, 4 revived from a fossil). Kept with the save ("orre_made"). */
+   Care, 2 a gift from the companion, 3 fished, 4 revived from a fossil; 0.5.9.1: 5 caught in one of XD: DS's own battles).
+   Kept with the save ("orre_made"). */
 std::map<uint32_t, uint8_t> sMade;
 struct MadeExt {
   MadeExt() {
@@ -193,6 +194,9 @@ struct SaveExt {
     h.name = "day_care";
     h.version = 1;
     h.required = false;
+    /* 0.5.9.1: a Pokémon left here lives only in this section (it left the party), so while one is here the section is
+       required: a save whose extension file is missing, damaged or can't be written is refused rather than losing it */
+    h.requiredNow = [] { return Count() > 0; };
     h.save = [] {
       std::vector<uint8_t> d;
       const auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; i++) d.push_back(static_cast<uint8_t>(v >> (8 * i))); };
@@ -494,6 +498,8 @@ extern "C" int32_t PortXD_GiftPokemonMade(int32_t row, int32_t level, int32_t ki
   MarkMade(p, kind);
   return r;
 }
+/* 0.5.9.1: a Pokémon caught in one of XD: DS's own battles (kind 5), marked by the catch hook (unown_field.cpp) */
+extern "C" void PortXD_MarkMade(void* pokemon, int32_t kind) { MarkMade(pokemon, kind); }
 /* how the companion made a Pokémon (its personality value), 0: not by the companion (as far as this save knows) */
 extern "C" int32_t PortXD_MadeKind(uint32_t pid) {
   const auto it = sMade.find(pid);

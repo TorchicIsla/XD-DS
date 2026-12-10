@@ -57,6 +57,7 @@ void GSmodelSetBoundCheck(void* model, uint8_t enable);
 void GSmodelSetRenderCamera(void* model, void* camera);
 uintptr_t pokemonGetStatus(void* pokemon, uint16_t id, uint16_t kind, uint16_t index);
 uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
+void PortXD_MarkMade(void* pokemon, int32_t kind);  // day_care.cpp (0.5.9.1)
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, UfVec* out);
 void peopleSetPos(uint32_t groupID, uint32_t peopleID, UfVec* pos);
 uint32_t peopleGetHumanID(int32_t groupID, int32_t peopleID);
@@ -95,15 +96,34 @@ constexpr int kGrass = 101;
 constexpr int kOver = 102;
 const char* Tag(int spot) { return spot == kLegend ? "legend" : spot == kGrass ? "grass" : spot == kOver ? "overworld" : "unown"; }
 /* the homes are ORRE DS's data file's (legendary_homes; the built-in copy holds the places picked on the test kit; Regirock,
-   Groudon and Kyogre (x3, in the water) moved on Dec 3). The list and its order are fixed: the chains (stream_overlay.cpp)
-   and the saved "caught" marks count on it. */
+   Groudon and Kyogre (x3, in the water) moved on Dec 3). 0.5.9.1: the order no longer matters: the chains
+   (stream_overlay_rewards.cpp) find each legendary by species, and the saved "caught" marks are species too. */
 using Home = xd::orreds::Home;
 const std::vector<Home>& Homes() { return xd::orreds::Current().homes; }  // read on first use, never before the game starts
 constexpr int kHomeMax = 32;                                               // the caught and unlocked marks are 32 bits
 int HomeCount() { return std::min(static_cast<int>(Homes().size()), kHomeMax); }
 uint16_t sHomeRow[kHomeMax] = {};  // the game's row of each (stream_overlay.cpp)
 uint32_t sHomeLive = 0;              // unlocked now (stream_overlay.cpp)
-uint32_t sHomeCaught = 0;            // caught in its own battle, saved (only these count for the chains)
+uint32_t sHomeCaught = 0;            // caught in its own battle, saved (only these count for the chains); bit per home
+/* 0.5.9.1: what the save held, until the homes list may be read (never before the game starts): species (version 2), or
+   from older saves bits by place in the list (version 1: the list they were made with, today's). Species no longer in the
+   list stay here, so they are saved again and count once the list has them back. */
+std::vector<uint16_t> sCaughtNats;
+uint32_t sCaughtOldBits = 0;
+bool sCaughtPending = false;
+void ResolveHomes() {
+  if (!sCaughtPending || HomeCount() == 0) return;
+  sCaughtPending = false;
+  sHomeCaught = sCaughtOldBits, sCaughtOldBits = 0;
+  std::vector<uint16_t> unknown;
+  for (const uint16_t nat : sCaughtNats) {
+    bool found = false;
+    for (int i = 0; i < HomeCount(); i++)
+      if (Homes()[i].nat == nat) sHomeCaught |= 1u << i, found = true;
+    if (!found) unknown.push_back(nat);
+  }
+  sCaughtNats = std::move(unknown);
+}
 struct Legend {
   uint16_t row = 0, room = 0;
   uint8_t level = 0;
@@ -239,20 +259,46 @@ struct HomesExt {
   HomesExt() {
     xd::saveext::Handler h;
     h.name = "legend_homes";
-    h.version = 1;
+    h.version = 2;  // 0.5.9.1: the caught legendaries by National Dex number (two bytes each); 1 was bits by place in the list
     h.required = false;
-    h.save = [] { return std::vector<uint8_t>{static_cast<uint8_t>(sHomeCaught), static_cast<uint8_t>(sHomeCaught >> 8), static_cast<uint8_t>(sHomeCaught >> 16), static_cast<uint8_t>(sHomeCaught >> 24)}; };
+    h.save = [] {
+      ResolveHomes();
+      std::vector<uint8_t> d;
+      const auto put = [&d](uint16_t nat) { d.push_back(static_cast<uint8_t>(nat)), d.push_back(static_cast<uint8_t>(nat >> 8)); };
+      if (sCaughtPending) {  // the list could not be read (no data file): an old save's places kept as 0x8000 + place
+        for (int i = 0; i < 32; i++)
+          if ((sCaughtOldBits >> i) & 1) put(static_cast<uint16_t>(0x8000u | static_cast<unsigned>(i)));
+      } else {
+        for (int i = 0; i < HomeCount(); i++)
+          if ((sHomeCaught >> i) & 1) put(static_cast<uint16_t>(Homes()[i].nat));
+      }
+      for (const uint16_t nat : sCaughtNats) put(nat);
+      return d;
+    };
     h.load = [](const uint8_t* d, size_t n, uint16_t v) {
-      if (v != 1 || n < 4) return false;
-      sHomeCaught = d[0] | (d[1] << 8) | (d[2] << 16) | (static_cast<uint32_t>(d[3]) << 24);
+      if (v == 1 && n >= 4) {
+        sHomeCaught = 0, sCaughtNats.clear();
+        sCaughtOldBits = d[0] | (d[1] << 8) | (d[2] << 16) | (static_cast<uint32_t>(d[3]) << 24);
+        sCaughtPending = true;
+        return true;
+      }
+      if (v != 2 || n % 2 != 0) return false;
+      sHomeCaught = 0, sCaughtOldBits = 0, sCaughtNats.clear();
+      for (size_t i = 0; i + 2 <= n; i += 2) {
+        const uint16_t nat = static_cast<uint16_t>(d[i] | d[i + 1] << 8);
+        if (nat & 0x8000u) sCaughtOldBits |= 1u << (nat & 31u);  // an old save's place, kept (see save)
+        else sCaughtNats.push_back(nat);
+      }
+      sCaughtPending = true;
       return true;
     };
-    h.reset = [] { sHomeCaught = 0; };
+    h.reset = [] { sHomeCaught = 0, sCaughtOldBits = 0, sCaughtNats.clear(), sCaughtPending = false; };
     xd::saveext::Register(h);
   }
 } sHomesExt;
 /* this room's legendary: unlocked, not caught, in kHomes order (so Latias before Latios) */
 void LegendForRoom(int32_t room) {
+  ResolveHomes();
   for (int i = 0; i < HomeCount(); i++) {
     if (!((sHomeLive >> i) & 1) || ((sHomeCaught >> i) & 1) || sHomeRow[i] == 0 || Homes()[i].room != static_cast<uint16_t>(room)) continue;
     if (sLegend.home != i) sLegend.caught = false;
@@ -1076,13 +1122,22 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
 
 /* the catch hook: an Unown caught in our battle takes its letter off this save's list */
 extern "C" void PortXD_UnownOnCaught(void* pokemon) {
-  if (S.battleSpot == kGrass) return;  // a wild grass Pokemon: nothing of ours to mark
+  /* 0.5.9.1: anything caught in one of our own battles (grass, the towns' Pokémon, an Unown, a legendary at its home), and
+     the Johto starters that visit the Poké Spots after "Hero of Orre" (the original XD has no wild ones; Gen 1-2 rows are
+     their National Dex numbers), is marked as made by XD: DS, so the trade page's legality tag says where it came from
+     instead of judging it by XD's own random numbers */
+  if (pokemon != nullptr) {
+    const uint16_t row = pokemonBiosGetPokemonDataId(pokemon);
+    if (S.battleSpot >= 0 || row == 152 || row == 155 || row == 158) PortXD_MarkMade(pokemon, 5);
+  }
+  if (S.battleSpot == kGrass) return;  // a wild grass Pokemon: nothing more of ours to mark
   if (S.battleSpot == kOver) {
     O.caught = true;
     return;
   }
   if (S.battleSpot == kLegend && pokemon != nullptr && pokemonBiosGetPokemonDataId(pokemon) == sLegend.row) {
     sLegend.caught = true;
+    ResolveHomes();  // 0.5.9.1: a save's marks first, so this catch adds to them
     if (sLegend.home >= 0) sHomeCaught |= 1u << sLegend.home;
     std::fprintf(stderr, "[legend] row %u caught (home %d)\n", static_cast<unsigned>(sLegend.row), sLegend.home);
     return;
@@ -1101,8 +1156,8 @@ extern "C" void PortXD_LegendHomes(const uint16_t* rows, uint32_t live) {
   for (int i = 0; i < HomeCount(); i++) sHomeRow[i] = rows[i];
   sHomeLive = live;
 }
-extern "C" uint32_t PortXD_LegendHomesCaught(void) { return sHomeCaught; }
-extern "C" void PortXD_LegendHomesSetCaught(uint32_t mask) { sHomeCaught = mask, sRespawn = true; }  // the test kit
+extern "C" uint32_t PortXD_LegendHomesCaught(void) { ResolveHomes(); return sHomeCaught; }
+extern "C" void PortXD_LegendHomesSetCaught(uint32_t mask) { ResolveHomes(), sHomeCaught = mask, sRespawn = true; }  // the test kit
 
 /* for the companion and the test kit */
 /* the test kit: PLACE LEGENDARY HERE and the legendary size */

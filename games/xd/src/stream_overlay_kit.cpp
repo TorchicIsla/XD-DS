@@ -736,9 +736,12 @@ void KitTick(int tick, bool quiet) {
     } else if (v == "forcerumor") {
       const std::string id = a;
       sKitRumor = -1;
+      int slot = -1;
       for (int k = 0; k < kHomeIdCount; k++)
-        if (id == kHomeIds[k]) sKitRumor = k;
-      ok = true, msg = sKitRumor >= 0 ? std::string(kHomeNames[sKitRumor]) + " is unlocked at its home this session (" + kHomePlaces[sKitRumor] + ")." : "Legendary override off.";
+        if (id == kHomeIds[k]) slot = k, sKitRumor = HomeListIndexOf(k);  // 0.5.9.1: its place in the list, by species
+      ok = true, msg = sKitRumor >= 0 ? std::string(kHomeNames[slot]) + " is unlocked at its home this session (" + kHomePlaces[slot] + ")."
+                       : slot >= 0   ? std::string(kHomeNames[slot]) + " has no home in this data file."
+                                     : "Legendary override off.";
       sRewardsNow = sSlotNow = true;
     } else if (v == "bossteams") {
       /* 0.5.9: every boss battle's opposing teams, from the disc, into boss_teams.txt and the log (for Challenge mode) */
@@ -855,7 +858,7 @@ void KitTick(int tick, bool quiet) {
     const char* last = PortXD_DevMenuLastStatus();
     t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
          ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
-         ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kHomeIds[sKitRumor] : "") + ",\"last\":" + JsonString(last ? last : "") +
+         ",\"rumor\":" + JsonString(HomeSlotOf(sKitRumor) >= 0 ? kHomeIds[HomeSlotOf(sKitRumor)] : "") + ",\"last\":" + JsonString(last ? last : "") +
          ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"uplaced\":" + JNum([] {
            int m = 0, room = 0;
            float x, y, z, f;

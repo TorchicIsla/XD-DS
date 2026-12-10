@@ -46,22 +46,28 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     };
 
     /* Select + B / L / R drive the companion (B: back, L / R: previous / next page); Select + the D-pad moves the companion's
-       highlight and Select + A taps it. The game never sees those presses; Select itself still reaches the game as usual.
-       0.5.9: the button is a setting (the companion's ⚙ ▸ COMPANION ▸ CONTROLLER): Select, L3 or R3, held or tapped. Tapped,
-       one press moves the controller to the bottom screen and the next brings it back. L3 and R3 never reach the game. */
+       highlight and Select + A taps it. The game never sees those presses (0.5.9.1: nor the button itself, Select included).
+       0.5.9: the button is a setting (the companion's ⚙ ▸ COMPANION ▸ CONTROLLER): Select, L3 or R3. L3 and R3 never reach the game.
+       0.5.9.1: one button does both, no setting for it any more: a TAP (let go within kTapMs, nothing used on the companion
+       meanwhile) moves the controller to the bottom screen until the next tap; a HOLD works the companion only while the button
+       is down (pressing it moves the controller there at once, letting go brings it back). The badge shows while it's there. */
+    private static final long kTapMs = 300;
     private int ctlKey = KeyEvent.KEYCODE_BUTTON_SELECT;
-    private boolean ctlTap, ctlOn;
-    private boolean selectHeld; // the companion's button is down (hold), or the controller is on the bottom screen (tap)
+    private boolean ctlOn;
+    private boolean selectHeld; // the controller is on the bottom screen (the button is held, or was tapped)
+    private boolean ctlDown, ctlWasOn, ctlUsed; // the button is down; the controller was there before this press; the companion was used meanwhile
+    private long ctlDownAt;
     private final java.util.HashSet<Integer> swallowed = new java.util.HashSet<>();
 
-    /** From the companion's settings: "sel", "l3" or "r3", and whether a tap switches instead of a hold. */
+    /** From the companion's settings: "sel", "l3" or "r3" (the second value, the old HOLD / SWITCH choice, isn't used any more). */
     void setCompanionButton(String which, boolean tap) {
         final int key = "l3".equals(which) ? KeyEvent.KEYCODE_BUTTON_THUMBL : "r3".equals(which) ? KeyEvent.KEYCODE_BUTTON_THUMBR : KeyEvent.KEYCODE_BUTTON_SELECT;
         handler.post(() -> {
-            if (key == ctlKey && tap == ctlTap) return;
-            ctlKey = key; ctlTap = tap;
+            if (key == ctlKey) return;
+            ctlKey = key;
             setCtlOn(false);
             selectHeld = false;
+            ctlDown = false;
         });
     }
 
@@ -75,19 +81,22 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     public boolean dispatchKeyEvent(KeyEvent e) {
         final int k = e.getKeyCode(), a = e.getAction();
         if (k == ctlKey) {
-            if (ctlTap) {
-                if (a == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) setCtlOn(!ctlOn);
-                selectHeld = ctlOn;
-            } else {
-                if (a == KeyEvent.ACTION_DOWN) selectHeld = true;
-                else if (a == KeyEvent.ACTION_UP) selectHeld = false;
+            if (a == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { // (a press whose release was lost starts over)
+                ctlDown = true; ctlWasOn = ctlOn; ctlUsed = false; ctlDownAt = e.getEventTime();
+                setCtlOn(true); // the controller is the companion's at once, for a hold
+            } else if (a == KeyEvent.ACTION_UP && ctlDown) {
+                ctlDown = false;
+                final boolean tap = !ctlUsed && e.getEventTime() - ctlDownAt < kTapMs;
+                // a tap switches (on if it was off, off if it was on); a hold gives the controller back, unless it was switched here before
+                setCtlOn(tap ? !ctlWasOn : ctlWasOn);
             }
-            if (k != KeyEvent.KEYCODE_BUTTON_SELECT) return true; // L3 / R3: the companion's alone
-            return ctlTap ? true : super.dispatchKeyEvent(e); // a tap that switches screens isn't the game's Select
+            selectHeld = ctlOn;
+            return true; // the button is the companion's (Select too: a press that switches screens isn't the game's Select)
         }
         final String name = keyName(k);
         final boolean ours = name != null;
         if (ours && companion != null && a == KeyEvent.ACTION_DOWN && (selectHeld || swallowed.contains(k))) {
+            if (ctlDown) ctlUsed = true; // used while held: a hold, whatever its length
             if (e.getRepeatCount() == 0 || name.length() == 2) { // the D-pad repeats while held
                 swallowed.add(k);
                 companion.key(name);
@@ -120,6 +129,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         if (companion != null && (e.getSource() & android.view.InputDevice.SOURCE_JOYSTICK) != 0) {
             final int x = Math.round(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_X)), y = Math.round(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_Y));
             if (selectHeld && (x != 0 || y != 0)) {
+                if (ctlDown) ctlUsed = true; // used while held: a hold
                 if (x != hatX || y != hatY) companion.key(y < 0 ? "up" : y > 0 ? "dn" : x < 0 ? "lt" : "rt");
                 hatX = x; hatY = y;
                 return true;
@@ -563,6 +573,41 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
                 } catch (Exception e) {
                     b.append("(unown_maps.txt could not be read: ").append(e.getMessage()).append(")\n\n");
                 }
+            }
+            /* 0.5.9.1: the start of this run too (the newest 800 lines below lose it after a few minutes of play, and with it the
+               lines that say what was made at start-up: the routes, the grass, the mods): the first 250 lines (without the data mods' one-per-number lines) of the game's own log
+               file of this run (logs/play_<date>_p<this process>.log; else the newest play log) */
+            try {
+                final String mine = "_p" + android.os.Process.myPid() + ".log";
+                File best = null;
+                for (File logs : new File[] {new File(getFilesDir(), "logs"), new File(folder.getParentFile(), "logs")}) {
+                    final File[] all = logs.listFiles();
+                    if (all == null) continue;
+                    for (File f : all) {
+                        final String n = f.getName();
+                        if (!n.startsWith("play_") || !n.endsWith(".log")) continue;
+                        if (n.endsWith(mine)) { best = f; break; }
+                        if (best == null || f.lastModified() > best.lastModified()) best = f;
+                    }
+                    if (best != null && best.getName().endsWith(mine)) break;
+                }
+                if (best != null) {
+                    b.append("==== start of this run (the first lines of ").append(best.getName()).append(") ====\n");
+                    try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(best), "UTF-8"))) {
+                        int n = 0, skipped = 0;
+                        for (String line; n < 250 && (line = r.readLine()) != null; ) {
+                            if (line.startsWith("[mods] data: ")) { skipped++; continue; } // each changed number of the data mods: hundreds of lines
+                            b.append(line).append('\n');
+                            n++;
+                        }
+                        if (skipped > 0) b.append("(").append(skipped).append(" \"[mods] data:\" lines left out)\n");
+                    }
+                    b.append('\n');
+                } else {
+                    b.append("(no log file of this run was found)\n\n");
+                }
+            } catch (Exception e) {
+                b.append("(the start of this run could not be read: ").append(e.getMessage()).append(")\n\n");
             }
             b.append("==== app log (newest last) ====\n");
             try {

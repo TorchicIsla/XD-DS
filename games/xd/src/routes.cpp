@@ -64,6 +64,7 @@ constexpr float kShore = 120.f; // the sea lies east of the route from here sout
 
 bool sOn = false;
 uint32_t sFloor = 0;
+std::string sWhy = "the game has not started yet";  // why there is no Route 1, for the test kit (0.5.9.1)
 bool sLeaving = false;
 
 float PathX(float z) { return 45.f * std::sin(z / 170.f); }
@@ -270,6 +271,7 @@ namespace xd::routes {
 void Prepare(engine::mods::LoadOptions& options) {
   sOn = false, sFloor = 0;
   if (!Wanted()) {
+    sWhy = xd::xg::On() ? "this is Pokemon XG" : "Settings > Routes is off (turn it on and restart the game)";
     std::fprintf(stderr, "[routes] Routes are off (Settings > Routes, or Pokemon XG): no Route 1\n");
     return;
   }
@@ -278,6 +280,7 @@ void Prepare(engine::mods::LoadOptions& options) {
   const std::string recipe = Recipe();
   if (!WriteIfChanged(room / "room.json", recipe) || !WriteIfChanged(room / "parts" / "ground.glb", GroundGlb()) ||
       !WriteIfChanged(room / "parts" / "sea.glb", SeaGlb())) {
+    sWhy = "its files could not be written to the game's data folder";
     std::fprintf(stderr, "[routes] Route 1's files could not be written to %s: no Route 1\n", folder.string().c_str());
     return;
   }
@@ -302,6 +305,7 @@ void AfterLoad() {
   for (const engine::mods::AddedRow& r : xd::added::Rows())
     if (r.table == "floordata" && r.mod == kModId && r.key == kRoute) sFloor = r.id;
   if (sFloor == 0) {
+    sWhy = "its room could not be made (the mods' messages in the session export say why)";
     std::fprintf(stderr, "[routes] Route 1's room was not made (see the mods' messages above): no Route 1\n");
     return;
   }
@@ -313,6 +317,7 @@ void AfterLoad() {
 }  // namespace xd::routes
 
 extern "C" uint32_t PortXD_RouteFloor(void) { return sFloor; }
+extern "C" const char* PortXD_RouteWhy(void) { return sWhy.c_str(); }  // the test kit (0.5.9.1)
 
 /* where the hero stands, for the test kit: "room 0x99 at (x, y, z)" (and in the log) */
 extern "C" void PortXD_RouteWhere(char* out, size_t size) {
@@ -324,17 +329,27 @@ extern "C" void PortXD_RouteWhere(char* out, size_t size) {
   std::fprintf(stderr, "[routes] the hero stands in %s\n", out);
 }
 
-/* each frame (the developer menu's frame, as the Unown's): off either end of Route 1, on to that town */
+/* each frame (the developer menu's frame, as the Unown's): off either end of Route 1, on to that town.
+   Only once the hero has stood on the route for a moment: while the room loads, the game still gives the hero's old place or
+   (0, 0, 0), which lies far past the south end, and a warp sent then, in the middle of the room's loading, left the game black
+   and stuck (Thor, Dec 10). */
 extern "C" void PortXD_RoutesFrame(void) {
+  static int steady = 0;
   if (sFloor == 0 || floordata == nullptr) return;
   if (static_cast<uint32_t>(GSfloorGetCurrent()) != sFloor) {
-    sLeaving = false;
+    sLeaving = false, steady = 0;
     return;
   }
   if (sLeaving || fightIsFight() != 0 || windowGetActiveID() != 0 || GSfloorIsFloorPushed()) return;
   struct { float x, y, z; } p{};
   peopleGetPos(0, 0x64, &p);
   const float z = p.z - kOff;
+  if (steady < 30) {  // half a second standing inside the route first
+    const bool on = std::fabs(z) < kEnd - 8.f && std::fabs(p.x - PathX(z)) < kHalf + 10.f;
+    steady = on ? steady + 1 : 0;
+    if (steady == 30) std::fprintf(stderr, "[routes] Route 1: the hero stands on it at (%.0f, %.0f, %.0f)\n", static_cast<double>(p.x), static_cast<double>(p.y), static_cast<double>(p.z));
+    return;
+  }
   const uint32_t to = z > kEnd ? kGateon : z < -kEnd ? kAgate : 0;
   if (to == 0) return;
   sLeaving = PortXD_DevGameAction(("warp " + std::to_string(to) + " 0").c_str());

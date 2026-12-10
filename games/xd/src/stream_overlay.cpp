@@ -1221,6 +1221,22 @@ void CompanionLive(int tick) {
                            "over 20 ms: %d, over 33 ms: %d, over 100 ms: %d\n",
                    secs, times.size(), times.size() / secs, sum / times.size(), static_cast<double>(p99),
                    p99 > 0 ? 1000.0 / p99 : 0.0, over20, over33, over100);
+      /* 0.5.9.1: the same frames in pairs. With in-between pictures (60 a second from the game's 30) a picture of the game and
+         an in-between one follow each other and the gaps alternate, long and short; a pair is one picture of the game (about
+         33 ms). Even pairs with uneven halves = the picture is steady; uneven pairs = it really stutters. Odd and even
+         halves are averaged apart to show which is the long one. */
+      if (times.size() >= 4) {
+        std::vector<float> pairs;
+        double half[2] = {0, 0};
+        for (size_t i = 0; i + 1 < times.size(); i += 2) pairs.push_back(times[i] + times[i + 1]), half[0] += times[i], half[1] += times[i + 1];
+        double psum = 0;
+        int pover40 = 0, pover50 = 0;
+        for (const float p : pairs) psum += p, pover40 += p > 40.f, pover50 += p > 50.f;
+        const size_t pk = pairs.size() - 1 - pairs.size() / 100;
+        std::nth_element(pairs.begin(), pairs.begin() + static_cast<std::ptrdiff_t>(pk), pairs.end());
+        std::fprintf(stderr, "[frame pacing] in pairs: %zu, average %.2f ms, slowest 1%% %.1f ms, over 40 ms: %d, over 50 ms: %d; halves %.2f / %.2f ms\n",
+                     pairs.size(), psum / pairs.size(), static_cast<double>(pairs[pk]), pover40, pover50, half[0] / pairs.size(), half[1] / pairs.size());
+      }
       times.clear(), since = start;
     }
   }

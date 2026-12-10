@@ -246,6 +246,7 @@ const ItemFound* FindItem(const char* english) {
     }
     sItemsRead = named > 50; // the game's text not loaded yet: try again later
     if (!sItemsRead) sItemsByKey.clear();
+    else std::fprintf(stderr, "[companion] item names ready: %d of the game's items read (%zu names to look up by)\n", named, sItemsByKey.size());  // 0.5.9.1
   }
   const auto it = sItemsByKey.find(ItemKey(english));
   if (it != sItemsByKey.end()) return &it->second;
@@ -490,6 +491,9 @@ void RewardsTick(int tick, bool quiet) {
     else if (!ready[k]) msg = "Not unlocked yet.";
     else if (k == 3 && !(floorNow >= 0x90 && floorNow <= 0xA2)) msg = "Go to Gateon Port to receive it.";
     else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
+    /* 0.5.9.1: the Wailmer comes with its Mystic Water or not yet (the item list is read from the game's text: until the
+       name is found, the request waits instead of giving it without the item) */
+    else if (k == 3 && FindItem("Mystic Water") == nullptr) done = false, wait = "Getting its Mystic Water ready…";
     else {
       const auto it = w.rowOf.find(kGifts[k].nat);
       /* 0.5.9: the Wailmer gift has taken a shine to you (friendship 220), holds a Mystic Water and knows Body Slam (34),

@@ -21,14 +21,17 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+#include <map>
 #include <mutex>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -153,6 +156,73 @@ std::string MemoryText(const MemNow& m) {
   return text;
 }
 
+/* 0.5.9.1: which threads used the CPU since the last [device] line (about a minute), as a share of one core: the game's own
+   thread, the graphics threads, the sound, the companion's page... from /proc/self/task/<id>/stat (its user and system
+   time, fields 14 and 15 after the name). A thread at 100% has one core to itself. Read-only, once a minute. */
+void LogThreadCpu() {
+  struct Seen { std::string name; unsigned long long ticks = 0; };
+  static std::map<long, Seen> before;
+  static unsigned long long beforeMs = 0;
+  const unsigned long long nowMs = TickMs();
+  const long hz = sysconf(_SC_CLK_TCK);
+  std::map<long, Seen> now;
+  std::error_code ec;
+  for (const auto& e : std::filesystem::directory_iterator("/proc/self/task", ec)) {
+    const long tid = std::strtol(e.path().filename().c_str(), nullptr, 10);
+    if (tid <= 0) continue;
+    std::FILE* f = std::fopen((e.path() / "stat").c_str(), "rb");
+    if (f == nullptr) continue;
+    char buf[512] = {};
+    const size_t n = std::fread(buf, 1, sizeof buf - 1, f);
+    std::fclose(f);
+    const std::string s(buf, n);
+    const size_t open = s.find('('), close = s.rfind(')');
+    if (open == std::string::npos || close == std::string::npos || close < open) continue;
+    Seen t;
+    t.name = s.substr(open + 1, close - open - 1);
+    /* after ") ": state(3) ppid(4) ... utime(14) stime(15): the 12th and 13th words */
+    const char* p = s.c_str() + close + 2;
+    unsigned long long field[13] = {};
+    for (int i = 0; i < 13 && *p != '\0'; ++i) {
+      char* end = nullptr;
+      field[i] = std::strtoull(p, &end, 10);
+      if (end == p) {  // the state letter
+        while (*p != '\0' && *p != ' ') ++p;
+      } else {
+        p = end;
+      }
+      while (*p == ' ') ++p;
+    }
+    t.ticks = field[11] + field[12];
+    now[tid] = t;
+  }
+  if (beforeMs != 0 && hz > 0 && nowMs > beforeMs) {
+    const double wallTicks = static_cast<double>(nowMs - beforeMs) / 1000.0 * static_cast<double>(hz);
+    std::vector<std::pair<double, std::string>> used;
+    double all = 0;
+    for (const auto& [tid, t] : now) {
+      const auto b = before.find(tid);
+      const unsigned long long was = b != before.end() ? b->second.ticks : 0;
+      if (t.ticks < was) continue;
+      const double share = 100.0 * static_cast<double>(t.ticks - was) / wallTicks;
+      all += share;
+      if (share >= 0.5) used.emplace_back(share, t.name);
+    }
+    std::sort(used.begin(), used.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+    std::string line = "[threads] since the last line, CPU as a share of one core:";
+    for (size_t i = 0; i < used.size() && i < 8; ++i) {
+      char part[64];
+      std::snprintf(part, sizeof part, "%s %s %.0f%%", i ? "," : "", used[i].second.c_str(), used[i].first);
+      line += part;
+    }
+    char tail[96];
+    std::snprintf(tail, sizeof tail, " (%zu threads, all together %.0f%%)", now.size(), all);
+    std::fprintf(stderr, "%s%s\n", line.c_str(), tail);
+  }
+  before = std::move(now);
+  beforeMs = nowMs;
+}
+
 void LogDeviceState() {
   std::string line = "[device] cpu MHz now/top:";
   for (int c = 0; c < 12; ++c) {
@@ -189,6 +259,7 @@ void LogDeviceState() {
     line += held;
   }
   std::fprintf(stderr, "%s\n", line.c_str());
+  LogThreadCpu();
 }
 
 bool SDLCALL LowMemoryWatch(void*, SDL_Event* event) {

@@ -5,8 +5,11 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 ## v0.5.9.1
 ### Added
 - **Route 1 (a test version):** a walk between Gateon Port and Agate Village, from the sand by the sea into a meadow, with wild Pokémon in its tall grass (Wingull, Krabby, Marill, Horsea and Slowpoke by the shore; Electrike, Whismur, Nidoran ♂, Oddish, and Hoothoot at night in the meadow; their levels follow the story). It's made from your own disc when the game starts. Settings › Routes turns it on or off. For now the test kit takes you there (ROOMS › ROUTE 1); walking off its north end brings you to Agate Village, its south end to Gateon Port.
+- **Pokémon walk about (a test version, off to begin with):** Settings › Pokemon walk about lets the Pokémon in the towns wander round their spots instead of standing still, with the walk animations the port's Safari Zone uses. They never walk through walls or people and wait when you're in the way; press A next to one for a battle, as before.
 
 ### Changed
+- **A calmer companion page:** it checks the game's files about 70 times a minute instead of 230 (every half second still in battles), for a little less battery and heat. Nothing on the page changes.
+- **The companion's controller button does both, tap and hold:** tap it and the D-pad, A, B, L and R work the bottom screen until you tap it again; hold it and they work the bottom screen only while it's held. The HOLD / SWITCH choice in ⚙ › COMPANION › CONTROLLER is gone (pick the button there as before).
 - **Brought up to the PC port's 0.9.0** (from 0.8.13). What it brings to the Thor:
   - Online rooms for up to 4 or 8 people, with their own rules and shareable setups; the online and team pages are drawn as the game's own windows.
   - Battles on one device: two players at one game with two controllers.
@@ -19,6 +22,10 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
   - Built from the newest game source (decompilation of 2026-12-07).
 
 ### Fixed
+- **Route 1 no longer leaves the screen black:** arriving on it no longer sends you straight back to Gateon Port while it is still loading.
+- **Wailmer always comes with its Mystic Water:** if the game's item list isn't ready yet, the gift waits a moment instead of arriving without it.
+- **Builds started by hand use the right game source** (the 0.9.0 one).
+- **For testing:** a report now keeps the start of the game's run too (what was made at start-up), and says which threads use the CPU, how even the picture really is (frames in pairs), when the item names are ready, and why Route 1 isn't there when it isn't.
 - **Day Care Pokémon can't be lost with the save's extra data:** while a Pokémon stays at the Day Care, the save needs its extra data. If that data can't be written, or is missing or damaged when the save is loaded, the game now says so and refuses, instead of quietly losing the Pokémon.
 - **Honest trade tags for XD: DS's own catches:** Pokémon caught in the wild grass, in the towns, as Unown, at the legendary homes, and the Johto starters that visit the Poké Spots are now tagged "XD: DS ONLY: Caught in XD: DS's own wild". Before, some of them (like the towns' Medicham) were judged as if the original XD had made them.
 - **Legendary homes saved by species:** the caught legendaries are kept by species, not by their place in the data file's list, and the unlock chains, Duking's letters and the test kit find each legendary by species too. Editing or reordering the list can no longer mix them up. Older saves are read as before.

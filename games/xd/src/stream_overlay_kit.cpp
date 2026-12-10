@@ -707,7 +707,7 @@ void KitTick(int tick, bool quiet) {
         PortXD_RouteWhere(where, sizeof where);
         ok = true, msg = std::string("You stand in ") + where + ". It's in the report too.";
       } else if (PortXD_RouteFloor() == 0) {
-        msg = "Route 1 is not there: Settings > Routes is off, or its room could not be made (the report says why).";
+        msg = std::string("Route 1 is not there: ") + PortXD_RouteWhy() + ".";
       } else {
         send("warp " + std::to_string(PortXD_RouteFloor()) + " 0"), msg = ok ? "To Route 1's south end. Walk north to Agate Village, south to Gateon Port." : msg;
       }

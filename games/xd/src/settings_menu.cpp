@@ -1062,6 +1062,7 @@ const Row kRows[] = {
     {"gameplay.wild_grass", [] { return Tr("Wild Pokemon in grass"); }, 0, false, ""},
     {"gameplay.routes", [] { return Tr("Routes"); }, 0, false, ""},
     {"gameplay.overworld_pokemon", [] { return Tr("Pokemon around Orre"); }, 0, false, ""},
+    {"gameplay.overworld_walk", [] { return Tr("Pokemon walk about"); }, 0, false, ""},
     {"gameplay.complete_dex", [] { return Tr("Complete Pokedex"); }, 0, false, ""},
     {"audio.menu_music", [] { return Tr("Music in menus"); }, 0, false, ""},
     {"controls.button_icons", [] { return Tr("Button pictures"); }, 0, false, ""},

@@ -101,6 +101,13 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.overworld_walk", C::Gameplay, "Pokemon walk about",
+                       "The Pokemon in the towns (Pokemon around Orre) wander round their spots instead of standing still: a few steps, a "
+                       "rest, a few more, never through walls or people, and they wait when you're in the way. Press A next to one for a "
+                       "battle, as before. A test version, off to begin with. Takes effect the next time the game starts.",
+                       false, false)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("gameplay.wild_grass", C::Gameplay, "Wild Pokemon in grass",
                        "Patches of tall grass in Relic Forest, at the foot of Mt. Battle, by Kaminko's house and dry grass at the Outskirt Stand. Walking in them can start "
                        "a battle with a wild Pokemon of that place. The grass is made from your own disc. Not on Pokemon XG. Takes effect "

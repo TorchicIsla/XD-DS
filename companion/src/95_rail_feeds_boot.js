@@ -65,7 +65,7 @@ const load=(f,id)=>{LOADS++;const o=$(id);if(o)o.remove();const sc=document.crea
    everything works as before: party every 1 s, battle every 0.7/1.4 s, the rest every 3 s. */
 let FEEDS=null,FEEDT=0;const FSEEN={},FLAST={},FREG={};
 const fresh=()=>FEEDS&&Date.now()-FEEDT<5000;
-const feed=(f,id)=>{FREG[f]=id;if(fresh()){const st=FEEDS[f];if(st===undefined)return;if(st===FSEEN[f]&&Date.now()-(FLAST[f]||0)<15000)return;FSEEN[f]=st}FLAST[f]=Date.now();load(f,id)};
+const feed=(f,id)=>{FREG[f]=id;if(fresh()){const st=FEEDS[f];if(st===undefined)return;if(st===FSEEN[f]&&Date.now()-(FLAST[f]||0)<60000)return;FSEEN[f]=st}FLAST[f]=Date.now();load(f,id)};
 window.XDFeeds=m=>{if(!m||typeof m!=='object')return;const was=fresh();FEEDS=m;FEEDT=Date.now();if(!was||document.hidden)return;
  for(const f in FREG)if(m[f]!==undefined&&m[f]!==FSEEN[f]){if(f==='dex.js'&&dexLoaded)continue;feed(f,FREG[f])}};
 if(location.protocol!=='https:'){
@@ -74,7 +74,8 @@ if(location.protocol!=='https:'){
  const slow=()=>{feed('rom.js','romf');feed('datause.js','dusef');feed('datafile.js','dfilef');if(!dexLoaded)feed('dex.js','dexf');feed('memo.js','memof');feed('status.js','statf');feed('models.js','modf');feed('where.js','wheref');feed('orre.js','orref');feed('orre_map.js','omapf');feed('items.js','itemsf');feed('gba.js','gbaf');feed('purify.js','purf');feed('story.js','storyf');feed('premake.js','pref');feed('slot.js','slotf');feed('daycare.js','dcf');feed('fish.js','fishf');feed('wild.js','wildf');feed('gbaart.js','gartf');feed('steppal.js','palf');feed('contest.js','conf');feed('travel.js','trvf');feed('spots.js','spotf');feed('rewards.js','rewf');feed('kit.js','kitf');if(KIT&&KIT.on){feed('survey.js','survf');feed('maps.js','mapsf');if(!KITEMS)load('kit_items.js','kitif')}feed('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(document.hidden)return;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)feed('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
- let ft=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++ft%2===0))load('feeds.js','feedsf')},500);
+ /* 0.5.9.1: the list of changed files every 1 s (every 0.5 s in a battle, every 2 s with Lighter companion), and every file again only once a minute when it says nothing changed: about 70 reloads a minute instead of 230 (Thor, Dec 9) */
+ let ft=0;setInterval(()=>{ft++;if(document.hidden)return;if(data.in_battle||(BAT&&BAT.on)||ft%(SET.lite?4:2)===0)load('feeds.js','feedsf')},500);
 }
 function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-22 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+(MAPS&&MAPS.text?'\n\n==== map unown rooms ====\n'+MAPS.text:'')+(SURVEY&&SURVEY.text?'\n\n==== room survey ====\n'+SURVEY.text:'')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');

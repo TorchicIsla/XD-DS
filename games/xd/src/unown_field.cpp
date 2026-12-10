@@ -20,6 +20,7 @@
 
 #include <dolphin/pad.h>
 #include <settings.h>
+#include "xd_locomotion.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,6 +30,7 @@
 #include <ctime>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -55,6 +57,10 @@ void GSmodelSetScale(void* model, UfVec* scale);
 void GSmodelSetRotation(void* model, UfVec* rotation);
 void GSmodelSetBoundCheck(void* model, uint8_t enable);
 void GSmodelSetRenderCamera(void* model, void* camera);
+void* GSmodelGetBound(void* model);                                                        // 0.5.9.1: town Pokemon walk about
+void GSboundGetMinMax(void* bound, UfVec* min, UfVec* max, bool scale, bool rot, bool trans, bool ignoreRoot);
+bool GScolsys2HitCollision(UfVec* start, UfVec* end, float radius, UfVec* hitOut);
+bool GScolsys2HitNpcCollision(UfVec* start, UfVec* end, float radius, UfVec* hitOut);
 uintptr_t pokemonGetStatus(void* pokemon, uint16_t id, uint16_t kind, uint16_t index);
 uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
 void PortXD_MarkMade(void* pokemon, int32_t kind);  // day_care.cpp (0.5.9.1)
@@ -345,6 +351,12 @@ struct OverSlot {
   void* seq = nullptr;
   UfVec at{}, face{};
   bool loaded = false, gone = false;  // gone: caught or beaten this visit
+  /* 0.5.9.1, Settings > Pokemon walk about: its spot (it wanders round it), where it walks to, how long it stands first, its
+     model and the port's walker (walk animations for battle models, as the Safari Zone's Pokemon have) */
+  UfVec home{}, target{};
+  int pause = 0;
+  void* model = nullptr;
+  std::shared_ptr<xd::locomotion::Walker> walker;
 };
 struct OverState {
   int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
@@ -745,6 +757,16 @@ bool OverOn() {
   }
   return on && !PortXD_IsXG();
 }
+/* 0.5.9.1: Settings > Pokemon walk about (off by default): the town Pokemon wander round their spots */
+bool WalkOn() {
+  static bool checked = false, on = false;
+  if (!checked) {
+    const auto& reg = engine::settings::Global();
+    on = reg.Find("gameplay.overworld_walk") != engine::settings::kNoSetting && reg.Bool("gameplay.overworld_walk").Get();
+    checked = floordata != nullptr;
+  }
+  return on;
+}
 int OverPlaceOf(int32_t room) {
   const std::vector<Over>& all = xd::orreds::Current().overworld;
   for (size_t i = 0; i < all.size(); i++)
@@ -805,6 +827,7 @@ void OverPlan(int32_t room) {
     const xd::orreds::OverworldSpot& p = o.spots[static_cast<size_t>(spot)];
     s.at = UfVec{p.x, p.y, p.z};
     s.face = UfVec{0.f, static_cast<float>(GrassRandom() % 628) / 100.f, 0.f};  // each one looks its own way
+    s.home = s.at, s.target = s.at, s.pause = 60 + static_cast<int>(GrassRandom() % 180);  // walking about: not all at once
     O.slots.push_back(s);
     std::fprintf(stderr, "[overworld] %s: row %u (Lv %u%s) at spot %d (%.1f %.1f %.1f)\n", o.place.c_str(), static_cast<unsigned>(s.row), s.level,
                  m->rare ? ", rare" : "", spot, p.x, p.y, p.z);
@@ -837,6 +860,15 @@ int32_t OverSpawnThread() {
     Sequence_SetVisibility(seq, true);
     Sequence_DoAnimation(seq, 0);
     s.seq = seq;
+    s.model = m;
+    if (WalkOn()) {  // 0.5.9.1: legs for walking about (its size and shape as the port's field Pokemon measure theirs)
+      UfVec mn{}, mx{};
+      GSboundGetMinMax(GSmodelGetBound(m), &mn, &mx, false, false, false, false);
+      const float height = mx.y - mn.y;
+      const bool hover = height > 0.001f && mn.y > 0.15f * height, upright = height > 1.15f * (mx.z - mn.z);
+      s.walker = std::make_shared<xd::locomotion::Walker>();
+      s.walker->Attach(static_cast<_GSmodel*>(m), static_cast<int>(s.row), 0, 1.f, height, 17.f, upright, hover, "town pokemon");
+    }
   }
   s.loaded = true;
   if (m == nullptr) s.gone = true;  // nothing stands there: no battle with nothing
@@ -850,6 +882,7 @@ int32_t OverHideThread() {
   if (i >= 0 && i < static_cast<int>(O.slots.size()) && O.slots[static_cast<size_t>(i)].seq != nullptr) {
     Sequence_SetVisibility(O.slots[static_cast<size_t>(i)].seq, false);
     O.slots[static_cast<size_t>(i)].seq = nullptr;
+    O.slots[static_cast<size_t>(i)].model = nullptr, O.slots[static_cast<size_t>(i)].walker.reset();  // 0.5.9.1: its legs go with it
   }
   O.loading = false;
   return 1;
@@ -859,6 +892,69 @@ bool OverStart(int32_t (*fn)(), int slot) {
   if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(fn)) != nullptr) return true;
   O.loading = false;
   return false;
+}
+
+/* ---- 0.5.9.1: walking about (Settings > Pokemon walk about) ----
+   Each one wanders within kWanderR of its spot: it stands a while, picks a place it can walk to in a straight line (no wall,
+   person or other Pokemon in the way, as the game's own collision says), walks there at a stroll and stands again. It waits
+   while the player is in its way. Its ground height stays its spot's (the spots stand on level ground). */
+constexpr float kWanderR = 22.f, kWalkSpeed = 0.4f, kWanderMin = 6.f;
+bool PathClear(const UfVec& from, const UfVec& to) {
+  UfVec a{from.x, from.y + 8.5f, from.z}, b{to.x, to.y + 8.5f, to.z}, hit{};
+  if (GScolsys2HitCollision(&a, &b, 4.f, &hit)) return false;
+  a = UfVec{from.x, from.y + 8.5f, from.z}, b = UfVec{to.x, to.y + 8.5f, to.z};
+  return !GScolsys2HitNpcCollision(&a, &b, 4.f, &hit);
+}
+void NewTarget(OverSlot& s, size_t self) {
+  for (int tries = 0; tries < 6; tries++) {
+    const float ang = static_cast<float>(GrassRandom() % 628) / 100.f, r = kWanderMin + static_cast<float>(GrassRandom() % 100) / 100.f * (kWanderR - kWanderMin);
+    const UfVec c{s.home.x + r * std::sin(ang), s.home.y, s.home.z + r * std::cos(ang)};
+    if (std::hypot(c.x - s.at.x, c.z - s.at.z) < kWanderMin) continue;
+    bool apart = true;
+    for (size_t j = 0; j < O.slots.size(); j++) {
+      const OverSlot& o = O.slots[j];
+      if (j == self || o.gone || o.seq == nullptr) continue;
+      apart = apart && std::hypot(c.x - o.at.x, c.z - o.at.z) > 12.f && std::hypot(c.x - o.target.x, c.z - o.target.z) > 12.f;
+    }
+    if (apart && PathClear(s.at, c)) {
+      s.target = c;
+      return;
+    }
+  }
+  s.target = s.at;  // nowhere to go just now: it stands a while longer
+}
+void OverWalk(const UfVec& hero) {
+  if (!WalkOn() || S.loading || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) return;
+  for (size_t i = 0; i < O.slots.size(); i++) {
+    OverSlot& s = O.slots[i];
+    if (s.seq == nullptr || s.gone || s.model == nullptr || !s.walker) continue;
+    float moved = 0.f;
+    if (s.pause > 0) {
+      s.pause--;
+    } else {
+      const float tx = s.target.x - s.at.x, tz = s.target.z - s.at.z, dist = std::hypot(tx, tz);
+      if (dist < 0.8f) {
+        s.pause = 90 + static_cast<int>(GrassRandom() % 210);  // 1.5 to 5 s
+        NewTarget(s, i);
+      } else {
+        const float step = std::min(kWalkSpeed, dist);
+        const UfVec next{s.at.x + tx / dist * step, s.at.y, s.at.z + tz / dist * step};
+        if (std::hypot(hero.x - next.x, hero.z - next.z) < kOverSolid + 2.f && std::fabs(hero.y - s.at.y) < 15.f) {
+          s.pause = 30;  // the player is in the way: wait
+        } else {
+          s.at = next, moved = step;
+          const float want = std::atan2(tx, tz);  // facing (sin, cos) of its angle, as the entrances
+          s.face.y += std::remainder(want - s.face.y, 6.28318531f) * 0.25f;
+        }
+      }
+    }
+    xd::locomotion::Vec3 p{s.at.x, s.at.y, s.at.z}, r{0.f, s.face.y, 0.f}, k{1.f, 1.f, 1.f};
+    s.walker->Step(moved, p, r, k);
+    UfVec pp{p.x, p.y, p.z}, rr{r.x, r.y, r.z}, kk{k.x, k.y, k.z};
+    GSmodelSetPosition(s.model, &pp);
+    GSmodelSetRotation(s.model, &rr);
+    GSmodelSetScale(s.model, &kk);
+  }
 }
 
 /* each frame in an overworld room. True when its battle was started (the frame stops there). */
@@ -892,6 +988,7 @@ bool OverFrame(int32_t room) {
     if (!Start(&BattleThread)) S.battleSpot = -1, O.battleSlot = -1;
     return true;
   }
+  OverWalk(hero);  // 0.5.9.1
   for (const OverSlot& s : O.slots) {
     if (s.seq == nullptr || s.gone) continue;
     const float dx = hero.x - s.at.x, dz = hero.z - s.at.z, d = std::sqrt(dx * dx + dz * dz);

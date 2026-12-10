@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       decomp_commit:
-        description: "Decompilation commit (must match the port's snapshot; 0.8.8: b577ade49051e72a61263095946a1a91c9e6410d)"
+        description: "Decompilation commit (must match the port's snapshot; 0.9.0: b8457e7929d7ab1bab7b68538692ec9014916abf)"
         required: false
-        default: "b577ade49051e72a61263095946a1a91c9e6410d"
+        default: "b8457e7929d7ab1bab7b68538692ec9014916abf"
 
 permissions:
   contents: write

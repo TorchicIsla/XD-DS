@@ -24,6 +24,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ### Fixed
 - **Route 1 no longer leaves the screen black:** arriving on it no longer sends you straight back to Gateon Port while it is still loading.
+- **No crash after a battle in a town with walking Pokémon:** a battle reloads the room, and the town Pokémon's old models went with it; walking about kept moving those old ones and the game crashed. They now load again where they stood after any battle (the caught or beaten one stays gone).
 - **Route 1 looks finished at the edges:** no more black around it, no thin dark cliff slabs, no dark patches on the meadow (the borrowed lawn's own shading), and no green bin on the beach.
 - **Contests open again:** since the calmer companion page, the bottom screen could take up to a minute to notice that the game had opened the contest, so the game sat paused and looked frozen. The companion now asks for the contest's answer every second while one is opening or closing, and the game keeps its list of changed files up to date while the contest holds it.
 - **Wailmer always comes with its Mystic Water:** if the game's item list isn't ready yet, the gift waits a moment instead of arriving without it.

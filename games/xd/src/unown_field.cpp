@@ -374,6 +374,7 @@ struct OverState {
   std::chrono::steady_clock::time_point cryAt{};
   UfVec cryHero{};
   bool walkThread = false;  // 0.5.9.1: the room's walking thread was started
+  bool fought = false;      // 0.5.9.1: a battle ran since the models were loaded (the room is reloaded after it: they are gone)
 } O;
 /* caught today (gone for the day): room << 8 | spot; cleared when the local day changes */
 std::vector<uint32_t> sOverCaughtToday;
@@ -934,7 +935,8 @@ void NewTarget(OverSlot& s, size_t self) {
    follower's keeper), not from the frame hook at present time: the Thor showed them playing their walk in place and then
    jumping to where they were going, so the model's place is now set where the game updates its models. */
 void OverWalk() {
-  if (!WalkOn() || S.loading || O.crySlot >= 0 || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) return;
+  if (fightIsFight() != 0) O.fought = O.fought || !O.slots.empty();  // the models go with this battle's room reload (see the frame)
+  if (!WalkOn() || O.fought || S.loading || O.crySlot >= 0 || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active() || GSfloorIsFloorPushed()) return;
   UfVec hero{};
   peopleGetPos(0, 0x64, &hero);
   for (size_t i = 0; i < O.slots.size(); i++) {
@@ -1089,7 +1091,21 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   const bool fight = fightIsFight() != 0;
   if (fight) {
     if (S.inBattle) S.fightSeen = true, S.afterFight = 0;
+    O.fought = O.fought || !O.slots.empty();
     return;
+  }
+  /* 0.5.9.1: after any battle the room is loaded again and the town Pokemon's models went with the old one (their pointers
+     then lead into freed memory: walking about wrote to them and the game crashed in the next animation, Thor Dec 10). They
+     are loaded again where they stood; the caught or beaten one stays gone. */
+  if (O.fought) {
+    O.fought = false;
+    for (OverSlot& s : O.slots) {
+      if (s.seq == nullptr && s.loaded) continue;
+      s.seq = nullptr, s.model = nullptr, s.walker.reset(), s.pace = 0.f, s.walked = 0;
+      s.loaded = s.gone;  // the gone one is not loaded again
+    }
+    O.loading = false;
+    std::fprintf(stderr, "[overworld] after a battle: the room was loaded again, so its Pokemon are loaded again too\n");
   }
   /* our battle's fight is over but its thread has not come back for 3 s: it never will (a whiteout warp ended it). The battle
      is over: its lent field goes back, the borrowed row is disarmed, and nothing waits for it any more. */

@@ -200,6 +200,8 @@ M3 T(const M3& a) {
 M3 Ident() { return M3{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}}; }
 V3 Apply(const M3& a, V3 v) { return {a.m[0][0] * v.x + a.m[0][1] * v.y + a.m[0][2] * v.z, a.m[1][0] * v.x + a.m[1][1] * v.y + a.m[1][2] * v.z, a.m[2][0] * v.x + a.m[2][1] * v.y + a.m[2][2] * v.z}; }
 V3 Norm(V3 v) { const float l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); return l > 1e-6f ? V3{v.x / l, v.y / l, v.z / l} : V3{0, 0, 1}; }
+V3 Cross(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+float Dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 /* the joints' euler order and quaternions, as script_puppet_legs.cpp (the port's HSD joints) */
 M3 FromEuler(float x, float y, float z) {
   const float sx = std::sin(x), cx = std::cos(x), sy = std::sin(y), cy = std::cos(y), sz = std::sin(z), cz = std::cos(z);
@@ -276,6 +278,9 @@ struct Draw {
   bool on = false;
   float hand[3] = {}, tip[3] = {}, fl[3] = {};  // world: the rod's end in his hand, its tip, the float
   float sag = 0, splash = 0;
+  float body[3] = {};  // his feet: the rod's faces behind his body are left out (the picture is drawn over the game's)
+  double until = 0;  // drawn only until a little after the game last placed it: when the battle's wipe starts, the pose's
+                     // thread stops with its room and the rod goes at once (the Thor: it stayed through the transition)
 } sDraw;
 int sDrawSeen = 0;  // the first draws of each cast go to the log: drawn, or why not
 double Now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -331,8 +336,29 @@ bool FindJoints(void* model) {
 }
 
 /* after the game's animation, each frame: his right arm into the pose */
+/* the world matrices of a joint and all below it, from its parent's (the hook runs after the game has worked out this frame's
+   matrices: marking them dirty alone may come too late for the picture, so the arm's are put right here too) */
+void Recompute(JObj* j) {
+  const JObj* p = j->parent;
+  if (p == nullptr) return;
+  const M3 l = Local(j);
+  for (int r = 0; r < 3; r++) {
+    for (int c = 0; c < 3; c++)
+      j->mtx[r][c] = (p->mtx[r][0] * l.m[0][c] + p->mtx[r][1] * l.m[1][c] + p->mtx[r][2] * l.m[2][c]) * j->scale[c];
+    j->mtx[r][3] = p->mtx[r][0] * j->translate[0] + p->mtx[r][1] * j->translate[1] + p->mtx[r][2] * j->translate[2] + p->mtx[r][3];
+  }
+  for (JObj* c = j->child; c != nullptr; c = c->next) Recompute(c);
+}
+/* the Thor: his arms stayed down. What the hook did goes to the log once a cast: called, his model or not, the hand moved */
+struct HookSeen {
+  int calls = 0, his = 0;
+  float handBefore[3] = {}, handAfter[3] = {};
+} sSeen;
 void Hook(_GSmodel* model) {
+  sSeen.calls++;
   if (!S.on || model == nullptr || static_cast<void*>(model) != S.model || !S.ok) return;
+  sSeen.his++;
+  for (int k = 0; k < 3; k++) sSeen.handBefore[k] = S.j[kHand]->mtx[k][3];
   float lift, dip, sway, sink;
   Motion(Now(), &lift, &dip, &sway, &sink);
   /* the chain's turning from joint 1 down (joint 0 is the model's place and facing): the model's own frame */
@@ -353,6 +379,8 @@ void Hook(_GSmodel* model) {
   const V3 fore = PitchUp(V3{0.15f, 0.18f, 0.97f}, lift + sway - dip);            // forward, a little up and in
   const M3 shoulder = aim(S.j[kShoulder], S.j[kElbow], w, upper);
   aim(S.j[kElbow], S.j[kHand], shoulder, fore);
+  Recompute(S.j[kShoulder]);
+  for (int k = 0; k < 3; k++) sSeen.handAfter[k] = S.j[kHand]->mtx[k][3];
 }
 
 /* the rod, its line and the float, drawn over the picture (the render's own camera) */
@@ -385,6 +413,9 @@ void DrawRod() {
     d = sDraw;
   }
   if (!d.on) return;
+  /* the report of 12-11 showed the pose's thread waiting out the battle (its room's threads stop): the rod would have been
+     left over the battle, so it is only drawn in the field */
+  if (fightIsFight() != 0 || GSfloorIsFloorPushed() || Now() > d.until) return;
   const bool tell = sDrawSeen++ == 0;
   float view[3][4], p11 = 0, p00 = 0;
   if (!Camera(view, &p11, &p00)) {
@@ -413,35 +444,137 @@ void DrawRod() {
       dl->AddLine(prev, q, IM_COL32(245, 245, 245, 220), std::max(1.f, 1.2f * sc));
       prev = q;
     }
-    const float r = width(0.3f, df, 2.5f);
+    const float r = width(0.75f, df, 6.f);  // big enough to read on the water (the old flat one was)
     if (d.splash > 0.f) dl->AddCircle(ImVec2(f.x, f.y + r * 0.3f), r * 2.0f, IM_COL32(255, 255, 255, static_cast<int>(200 * d.splash)), 0, 2.f * sc);  // a splash ring
-    dl->AddCircleFilled(f, r, IM_COL32(225, 40, 40, 255));
-    dl->AddCircleFilled(ImVec2(f.x, f.y - r * 0.45f), r * 0.55f, IM_COL32(250, 250, 250, 255));
-    dl->AddCircle(f, r, IM_COL32(40, 20, 20, 200), 0, 1.2f * sc);
+    /* the float is a Poke Ball (the Thor: "make the bob itself the Poke Ball"), shaded as a ball lit from the upper left */
+    const ImU32 ink = IM_COL32(25, 25, 30, 255);
+    dl->AddCircleFilled(f, r * 1.08f, ink);                                   // its outline
+    dl->AddCircleFilled(f, r, IM_COL32(200, 200, 206, 255));                  // the white half, in shade
+    dl->AddCircleFilled(ImVec2(f.x - r * 0.12f, f.y - r * 0.1f), r * 0.84f, IM_COL32(250, 250, 252, 255));
+    dl->PathArcTo(f, r, 3.14159265f, 6.2831853f);                             // the red half, on top
+    dl->PathFillConvex(IM_COL32(160, 20, 22, 255));
+    dl->PathArcTo(ImVec2(f.x - r * 0.1f, f.y), r * 0.84f, 3.14159265f, 6.2831853f);
+    dl->PathFillConvex(IM_COL32(228, 40, 38, 255));
+    dl->AddLine(ImVec2(f.x - r, f.y), ImVec2(f.x + r, f.y), ink, std::max(1.f, r * 0.2f));  // the band
+    dl->AddCircleFilled(f, r * 0.34f, ink);                                   // the button
+    dl->AddCircleFilled(f, r * 0.22f, IM_COL32(250, 250, 252, 255));
+    dl->AddCircleFilled(ImVec2(f.x - r * 0.42f, f.y - r * 0.5f), std::max(1.f, r * 0.16f), IM_COL32(255, 235, 235, 255));  // a shine
   }
-  /* the rod (its look after the main series' rod: wood, a red and white reel by the hand, a grey tip): it starts a little behind
-     his hand */
-  const ImVec2 hand = h;
-  h = ImVec2(hand.x - (t.x - hand.x) * 0.1f, hand.y - (t.y - hand.y) * 0.1f);
-  /* thin, as a rod is (the Thor's first look: a plank) */
-  const float wh = width(0.13f, dh, 2.f), wt = width(0.05f, dt, 1.f);
-  const ImVec2 n = ImVec2(t.y - h.y, h.x - t.x);
-  const float nl = std::max(1e-3f, std::sqrt(n.x * n.x + n.y * n.y));
-  const float flip = n.y < 0.f ? -1.f : 1.f;  // u: across the rod, toward the bottom of the screen (the reel hangs under it)
-  const ImVec2 u(flip * n.x / nl, flip * n.y / nl);
-  dl->AddQuadFilled(ImVec2(h.x + u.x * wh, h.y + u.y * wh), ImVec2(t.x + u.x * wt, t.y + u.y * wt), ImVec2(t.x - u.x * wt, t.y - u.y * wt), ImVec2(h.x - u.x * wh, h.y - u.y * wh),
-                    IM_COL32(92, 56, 28, 255));
-  dl->AddLine(ImVec2(h.x + u.x * wh * 0.4f, h.y + u.y * wh * 0.4f), ImVec2(t.x + u.x * wt * 0.4f, t.y + u.y * wt * 0.4f), IM_COL32(150, 100, 55, 255), std::max(1.f, wt * 0.6f));
-  dl->AddCircleFilled(t, std::max(1.5f * sc, wt * 1.1f), IM_COL32(170, 175, 185, 255));  // the tip
-  /* the reel, just past his hand, below the rod: a red and white ball */
-  const float rr = std::max(2.5f * sc, width(0.35f, dh, 2.5f));
-  const ImVec2 rc(hand.x + (t.x - hand.x) * 0.06f + u.x * (wh + rr * 0.8f), hand.y + (t.y - hand.y) * 0.06f + u.y * (wh + rr * 0.8f));
-  dl->AddCircleFilled(rc, rr, IM_COL32(245, 245, 245, 255));
-  dl->PathArcTo(rc, rr, 3.14159265f, 6.2831853f);
-  dl->PathFillConvex(IM_COL32(225, 45, 45, 255));
-  dl->AddLine(ImVec2(rc.x - rr, rc.y), ImVec2(rc.x + rr, rc.y), IM_COL32(40, 30, 30, 255), std::max(1.f, rr * 0.25f));
-  dl->AddCircleFilled(rc, rr * 0.32f, IM_COL32(40, 30, 30, 255));
-  dl->AddCircleFilled(rc, rr * 0.2f, IM_COL32(245, 245, 245, 255));
+  /* the rod, modelled (the Thor: the flat drawing "feels drawn in"): a small 3D rod made of tubes, after the newer games'
+     rods: a cork grip, a silver reel seat, a glossy yellow rod tapering to a silver tip with line guides under it, and a
+     teal-and-silver spinning reel hanging below with its crank and red knob. Each tube is 10 flat faces, lit from above the
+     camera with a shine on the metal, back faces left out and the rest drawn far to near. Its own shapes: nothing from a game. */
+  const V3 Z = Norm(V3{d.tip[0] - d.hand[0], d.tip[1] - d.hand[1], d.tip[2] - d.hand[2]});
+  V3 Y = V3{-Z.x * Z.y, 1.f - Z.y * Z.y, -Z.z * Z.y};  // the world's up, square to the rod
+  Y = Norm(std::fabs(Y.y) < 1e-3f ? V3{1, 0, 0} : Y);
+  const V3 X = Cross(Y, Z);
+  const V3 O{d.hand[0], d.hand[1], d.hand[2]};
+  const auto at = [&](V3 l) { return V3{O.x + X.x * l.x + Y.x * l.y + Z.x * l.z, O.y + X.y * l.x + Y.y * l.y + Z.y * l.z, O.z + X.z * l.x + Y.z * l.y + Z.z * l.z}; };
+  /* the camera: where it is (for the shine and which faces look at it) and its light, up and to the left of the view */
+  const V3 cr{view[0][0], view[0][1], view[0][2]}, cu{view[1][0], view[1][1], view[1][2]}, cb{view[2][0], view[2][1], view[2][2]};
+  const V3 cam{-(cr.x * view[0][3] + cu.x * view[1][3] + cb.x * view[2][3]), -(cr.y * view[0][3] + cu.y * view[1][3] + cb.y * view[2][3]),
+               -(cr.z * view[0][3] + cu.z * view[1][3] + cb.z * view[2][3])};
+  const V3 light = Norm(V3{-0.4f * cr.x + 0.85f * cu.x + 0.5f * cb.x, -0.4f * cr.y + 0.85f * cu.y + 0.5f * cb.y, -0.4f * cr.z + 0.85f * cu.z + 0.5f * cb.z});
+  /* his body, as a standing tube (1.7 units round, 12.5 tall) between the camera and a point: then the point is behind him.
+     The Thor showed the rod's grip drawn over his chest while it was in his far hand. */
+  const auto Hidden = [&](V3 q) {
+    const float dx = q.x - cam.x, dz = q.z - cam.z, ox = cam.x - d.body[0], oz = cam.z - d.body[2], r = 1.7f;
+    const float a = dx * dx + dz * dz, b = 2.f * (ox * dx + oz * dz), c = ox * ox + oz * oz - r * r;
+    const float disc = b * b - 4.f * a * c;
+    if (a < 1e-6f || disc <= 0.f) return false;
+    const float t = (-b - std::sqrt(disc)) / (2.f * a);
+    if (t <= 0.f || t >= 0.97f) return false;
+    const float y = cam.y + (q.y - cam.y) * t;
+    return y > d.body[1] && y < d.body[1] + 12.5f;
+  };
+  struct Face {
+    ImVec2 p[4];
+    int n;
+    float depth;
+    ImU32 col;
+  };
+  std::vector<Face> faces;
+  faces.reserve(400);
+  enum Finish { kMatte, kGloss, kMetal };
+  const auto shade = [&](V3 nrm, V3 pt, const float* rgb, Finish fin) {
+    const V3 v = Norm(V3{cam.x - pt.x, cam.y - pt.y, cam.z - pt.z});
+    const float diff = std::max(0.f, Dot(nrm, light));
+    const V3 hv = Norm(V3{light.x + v.x, light.y + v.y, light.z + v.z});
+    const float sp = fin == kMatte ? 0.f : std::pow(std::max(0.f, Dot(nrm, hv)), fin == kMetal ? 18.f : 40.f) * (fin == kMetal ? 0.85f : 0.55f);
+    const float k = (fin == kMetal ? 0.32f : 0.42f) + (fin == kMetal ? 0.55f : 0.62f) * diff;
+    const auto c = [&](float x) { return static_cast<int>(std::clamp(x * k * 255.f + sp * 255.f, 0.f, 255.f)); };
+    return IM_COL32(c(rgb[0]), c(rgb[1]), c(rgb[2]), 255);
+  };
+  const auto put = [&](const V3* w, int n, V3 nrm, const float* rgb, Finish fin) {
+    V3 mid{0, 0, 0};
+    for (int i = 0; i < n; i++) mid = V3{mid.x + w[i].x / n, mid.y + w[i].y / n, mid.z + w[i].z / n};
+    if (Dot(nrm, V3{cam.x - mid.x, cam.y - mid.y, cam.z - mid.z}) <= 0.f) return;  // facing away
+    if (Hidden(mid)) return;                                                       // behind him
+    Face f{};
+    f.n = n;
+    float dsum = 0;
+    for (int i = 0; i < n; i++) {
+      const float wp[3] = {w[i].x, w[i].y, w[i].z};
+      float dd = 0;
+      if (!ToPicture(view, p11, p00, wp, x0, y0, sc, &f.p[i], &dd)) return;
+      dsum += dd;
+    }
+    f.depth = dsum / n;
+    f.col = shade(nrm, mid, rgb, fin);
+    faces.push_back(f);
+  };
+  /* a tube from a to b (in the rod's own frame), radius r0 to r1, with its ends closed */
+  const auto tube = [&](V3 a, V3 b, float r0, float r1, const float* rgb, Finish fin, bool caps = true) {
+    constexpr int kSeg = 10;
+    const V3 wa = at(a), wb = at(b), ax = Norm(V3{wb.x - wa.x, wb.y - wa.y, wb.z - wa.z});
+    V3 e1 = Cross(ax, std::fabs(ax.y) < 0.9f ? V3{0, 1, 0} : V3{1, 0, 0});
+    e1 = Norm(e1);
+    const V3 e2 = Cross(ax, e1);
+    V3 ra[kSeg], rb[kSeg], nr[kSeg];
+    for (int i = 0; i < kSeg; i++) {
+      const float t = 6.2831853f * i / kSeg, c = std::cos(t), s = std::sin(t);
+      nr[i] = V3{e1.x * c + e2.x * s, e1.y * c + e2.y * s, e1.z * c + e2.z * s};
+      ra[i] = V3{wa.x + nr[i].x * r0, wa.y + nr[i].y * r0, wa.z + nr[i].z * r0};
+      rb[i] = V3{wb.x + nr[i].x * r1, wb.y + nr[i].y * r1, wb.z + nr[i].z * r1};
+    }
+    for (int i = 0; i < kSeg; i++) {
+      const int j = (i + 1) % kSeg;
+      const V3 q[4] = {ra[i], rb[i], rb[j], ra[j]};
+      put(q, 4, Norm(V3{nr[i].x + nr[j].x, nr[i].y + nr[j].y, nr[i].z + nr[j].z}), rgb, fin);
+    }
+    if (!caps) return;
+    for (int i = 0; i + 2 < kSeg; i += 2) {  // each end as a fan of quads
+      const V3 qa[4] = {ra[0], ra[i + 1], ra[i + 2], ra[std::min(i + 3, kSeg - 1)]}, qb[4] = {rb[0], rb[i + 1], rb[i + 2], rb[std::min(i + 3, kSeg - 1)]};
+      put(qa, 4, V3{-ax.x, -ax.y, -ax.z}, rgb, fin);
+      put(qb, 4, ax, rgb, fin);
+    }
+  };
+  static const float kCork[3] = {0.80f, 0.60f, 0.36f}, kCorkDark[3] = {0.55f, 0.38f, 0.22f}, kSilver[3] = {0.78f, 0.80f, 0.84f}, kDark[3] = {0.22f, 0.22f, 0.26f},
+                     kYellow[3] = {0.96f, 0.76f, 0.10f}, kRed[3] = {0.86f, 0.20f, 0.17f}, kTeal[3] = {0.14f, 0.62f, 0.70f};
+  const float L = std::sqrt((d.tip[0] - d.hand[0]) * (d.tip[0] - d.hand[0]) + (d.tip[1] - d.hand[1]) * (d.tip[1] - d.hand[1]) + (d.tip[2] - d.hand[2]) * (d.tip[2] - d.hand[2]));
+  tube(V3{0, 0, -2.7f}, V3{0, 0, -2.4f}, 0.31f, 0.31f, kDark, kMetal);              // the butt cap
+  tube(V3{0, 0, -2.4f}, V3{0, 0, -0.9f}, 0.31f, 0.29f, kCork, kMatte);              // the grip, behind his hand
+  tube(V3{0, 0, -0.9f}, V3{0, 0, -0.7f}, 0.295f, 0.295f, kCorkDark, kMatte, false);  // a darker cork ring
+  tube(V3{0, 0, -0.7f}, V3{0, 0, 0.9f}, 0.29f, 0.27f, kCork, kMatte);               // the grip, in his hand
+  tube(V3{0, 0, 0.9f}, V3{0, 0, 2.1f}, 0.24f, 0.24f, kSilver, kMetal);              // the reel seat
+  tube(V3{0, 0, 2.1f}, V3{0, 0, 2.3f}, 0.21f, 0.2f, kRed, kGloss);                  // the winding
+  tube(V3{0, 0, 2.3f}, V3{0, 0, L - 0.15f}, 0.17f, 0.05f, kYellow, kGloss);          // the rod
+  tube(V3{0, 0, L - 0.15f}, V3{0, 0, L + 0.1f}, 0.07f, 0.06f, kSilver, kMetal);      // its tip
+  for (const float g : {0.33f, 0.55f, 0.75f, 0.9f}) {                               // the line guides, under it
+    const float z = 2.3f + (L - 2.4f) * g, r = 0.20f * (1.f - g * 0.55f);
+    tube(V3{0, -0.05f, z}, V3{0, -0.32f - r, z}, 0.03f, 0.03f, kSilver, kMetal, false);
+    tube(V3{0, -0.4f - r, z - 0.03f}, V3{0, -0.4f - r, z + 0.03f}, r, r, kSilver, kMetal, false);
+  }
+  tube(V3{0, -0.2f, 1.5f}, V3{0, -0.95f, 1.5f}, 0.08f, 0.08f, kSilver, kMetal);      // the reel's foot
+  tube(V3{0, -1.3f, 0.8f}, V3{0, -1.3f, 1.9f}, 0.42f, 0.52f, kTeal, kGloss);         // its body
+  tube(V3{0, -1.3f, 1.9f}, V3{0, -1.3f, 2.5f}, 0.47f, 0.44f, kSilver, kMetal);       // its spool
+  tube(V3{0.5f, -1.3f, 1.3f}, V3{1.15f, -1.3f, 1.3f}, 0.06f, 0.06f, kSilver, kMetal); // the crank
+  tube(V3{1.15f, -1.3f, 1.3f}, V3{1.15f, -1.78f, 1.3f}, 0.13f, 0.11f, kRed, kGloss);  // and its knob
+  std::sort(faces.begin(), faces.end(), [](const Face& a, const Face& b) { return a.depth > b.depth; });
+  for (const Face& f : faces) {
+    if (f.n == 4) dl->AddQuadFilled(f.p[0], f.p[1], f.p[2], f.p[3], f.col);
+    else dl->AddTriangleFilled(f.p[0], f.p[1], f.p[2], f.col);
+  }
 }
 
 /* where the rod goes this frame (the game's thread, from his hand's last drawn place) */
@@ -477,6 +610,12 @@ void Publish() {
     d.on = true;
   }
   std::lock_guard<std::mutex> l(sDrawLock);
+  {
+    float bp[3] = {};
+    peopleGetPos(0, kHero, bp);
+    d.body[0] = bp[0], d.body[1] = bp[1], d.body[2] = bp[2];
+  }
+  d.until = Now() + 0.12;
   sDraw = d;
 }
 
@@ -485,8 +624,15 @@ int32_t PoseThread() {
   const int32_t room = GSfloorGetCurrent();
   heroMoveInitEvent();  // he stands still while fishing (as in the main series) and his walking code leaves his motion alone
   std::fprintf(stderr, "[fishing] the pose: on\n");
+  sSeen = HookSeen{};
+  bool told = false;
   while (S.on && GSfloorGetCurrent() == room && Field()) {
     const double now = Now();
+    if (!told && now - S.startedAt > 1.0) {
+      told = true;
+      std::fprintf(stderr, "[fishing] the arm: the hook ran %d times, %d on his model; his hand moved from %.1f %.1f %.1f to %.1f %.1f %.1f\n", sSeen.calls,
+                   sSeen.his, sSeen.handBefore[0], sSeen.handBefore[1], sSeen.handBefore[2], sSeen.handAfter[0], sSeen.handAfter[1], sSeen.handAfter[2]);
+    }
     if (S.phase == 2 && now - S.phaseAt > 0.7) S.on = false;           // the pull done: the battle comes
     if (now - S.lastFx > 15.0) S.on = false;                           // the page stopped telling: let him go
     void* work = peopleGet(0, kHero);
@@ -508,31 +654,68 @@ int32_t PoseThread() {
 }
 }  // namespace pose
 
-/* 0.5.9.1: is he in front of water? As in the main series, a rod is only cast facing water: ahead of him (within 14 units,
-   about a body length) the ground at his feet's height ends, with nothing in the way before it (a wall, a railing, a person's
-   hit model). Below a dock's edge is the sea, a channel or a pool, all lower than where he stands. 1 yes, 0 no, -1 not known
-   (not in the field, or the room has no collision: then the page lets him cast). */
+/* 0.5.9.1: is he in front of water? As in the main series, a rod is only cast facing water. 1 yes, 0 no, -1 not known (not
+   in the field, or no ground under him: the page then lets him cast).
+   The first try (ground ends ahead, nothing at his waist in the way) was the wrong way round on the Thor in Gateon Port:
+   yes in the middle of town, no on the docks. Two reasons: a dock's edge has a railing or the game's own invisible wall at
+   waist height, and the town has holes in its ground wherever a building, a planter or a slope down is. Now:
+   - walking ahead in 1-unit steps, the ground is followed up and down (stairs, slopes) until it ends: the edge;
+   - past the edge there must be open space, no ground at his level 2 and 4 units further (a planter's hole is small; a
+     narrow stream, as in Agate Village, is wider than that);
+   - how far below the water is doesn't matter (raised docks in Gateon Port and Agate Village): only that his ground ends;
+   - nothing tall in the way, above his head (a building), at 14 units up; a railing or a low wall is fine.
+   Each change of the answer goes to the log with why. */
 extern "C" int PortXD_FishWater(void) {
-  if (!Field()) return -1;
+  static int last = 2;
+  static char why[160] = "";
+  auto tell = [&](int v) {
+    if (v != last) std::fprintf(stderr, "[fishing] facing water: %s (%s)\n", v == 1 ? "yes" : v == 0 ? "no" : "can't tell", why);
+    last = v;
+    return v;
+  };
+  if (!Field()) return last = -1;
   void* work = peopleGet(0, kHero);
   float pos[3] = {}, rot[3] = {};
   peopleGetPos(0, kHero, pos);
   peopleBiosGetRot(work, rot);
   const float fx = std::sin(rot[1]), fz = std::cos(rot[1]);
   FishWalkHit hits[8];
-  float feet[3] = {pos[0], pos[1] + 5.f, pos[2]};
-  if (GScolsys2WalkGetHeight(feet, hits) <= 0) return -1;  // no ground under him either: this room's collision isn't known
-  for (float d = 3.f; d <= 14.f; d += 1.5f) {
-    float p[3] = {pos[0] + fx * d, pos[1] + 5.f, pos[2] + fz * d};
+  /* the ground under a point nearest a height, within reach of it; false: none */
+  auto groundNear = [&](float d, float h, float reach, float* out) {
+    float p[3] = {pos[0] + fx * d, h + 5.f, pos[2] + fz * d};
     const int n = GScolsys2WalkGetHeight(p, hits);
-    bool ground = false;
-    for (int k = 0; k < n && k < 8; k++) ground = ground || std::fabs(hits[k].height - pos[1]) < 3.f;
-    if (ground) continue;
-    /* the edge: nothing in the way between him and it, at his waist */
-    float a[3] = {pos[0], pos[1] + 6.f, pos[2]}, b[3] = {p[0], pos[1] + 6.f, p[2]}, hit[3] = {};
-    return GScolsys2HitCollision(a, b, 1.5f, hit) ? 0 : 1;
+    float best = 1e9f;
+    for (int k = 0; k < n && k < 8; k++)
+      if (std::fabs(hits[k].height - h) < std::fabs(best - h)) best = hits[k].height;
+    if (std::fabs(best - h) > reach) return false;
+    if (out != nullptr) *out = best;
+    return true;
+  };
+  float h = pos[1];
+  if (!groundNear(0.f, h, 4.f, &h)) {
+    std::snprintf(why, sizeof why, "no ground under him at %.0f %.0f %.0f", pos[0], pos[1], pos[2]);
+    return tell(-1);
   }
-  return 0;
+  for (float d = 1.f; d <= 14.f; d += 1.f) {
+    float next = h;
+    if (groundNear(d, h, 2.5f, &next)) {
+      h = next;
+      continue;
+    }
+    if (groundNear(d + 2.f, h, 4.f, nullptr) || groundNear(d + 4.f, h, 4.f, nullptr)) {
+      std::snprintf(why, sizeof why, "a small gap %.0f ahead, ground again past it", d);
+      continue;
+    }
+    float a[3] = {pos[0], pos[1] + 14.f, pos[2]}, b[3] = {pos[0] + fx * (d + 4.f), pos[1] + 14.f, pos[2] + fz * (d + 4.f)}, hit[3] = {};
+    if (GScolsys2HitCollision(a, b, 1.5f, hit)) {
+      std::snprintf(why, sizeof why, "the ground ends %.0f ahead but something tall is in the way", d);
+      return tell(0);
+    }
+    std::snprintf(why, sizeof why, "the ground ends %.0f ahead, open past it; at %.0f %.0f %.0f facing %.2f", d, pos[0], pos[1], pos[2], rot[1]);
+    return tell(1);
+  }
+  std::snprintf(why, sizeof why, "ground all the way ahead; at %.0f %.0f %.0f facing %.2f", pos[0], pos[1], pos[2], rot[1]);
+  return tell(0);
 }
 
 /* the page's fishing, as it goes (companion_fishfx.txt): "cast", "bite", "hook" or "stop" */

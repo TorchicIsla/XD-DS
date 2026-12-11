@@ -168,10 +168,11 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_fish.txt", line);
         }
 
-        /** 0.5.9.1: fishing: "bite" (companion_fishfx.txt): the game shows its own "!" over the hero. */
+        /** 0.5.9.1: fishing as it goes (companion_fishfx.txt): "cast" (the hero holds out a rod), "bite" (the game's own "!" over him and
+            a dip of the rod), "hook" (he pulls), "stop". */
         @JavascriptInterface
         public void fishFx(String what) {
-            if (what == null || !what.matches("bite")) return;
+            if (what == null || !what.matches("cast|bite|hook|stop")) return;
             writeRequest("companion_fishfx.txt", what);
         }
 

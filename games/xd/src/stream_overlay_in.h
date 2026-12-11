@@ -94,6 +94,7 @@ int32_t PortXD_GiftPokemonMade(int32_t species, int32_t level, int32_t kind);  /
 int32_t PortXD_MadeKind(uint32_t pid);  // day_care.cpp: 0, or how the companion made it (0.5.9)
 int PortXD_FishBattle(uint32_t row, int level, int spot);  // unown_field.cpp: a hooked fish's wild battle (0.5.9.1)
 void PortXD_FishMark(void);                  // fishing_field.cpp: a bite's "!" over the hero (0.5.9.1)
+void PortXD_FishFx(const char* what);       // fishing_field.cpp: cast, bite, hook, stop: the pose and the rod (0.5.9.1)
 const char* PortXD_HeroAnimTest(int n);     // fishing_field.cpp: the test kit's HERO ANIM (0.5.9.1)
 const char* PortXD_HeroJoints(void);        // fishing_field.cpp: the test kit's HERO JOINTS (0.5.9.1)
 int PortXD_MythicalEventFlags(void);  // day_care.cpp: Mew and Deoxys get their event flag (0.5.9)

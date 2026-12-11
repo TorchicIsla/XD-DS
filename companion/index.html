@@ -1310,20 +1310,22 @@ const fc=(n,sil,px=64)=>{const r=fRow(n);return `<span class="fcir" style="--c:$
 const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 /* the controller's A belongs to the page while a line is out (the app gives it back by itself after a few seconds unless asked again) */
 const fNat=()=>{try{window.XDNative&&XDNative.fishA&&XDNative.fishA(FST==='wait'||FST==='bite')}catch(_){}};
+/* 0.5.9.1: the game's side of it: the hero's rod and pose (cast, bite, hook, stop) */
+const fFx=w=>{try{window.XDNative&&XDNative.fishFx&&XDNative.fishFx(w)}catch(_){}};
 window.XDFish=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(FISHO))return;FISHO=o;if(fRes()&&FST==='sent'){FST='kept';if(fRes().ok&&FCUR){FLS.got[FCUR.n]=(FLS.got[FCUR.n]|0)+1;FLS.total++;fSave()}}/* found once its battle starts (not before: the battle shows what it is) */if(PAGES[cur]==='pd'&&MG==='fish'&&!['wait','bite'].includes(FST))fishing()};
-function fStop(){clearTimeout(FT);FT=0;if(FST==='wait'||FST==='bite')FST='idle';fNat()}
+function fStop(){clearTimeout(FT);FT=0;if(FST==='wait'||FST==='bite'){FST='idle';fFx('stop')}fNat()}
 /* which fish this cast is: a rare one now and then; how many bites it takes to hook */
 function fPick(s){const si=FSPOTS.indexOf(s),rare=fishOf(s).filter(f=>f[3]),norm2=fishOf(s).filter(f=>!f[3]);
  const f=rare.length&&Math.random()<.06?rare[0]:norm2[Math.floor(Math.random()*norm2.length)];
  const L=fLv(f);return{n:f[0],lv:L[0]+Math.floor(Math.random()*(L[1]-L[0]+1)),rare:!!f[3],spot:s.name,si,need:f[0]===129?1:f[3]?3:2,got:0}}
-function fCast(){const s=fSpot();if(!s)return;fStop();FCUR=fPick(s);FST='wait';FMSG='';fNat();fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
-function fBite(){if(FST!=='wait')return;if(!fSpot()){fStop();fishing();return}FST='bite';fNat();try{window.XDNative&&XDNative.fishFx&&XDNative.fishFx('bite')}catch(_){}fishing();
- FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG=FCUR.got?'The Pokémon got away…':'It got away… Press A as soon as it bites!';fNat();fishing()}},FCUR.got?900:1200)}
+function fCast(){const s=fSpot();if(!s)return;fStop();FCUR=fPick(s);FST='wait';FMSG='';fNat();fFx('cast');fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
+function fBite(){if(FST!=='wait')return;if(!fSpot()){fStop();fishing();return}FST='bite';fNat();fFx('bite');fishing();
+ FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG=FCUR.got?'The Pokémon got away…':'It got away… Press A as soon as it bites!';fNat();fFx('stop');fishing()}},FCUR.got?900:1200)}
 /* A or REEL: too early reels in nothing; on a bite it is one more bite hooked, and the last one hooks it */
-function fReel(){if(FST==='wait'){clearTimeout(FT);FST='lost';FMSG='Not even a nibble… Wait for "Oh! A bite!", then press A.';fNat();fishing();return}
+function fReel(){if(FST==='wait'){clearTimeout(FT);FST='lost';FMSG='Not even a nibble… Wait for "Oh! A bite!", then press A.';fNat();fFx('stop');fishing();return}
  if(FST!=='bite')return;clearTimeout(FT);FCUR.got++;
- if(FCUR.got<FCUR.need){FST='wait';fNat();fishing();FT=setTimeout(fBite,500+Math.random()*1300);return}
- FST='sent';FN=Date.now();fNat();
+ if(FCUR.got<FCUR.need){FST='wait';fNat();fFx('cast');fishing();FT=setTimeout(fBite,500+Math.random()*1300);return}
+ FST='sent';FN=Date.now();fNat();fFx('hook');
  try{window.XDNative&&XDNative.fish&&XDNative.fish(FCUR.n+','+FCUR.lv+','+FCUR.si+','+FN)}catch(_){}fishing()}
 function fishing(){const el=mgShell();
  const on=!FISHO||FISHO.on,s=fSpot(),res=fRes();

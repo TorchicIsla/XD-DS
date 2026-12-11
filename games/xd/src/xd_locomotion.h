@@ -20,6 +20,9 @@ float PackFootRatio(Rig* rig, bool reset);
 void MotionPlaying(Rig* rig, float frames, int slot);
 float PackGroundPerFrame(Rig* rig, int slot);
 bool Pending(const Rig* rig);
+/* 0.5.9.1: one more model to touch after the game's animation each frame (fishing_field.cpp: the hero's fishing pose), besides
+   the legs; nullptr to stop. False when this build of the game has no such hook. */
+bool SetExtraHook(void (*fn)(_GSmodel* model));
 }
 
 namespace xd::locomotion {

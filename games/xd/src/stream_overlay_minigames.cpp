@@ -81,14 +81,15 @@ void FishTick(int tick, bool quiet) {
   if (!sWorld.ok || floordata == nullptr) return;
   static std::string result, wait;  // wait: why a hooked fish is still waiting for its battle
   std::error_code ec;
-  /* 0.5.9.1: a bite on the page: the game's own "!" over the hero at once (companion_fishfx.txt "bite"), checked every other
-     frame so it shows with the page's "Oh! A bite!" */
+  /* 0.5.9.1: the page's fishing as it goes (companion_fishfx.txt "cast", "bite", "hook", "stop"): the hero's pose and rod,
+     and on a bite the game's own "!" over him; checked every other frame so it keeps up with the page */
   if (tick % 2 == 0) {
     const fs::path fx = sFolder / "companion_fishfx.txt";
     if (fs::exists(fx, ec)) {
       const std::string what = ReadRequest(fx);
       fs::remove(fx, ec);
-      if (what.rfind("bite", 0) == 0 && quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !sWorld.xg) PortXD_FishMark();
+      const std::string w = what.substr(0, what.find_first_of(" \r\n"));
+      if ((w != "bite" && w != "cast") || (windowGetActiveID() == 0 && !PortMenu_Active() && !sWorld.xg)) PortXD_FishFx(w.c_str());  // the pose, the rod and the bite's "!"
     }
   }
   const fs::path req = sFolder / "companion_fish.txt";

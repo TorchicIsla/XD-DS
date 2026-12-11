@@ -80,6 +80,8 @@ let bt=0;setInterval(()=>{bt++;if(document.hidden)return;if(data.in_battle||(BAT
  /* 0.5.9.1: while a contest is being opened or closed, its answer straight from contest.js every second (the game is held then,
     and the once-a-minute reload made the contest look frozen on opening) */
  setInterval(()=>{if(!document.hidden&&typeof CON!=='undefined'&&(CON.phase==='wait'||CON.phase==='finish'))load('contest.js','conf')},1000);
+ /* 0.5.9.1: fishing: fish.js often while the page is open, so CAST follows whether he faces the water */
+ setInterval(()=>{if(!document.hidden&&PAGES[cur]==='pd'&&typeof MG!=='undefined'&&MG==='fish')load('fish.js','fishf')},700);
 }
 function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-22 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+(MAPS&&MAPS.text?'\n\n==== map unown rooms ====\n'+MAPS.text:'')+(SURVEY&&SURVEY.text?'\n\n==== room survey ====\n'+SURVEY.text:'')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');

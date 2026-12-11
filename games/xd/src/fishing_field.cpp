@@ -47,6 +47,13 @@ void* GScameraGetActiveCamera(void);
 void GScameraGetPerspective(void* camera, float* fov, float* aspect, float* nearZ, float* farZ);
 void PortVideo_SetFrameDrawer(void (*draw)());
 void PortMenu_PictureRect(float* x, float* y, float* scale);
+struct FishWalkHit {
+  float height;
+  uint16_t attrHi, attrLo;
+  uint8_t layer, subLayer;
+};
+int32_t GScolsys2WalkGetHeight(float* pos, FishWalkHit* hits);  // the ground under a point (up to 8 floors)
+bool GScolsys2HitCollision(float* start, float* end, float radius, float* hitOut);
 }
 
 namespace {
@@ -297,11 +304,29 @@ bool FindJoints(void* model) {
     if (j->next != nullptr) stack.push_back(j->next);
     if (j->child != nullptr) stack.push_back(j->child);
   }
-  /* his skeleton: 56 joints, the arm's joints each the child of the one before */
-  S.ok = order.size() == static_cast<size_t>(kJoints) && order[kShoulder]->parent == order[kShoulderA] && order[kElbow]->parent == order[kShoulder] &&
-         order[kHand]->parent == order[kElbow];
-  if (S.ok) std::copy(order.begin(), order.end(), S.j);
-  std::fprintf(stderr, "[fishing] the hero's skeleton: %zu joints: %s\n", order.size(), S.ok ? "the fishing pose knows it" : "not the one the pose knows: no rod or pose");
+  /* his right arm, found by its shape rather than by number (the Thor showed 60 joints in Gateon Port where the skeleton
+     report had 56): a joint on his right (minus x: the model's x is his left) that runs on a chain of three single joints
+     (shoulder, upper arm, forearm), the forearm's longest child being the hand. His legs fork one joint sooner, his head
+     joints have no chain. */
+  const auto len = [](const JObj* j) { return std::sqrt(j->translate[0] * j->translate[0] + j->translate[1] * j->translate[1] + j->translate[2] * j->translate[2]); };
+  for (JObj* c : order) {
+    if (S.ok) break;
+    JObj* a = c->child;
+    JObj* sh = a != nullptr ? a->child : nullptr;
+    JObj* el = sh != nullptr ? sh->child : nullptr;
+    if (el == nullptr || c->translate[0] >= -0.05f || a->next != nullptr || sh->next != nullptr || el->next != nullptr) continue;
+    JObj* hand = nullptr;
+    for (JObj* h = el->child; h != nullptr; h = h->next)
+      if (hand == nullptr || len(h) > len(hand)) hand = h;
+    if (hand == nullptr || len(hand) < 0.5f || len(el) < 0.5f) continue;
+    S.j[0] = root, S.j[kChest] = c->parent, S.j[kShoulderA] = a, S.j[kShoulder] = sh, S.j[kElbow] = el, S.j[kHand] = hand;
+    S.ok = true;
+  }
+  const auto at = [&](const JObj* j) { return static_cast<int>(std::find(order.begin(), order.end(), j) - order.begin()); };
+  if (S.ok)
+    std::fprintf(stderr, "[fishing] the hero's skeleton: %zu joints: his right arm is joints %d %d %d, hand %d\n", order.size(), at(S.j[kShoulderA]), at(S.j[kShoulder]),
+                 at(S.j[kElbow]), at(S.j[kHand]));
+  else std::fprintf(stderr, "[fishing] the hero's skeleton: %zu joints: no right arm found: the rod without the pose\n", order.size());
   return S.ok;
 }
 
@@ -388,7 +413,7 @@ void DrawRod() {
       dl->AddLine(prev, q, IM_COL32(245, 245, 245, 220), std::max(1.f, 1.2f * sc));
       prev = q;
     }
-    const float r = width(0.55f, df, 3.f);
+    const float r = width(0.3f, df, 2.5f);
     if (d.splash > 0.f) dl->AddCircle(ImVec2(f.x, f.y + r * 0.3f), r * 2.0f, IM_COL32(255, 255, 255, static_cast<int>(200 * d.splash)), 0, 2.f * sc);  // a splash ring
     dl->AddCircleFilled(f, r, IM_COL32(225, 40, 40, 255));
     dl->AddCircleFilled(ImVec2(f.x, f.y - r * 0.45f), r * 0.55f, IM_COL32(250, 250, 250, 255));
@@ -398,17 +423,19 @@ void DrawRod() {
      his hand */
   const ImVec2 hand = h;
   h = ImVec2(hand.x - (t.x - hand.x) * 0.1f, hand.y - (t.y - hand.y) * 0.1f);
-  const float wh = width(0.28f, dh, 3.f), wt = width(0.12f, dt, 1.5f);
+  /* thin, as a rod is (the Thor's first look: a plank) */
+  const float wh = width(0.13f, dh, 2.f), wt = width(0.05f, dt, 1.f);
   const ImVec2 n = ImVec2(t.y - h.y, h.x - t.x);
   const float nl = std::max(1e-3f, std::sqrt(n.x * n.x + n.y * n.y));
-  const ImVec2 u(n.x / nl, n.y / nl);
+  const float flip = n.y < 0.f ? -1.f : 1.f;  // u: across the rod, toward the bottom of the screen (the reel hangs under it)
+  const ImVec2 u(flip * n.x / nl, flip * n.y / nl);
   dl->AddQuadFilled(ImVec2(h.x + u.x * wh, h.y + u.y * wh), ImVec2(t.x + u.x * wt, t.y + u.y * wt), ImVec2(t.x - u.x * wt, t.y - u.y * wt), ImVec2(h.x - u.x * wh, h.y - u.y * wh),
                     IM_COL32(92, 56, 28, 255));
   dl->AddLine(ImVec2(h.x + u.x * wh * 0.4f, h.y + u.y * wh * 0.4f), ImVec2(t.x + u.x * wt * 0.4f, t.y + u.y * wt * 0.4f), IM_COL32(150, 100, 55, 255), std::max(1.f, wt * 0.6f));
   dl->AddCircleFilled(t, std::max(1.5f * sc, wt * 1.1f), IM_COL32(170, 175, 185, 255));  // the tip
   /* the reel, just past his hand, below the rod: a red and white ball */
-  const ImVec2 rc(hand.x + (t.x - hand.x) * 0.07f - u.x * wh * 2.2f, hand.y + (t.y - hand.y) * 0.07f - u.y * wh * 2.2f);
-  const float rr = std::max(3.f * sc, wh * 1.5f);
+  const float rr = std::max(2.5f * sc, width(0.35f, dh, 2.5f));
+  const ImVec2 rc(hand.x + (t.x - hand.x) * 0.06f + u.x * (wh + rr * 0.8f), hand.y + (t.y - hand.y) * 0.06f + u.y * (wh + rr * 0.8f));
   dl->AddCircleFilled(rc, rr, IM_COL32(245, 245, 245, 255));
   dl->PathArcTo(rc, rr, 3.14159265f, 6.2831853f);
   dl->PathFillConvex(IM_COL32(225, 45, 45, 255));
@@ -436,8 +463,8 @@ void Publish() {
     }
     /* no hand to hold it (his skeleton not known, or not placed yet): where his right hand is when posed, from his place */
     if (std::fabs(d.hand[0]) + std::fabs(d.hand[1]) + std::fabs(d.hand[2]) == 0.f || std::hypot(d.hand[0] - pos[0], d.hand[2] - pos[2]) > 15.f) {
-      const V3 h = world(V3{-0.8f, 0, 3.2f});
-      d.hand[0] = pos[0] + h.x, d.hand[1] = pos[1] + 8.1f, d.hand[2] = pos[2] + h.z;
+      const V3 h = world(V3{-1.2f, 0, 2.6f});
+      d.hand[0] = pos[0] + h.x, d.hand[1] = pos[1] + 6.2f, d.hand[2] = pos[2] + h.z;  // at his waist, a little out in front
     }
     const V3 rod = world(Norm(PitchUp(V3{-0.05f, 0.62f, 0.78f}, lift * 0.9f + sway - dip * 1.6f)));
     constexpr float kRod = 14.f;
@@ -481,6 +508,33 @@ int32_t PoseThread() {
 }
 }  // namespace pose
 
+/* 0.5.9.1: is he in front of water? As in the main series, a rod is only cast facing water: ahead of him (within 14 units,
+   about a body length) the ground at his feet's height ends, with nothing in the way before it (a wall, a railing, a person's
+   hit model). Below a dock's edge is the sea, a channel or a pool, all lower than where he stands. 1 yes, 0 no, -1 not known
+   (not in the field, or the room has no collision: then the page lets him cast). */
+extern "C" int PortXD_FishWater(void) {
+  if (!Field()) return -1;
+  void* work = peopleGet(0, kHero);
+  float pos[3] = {}, rot[3] = {};
+  peopleGetPos(0, kHero, pos);
+  peopleBiosGetRot(work, rot);
+  const float fx = std::sin(rot[1]), fz = std::cos(rot[1]);
+  FishWalkHit hits[8];
+  float feet[3] = {pos[0], pos[1] + 5.f, pos[2]};
+  if (GScolsys2WalkGetHeight(feet, hits) <= 0) return -1;  // no ground under him either: this room's collision isn't known
+  for (float d = 3.f; d <= 14.f; d += 1.5f) {
+    float p[3] = {pos[0] + fx * d, pos[1] + 5.f, pos[2] + fz * d};
+    const int n = GScolsys2WalkGetHeight(p, hits);
+    bool ground = false;
+    for (int k = 0; k < n && k < 8; k++) ground = ground || std::fabs(hits[k].height - pos[1]) < 3.f;
+    if (ground) continue;
+    /* the edge: nothing in the way between him and it, at his waist */
+    float a[3] = {pos[0], pos[1] + 6.f, pos[2]}, b[3] = {p[0], pos[1] + 6.f, p[2]}, hit[3] = {};
+    return GScolsys2HitCollision(a, b, 1.5f, hit) ? 0 : 1;
+  }
+  return 0;
+}
+
 /* the page's fishing, as it goes (companion_fishfx.txt): "cast", "bite", "hook" or "stop" */
 extern "C" void PortXD_FishFx(const char* what) {
   using namespace pose;
@@ -503,6 +557,10 @@ extern "C" void PortXD_FishFx(const char* what) {
   if (w != "cast") return;
   if (S.on) {  // another cast with the line still out
     S.phase = 0, S.phaseAt = now;
+    return;
+  }
+  if (PortXD_FishWater() == 0) {
+    std::fprintf(stderr, "[fishing] cast: not facing water, no pose\n");
     return;
   }
   if (sThreadOn || !Field()) {

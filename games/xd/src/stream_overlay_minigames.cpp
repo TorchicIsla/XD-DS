@@ -132,8 +132,9 @@ void FishTick(int tick, bool quiet) {
       result = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
     }
   }
-  if (tick % 30 != 13) return;
-  const std::string t = std::string("window.XDFish&&XDFish({\"on\":") + (sWorld.xg ? "0" : "1") +
+  if (tick % 10 != 3) return;  // 0.5.9.1: a third of a second (was 1 s), for "water" as he turns
+  /* 0.5.9.1: water: whether he stands facing water (1), not (0), or it can't be told (-1): CAST only facing water */
+  const std::string t = std::string("window.XDFish&&XDFish({\"on\":") + (sWorld.xg ? "0" : "1") + ",\"water\":" + std::to_string(PortXD_FishWater()) +
                         ",\"boss\":" + std::to_string(xd::challenges::StoryBossLevel(GSflagGet(0x3C4))) +
                         ",\"complete\":" + (SettingIsOn("gameplay.complete_dex") ? "1" : "0") +
                         ",\"res\":" + (result.empty() ? "null" : result) + ",\"wait\":" + JsonString(wait) + "});\n";

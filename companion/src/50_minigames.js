@@ -31,6 +31,8 @@ const fName=n=>{const r=fRow(n);return(r&&nameOf(r))||FNAME[n]||('No.'+n)};
 const fType=n=>{const r=fRow(n),t=r&&DEX&&DEX[r]&&DEX[r].t;return Array.isArray(t)&&t.length?t:['Water']};
 const fSpot=()=>{const p=norm(PLACE||data.area||'').normalize('NFD').replace(/[̀-ͯ]/g,'');return FSPOTS.find(s=>p.includes(s.k))||null};
 const fc=(n,sil,px=64)=>{const r=fRow(n);return `<span class="fcir" style="--c:${px}px">${sil||!r?'<b>?</b>':bicon(r,false,FD+r+'_small.png')}</span>`};
+/* 0.5.9.1: as in the main series, a line is only cast facing water (fish.js water: 1 yes, 0 no, -1 can't tell) */
+const fDry=()=>!!(FISHO&&FISHO.water===0);
 const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 /* the controller's A belongs to the page while a line is out (the app gives it back by itself after a few seconds unless asked again) */
 const fNat=()=>{try{window.XDNative&&XDNative.fishA&&XDNative.fishA(FST==='wait'||FST==='bite')}catch(_){}};
@@ -42,7 +44,7 @@ function fStop(){clearTimeout(FT);FT=0;if(FST==='wait'||FST==='bite'){FST='idle'
 function fPick(s){const si=FSPOTS.indexOf(s),rare=fishOf(s).filter(f=>f[3]),norm2=fishOf(s).filter(f=>!f[3]);
  const f=rare.length&&Math.random()<.06?rare[0]:norm2[Math.floor(Math.random()*norm2.length)];
  const L=fLv(f);return{n:f[0],lv:L[0]+Math.floor(Math.random()*(L[1]-L[0]+1)),rare:!!f[3],spot:s.name,si,need:f[0]===129?1:f[3]?3:2,got:0}}
-function fCast(){const s=fSpot();if(!s)return;fStop();FCUR=fPick(s);FST='wait';FMSG='';fNat();fFx('cast');fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
+function fCast(){const s=fSpot();if(!s||fDry())return;fStop();FCUR=fPick(s);FST='wait';FMSG='';fNat();fFx('cast');fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
 function fBite(){if(FST!=='wait')return;if(!fSpot()){fStop();fishing();return}FST='bite';fNat();fFx('bite');fishing();
  FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG=FCUR.got?'The Pokémon got away…':'It got away… Press A as soon as it bites!';fNat();fFx('stop');fishing()}},FCUR.got?900:1200)}
 /* A or REEL: too early reels in nothing; on a bite it is one more bite hooked, and the last one hooks it */
@@ -67,7 +69,7 @@ function fishing(){const el=mgShell();
   <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M10 96 L36 50" stroke="#1a1c22" stroke-width="1.4" stroke-linecap="round"/>${line?`<path d="M36 50 Q${hooked?'52 52':'48 40'} ${parseFloat(bx)} ${parseFloat(by)}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".35"/>`:''}</svg>
   ${hooked||bite?`<i class="shd" style="left:${bx};top:calc(${by} + 10px)"></i><i class="rg" style="left:${bx};top:${by};width:150px;height:150px;opacity:.35"></i><i class="rg" style="left:${bx};top:${by};width:95px;height:95px;opacity:.6"></i>`:''}
   ${line?`<i class="rg" style="left:${bx};top:${by};width:46px;height:46px"></i><i class="bob" style="left:${bx};top:${by}"></i>`:''}
-  ${bite?'<div class="xdmsg tx">Oh! A bite!</div>':hooked?'<div class="xdmsg tx">A Pokémon\'s on the hook!</div>':!s?'<div class="xdmsg tx">No fishing here. Try the water at Gateon Port, Agate, Phenac, the HQ Lab or Citadark Isle.</div>':''}</div>`;
+  ${bite?'<div class="xdmsg tx">Oh! A bite!</div>':hooked?'<div class="xdmsg tx">A Pokémon\'s on the hook!</div>':s&&fDry()&&!line?'<div class="xdmsg tx">Face the water to fish.</div>':!s?'<div class="xdmsg tx">No fishing here. Try the water at Gateon Port, Agate, Phenac, the HQ Lab or Citadark Isle.</div>':''}</div>`;
  if(!on){el.innerHTML=`<div class="fi8">${memo('FISHING',`<div class="cmsg" style="color:#888">Fishing is off on Pokémon XG.</div>`)}</div>`;return}
  const mid=`<div class="mid"><div class="frame info"><div class="hd tx"><span class="lv" style="font-family:var(--f);font-size:22px;letter-spacing:1px">SPOT</span><span>${s?esc(s.name):'<span style="color:#888">No water here</span>'}</span></div>${scene}</div>
   <div class="rows">${(wait||bite)&&FCUR&&FCUR.need>1?row('HOOK',dots):row('WATER',s?s.w:'<span style="color:#888">NONE</span>')}${row('BITES',s?s.b:'<span style="color:#888">--</span>')}${row('FOUND',s?`${found(s)} <small>OF ${fishOf(s).length}</small>`:'<span style="color:#888">--</span>')}${row('HOOKED',FLS.total)}</div></div>`;
@@ -78,11 +80,15 @@ function fishing(){const el=mgShell();
   :FST==='lost'?`<div class="cmsg tx no">${esc(FMSG)}</div>`:'';
  const memo2=FLOG||!s?memo('FISH LOG',(FST==='lost'?tip:'')+logList,'moves'):memo(hooked?'ON THE HOOK!':wait||bite?'FISHING':`FOUND HERE &nbsp;${found(s)}/${fishOf(s).length}`,tip+list(s),'moves');
  const btn=wait||bite?`<div class="dcb"><button class="r reel ${bite?'go':''}" data-fa="reel">REEL ● (A)</button><button data-fa="free">STOP</button></div>`
-  :`<div class="dcb"><button class="r" data-fa="cast" ${s&&FST!=='sent'?'':'disabled'}>CAST ▶</button><button data-fa="log" ${s?'':'disabled'}>${FLOG?'FOUND HERE':'FISH LOG'}</button></div>`;
+  :`<div class="dcb"><button class="r" data-fa="cast" ${s&&FST!=='sent'&&!fDry()?'':'disabled'}>CAST ▶</button><button data-fa="log" ${s?'':'disabled'}>${FLOG?'FOUND HERE':'FISH LOG'}</button></div>`;
  el.innerHTML=`<div class="fi8">${mid}${memo2}${btn}</div>`}
 /* ---- 0.5.8: the Day Care (daycare.js; companion_daycare.txt asks the game) ---- */
 let DC=null,DCN=0,DCSEND=false;
 window.XDDaycare=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DC))return;DC=o;const rb=document.querySelector('#rail [data-go="pd"]');if(rb)rb.classList.toggle('dot',!!(o.egg||(o.hatch||[]).some(e=>e.steps>=e.need)));/* an egg to take, or one ready to hatch */if(PAGES[cur]==='pd')daycare()};
+/* 0.5.9.1: the yard's time of day, by this device's clock: morning, day, evening, night */
+const dcTod=()=>{const h=new Date().getHours();return h>=5&&h<8?'tm':h>=8&&h<17?'td':h>=17&&h<20?'te':'tn'};
+const dcYard=()=>`${dcTod()==='tn'?'<i class="stars"></i>':''}<i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>`;
+let DCTOD=dcTod();setInterval(()=>{const t=dcTod();if(t===DCTOD)return;DCTOD=t;if(PAGES[cur]==='pd'&&(MG==='home'||MG==='dc'))minigames()},60000);
 function dcAsk(cmd){DCN=Date.now();try{window.XDNative&&XDNative.daycare&&XDNative.daycare(cmd+','+DCN)}catch(_){}daycare()}
 function daycare(){if(MG!=='dc')return;const el=mgShell();
  if(!DC){el.innerHTML=`<div class="dc8"><div class="memo"><div class="tab tx">DAY CARE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">${SET.daycare===false?'The Day Care is off (⚙ ▸ ENHANCED).':'Waiting for the game…'}</div></div></div>`;return}
@@ -98,7 +104,7 @@ function daycare(){if(MG!=='dc')return;const el=mgShell();
  const res=DC.res&&DCN&&DC.res.n===DCN?DC.res:null,busy=DCN&&!res;
  const sendable=data.party.map((m,i)=>({m,i})).filter(o=>!o.m.shadow&&o.m.name!=='EGG');
  el.innerHTML=`<div class="dc8"><div class="rmw" style="flex:1"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#5bbf6a,#1f7a3a)">DAY CARE</span><b class="tx">${P.length?P.map(m=>esc(nm(m.row))).join(' + '):'Nobody yet'}</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.walked|0} steps walked</span></div>
-  <div class="yard"><i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?'<div class="egg8 ready"></div>':''}</div>
+  <div class="yard ${dcTod()}">${dcYard()}${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?'<div class="egg8 ready"></div>':''}</div>
   <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?(full?'The Day Care has an egg for you, but the hatchery is full: hatch one first.':'The Day Care has an egg for you! <b style="color:#ffd84a">TAKE EGG</b> puts it in the hatchery.'):'No egg yet: walk around with them here'}</div></div></div>
   ${res?`<div class="dcres ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="dcres">${esc(DC.wait||'Sending it to your game…')}</div>`:''}
   <div class="rmw hatch8"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#e0a43a,#a8621a)">HATCHERY</span><b class="tx">${H.length} of ${MAXH} eggs</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.warm?'<span style="color:#ff9a4a">Flame Body: twice as fast</span>':'they hatch as you walk'}</span></div>
@@ -140,8 +146,8 @@ function mgHome(el){
  const rom=!!(GART&&GART.contest&&GART.stage);
  const conPv=`<span class="stg8 ${lock?'gray':''} ${rom?'rom':''}"><i class="cw"></i><i class="rl"></i><i class="fl" ${rom&&GART.floor?`style="background:${esc(GART.floor)}"`:''}></i>${rom?'<img class="jd8" src="gbaart/judge.png" alt="">':''}${['cl','cr'].map(c=>`<i class="cu8 ${c}" ${GART&&GART.contest?'style="background-image:url(gbaart/curtain.png)"':''}></i>`).join('')}</span>${lock?`<span class="lk"><svg width="40" height="40" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffd84a"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd84a" stroke-width="2.5"/></svg><b>NEEDS AN EMERALD ROM</b><small>${esc(conLockWhy())}</small></span>`:''}`;
  const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
- const palPv=`<span class="wk8 walk ${wph?'ph':''}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
- const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?'<em>AN EGG FOR YOU!</em>':DC&&(DC.hatch||[]).length?`<em>${DC.hatch.length} IN THE HATCHERY</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
+ const palPv=`<span class="wk8 walk ${wph?'ph':''} ${wkGround()}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
+ const P=DC&&DC.p||[],dcPv=`<span class="yard ${dcTod()}">${dcYard()}</span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?'<em>AN EGG FOR YOU!</em>':DC&&(DC.hatch||[]).length?`<em>${DC.hatch.length} IN THE HATCHERY</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
  el.innerHTML=`<div class="mgh"><div class="mghd"><span>PICK A MINIGAME</span><small>Played here while you're in the field</small></div><div class="mgg">
   ${card('fish',fishPv,'FISHING','Cast at the water in five places. Hook one and battle it in your game.')}
   ${card('con',conPv,'CONTESTS','Hoenn\'s contests, live on Hoenn TV. Win ribbons that go back to your GBA game.',lock)}
@@ -152,6 +158,8 @@ function mgHome(el){
 window.XDStepPal=o=>{if(!o)return;if(PAL&&o.pid&&o.pid===PAL.pid&&o.steps>PAL.steps){PALWALK=Date.now();clearTimeout(PALWT);PALWT=setTimeout(()=>{if(PAGES[cur]==='pd'&&MG==='pal')stepPal()},2600)}
  const k=JSON.stringify(o);if(k===JSON.stringify(PAL))return;PAL=o;if(PAGES[cur]==='pd'&&(MG==='pal'||MG==='home'))minigames()};
 function palAsk(cmd){PALN=Date.now();try{window.XDNative&&XDNative.steppal&&XDNative.steppal(cmd+','+PALN)}catch(_){}stepPal()}
+/* 0.5.9.1, for testing: the ground under your pal (⚙ ▸ MINIGAMES ▸ Orre Walker ground): A the place's picture, B sand */
+const wkGround=()=>SET.wkground==='b'?'gb':'ga';
 const wkPhoto=ph=>ph?`<i class="wkp"><img src="${ph}" alt="" onerror="const w=this.closest('.wk8');w&&w.classList.remove('ph');this.parentNode.remove()"></i>`:'';
 function stepPal(){if(MG!=='pal')return;const el=mgShell();const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
  if(!PAL){el.innerHTML=`<div class="fi8">${memo('ORRE WALKER','<div class="cmsg" style="color:#888">Waiting for the game…</div>')}</div>`;return}
@@ -165,7 +173,7 @@ function stepPal(){if(MG!=='pal')return;const el=mgShell();const wph=photoOf(PLA
  const walking=Date.now()-PALWALK<2500,fr=Math.min(255,mon.friend|0);
  const finds=PAL.finds||[];
  el.innerHTML=`<div class="fi8"><div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${mon.lv}</span><span>${esc(nick(mon))}</span></div>
-  <div class="wk8 ${walking?'walk':''} ${wph?'ph':''}" style="flex:1;margin:14px;border-radius:12px">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i><span class="wkm">${mgSpr(mon.row,mon.sh,200,!walking)}</span>${walking?'':'<span class="wkz tx">Walk in the game and your pal walks too</span>'}</div></div>
+  <div class="wk8 ${walking?'walk':''} ${wph?'ph':''} ${wkGround()}" style="flex:1;margin:14px;border-radius:12px">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i><span class="wkm">${mgSpr(mon.row,mon.sh,200,!walking)}</span>${walking?'':'<span class="wkz tx">Walk in the game and your pal walks too</span>'}</div></div>
   <div class="rows">${row('STEPS',`${(PAL.steps|0).toLocaleString()} <small>TOGETHER</small>`)}${row('CLOSER',`<div class="xp"><i style="width:${fr/255*100}%"></i></div>`)}${row('NEXT FIND',`${PAL.next|0} <small>STEPS</small>`)}${row('PICTURE',palEm()?'EMERALD':'XD ICON')}</div></div>
   ${memo(`FOUND &nbsp;${finds.length}/3`,`${msg}${finds.length?`<div class="fnd8">${finds.map(i=>`<span class="tx">${esc(PALITEMS[i]||('Item '+i))}</span>`).join('')}</div>`:'<div class="cmsg" style="color:#888">Nothing yet. Keep walking!</div>'}`,'moves')}
   <div class="dcb"><button class="r" data-pal="collect" ${finds.length&&!busy?'':'disabled'}>COLLECT ▶</button><button data-pal="change">CHANGE PAL</button><button data-pal="stop">REST</button></div></div>`}

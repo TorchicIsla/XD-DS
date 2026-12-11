@@ -698,18 +698,29 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .pa9 .ft9{position:absolute;left:24px;right:24px;bottom:20px;display:flex;gap:12px}.pa9 .ft9 div{flex:1;height:56px;border-radius:12px;display:flex;align-items:center;padding:0 18px;font:800 20px var(--f);background:linear-gradient(180deg,#2c2f3b,#1c1e27);border:1px solid #444a5c}
 /* day care */
 .dc8{display:flex;flex-direction:column;gap:14px;height:100%}
-.dc8 .yard{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;border:1px solid #6a4a2a;
+.yard{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;border:1px solid #6a4a2a;
  background:radial-gradient(ellipse 30% 14% at 78% 8%,rgba(255,240,200,.55),transparent 70%),linear-gradient(180deg,#f2b36a 0%,#f7cf8e 18%,#f6dcaa 27%,#a9a85a 27.2%,#93984a 45%,#7f8a3c 100%)}
-.dc8 .yard i{position:absolute;display:block;pointer-events:none}
-.dc8 .yard .mesa{left:0;right:0;top:12%;height:15.5%;background:linear-gradient(180deg,#b8643a,#8e4528);clip-path:polygon(0 100%,0 42%,9% 42%,11% 20%,26% 20%,29% 52%,41% 52%,43% 64%,58% 64%,60% 30%,64% 12%,79% 12%,82% 46%,92% 46%,94% 60%,100% 60%,100% 100%)}
-.dc8 .yard .fence{left:0;right:0;top:25%;height:16px;background:repeating-linear-gradient(90deg,#c9a46a 0 10px,transparent 10px 40px),linear-gradient(180deg,transparent 3px,#a57a46 3px 6px,transparent 6px 10px,#a57a46 10px 13px,transparent 13px)}
-.dc8 .yard .patch{left:50%;top:62%;width:66%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#e8cf98,#d9b77a 62%,#c49a5c 80%,#a88048 100%);box-shadow:0 0 0 6px rgba(120,80,40,.35),inset 0 -10px 20px rgba(90,60,30,.35)}
-.dc8 .yard .cac{width:26px;height:78px;border-radius:13px;background:linear-gradient(90deg,#4f7a32,#6c9a44 50%,#4a7030)}
-.dc8 .yard .cac:before,.dc8 .yard .cac:after{content:"";position:absolute;width:14px;height:34px;border-radius:7px;background:#5e8a3c}
-.dc8 .yard .cac:before{left:-12px;top:18px}.dc8 .yard .cac:after{right:-12px;top:8px}
-.dc8 .yard .c1{left:6%;top:34%}.dc8 .yard .c2{right:5%;top:66%;transform:scale(.8)}
-.dc8 .yard .rk{width:54px;height:30px;border-radius:50% 50% 40% 40%;background:linear-gradient(180deg,#b9a080,#8a7055)}
-.dc8 .yard .r1{right:12%;top:36%}.dc8 .yard .r2{left:9%;top:84%;transform:scale(1.3)}
+.yard i{position:absolute;display:block;pointer-events:none}
+.yard .mesa{left:0;right:0;top:12%;height:15.5%;background:linear-gradient(180deg,#b8643a,#8e4528);clip-path:polygon(0 100%,0 42%,9% 42%,11% 20%,26% 20%,29% 52%,41% 52%,43% 64%,58% 64%,60% 30%,64% 12%,79% 12%,82% 46%,92% 46%,94% 60%,100% 60%,100% 100%)}
+.yard .fence{left:0;right:0;top:25%;height:16px;background:repeating-linear-gradient(90deg,#c9a46a 0 10px,transparent 10px 40px),linear-gradient(180deg,transparent 3px,#a57a46 3px 6px,transparent 6px 10px,#a57a46 10px 13px,transparent 13px)}
+.yard .patch{left:50%;top:62%;width:66%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#e8cf98,#d9b77a 62%,#c49a5c 80%,#a88048 100%);box-shadow:0 0 0 6px rgba(120,80,40,.35),inset 0 -10px 20px rgba(90,60,30,.35)}
+.yard .cac{width:26px;height:78px;border-radius:13px;background:linear-gradient(90deg,#4f7a32,#6c9a44 50%,#4a7030)}
+.yard .cac:before,.yard .cac:after{content:"";position:absolute;width:14px;height:34px;border-radius:7px;background:#5e8a3c}
+.yard .cac:before{left:-12px;top:18px}.yard .cac:after{right:-12px;top:8px}
+.yard .c1{left:6%;top:34%}.yard .c2{right:5%;top:66%;transform:scale(.8)}
+.yard .rk{width:54px;height:30px;border-radius:50% 50% 40% 40%;background:linear-gradient(180deg,#b9a080,#8a7055)}
+.yard .r1{right:12%;top:36%}.yard .r2{left:9%;top:84%;transform:scale(1.3)}
+/* 0.5.9.1: the yard by the time of day (the Thor's clock): tm morning 5-8, td day 8-17, te evening 17-20 (the first look),
+   tn night; the same yard on the MINIGAMES card */
+.yard.tm{background:radial-gradient(ellipse 30% 14% at 18% 14%,rgba(255,232,196,.7),transparent 70%),linear-gradient(180deg,#9cc6ea 0%,#f1c8b2 18%,#f8e1c2 27%,#a9a85a 27.2%,#93984a 45%,#7f8a3c 100%)}
+.yard.tm .mesa{background:linear-gradient(180deg,#bd7550,#8f5036)}
+.yard.td{background:radial-gradient(ellipse 30% 14% at 78% 8%,rgba(255,255,240,.65),transparent 70%),linear-gradient(180deg,#5aaee6 0%,#92caee 18%,#cfe6f2 27%,#b1b05e 27.2%,#9aa04e 45%,#85903f 100%)}
+.yard.td .mesa{background:linear-gradient(180deg,#cc7a4c,#a2572f)}
+.yard.tn{background:radial-gradient(circle at 80% 9%,#eef1ff 0 2.2%,rgba(220,228,255,.35) 2.4%,transparent 9%),linear-gradient(180deg,#0d1530 0%,#1c2850 18%,#33406a 27%,#56603a 27.2%,#4a5331 45%,#3c4428 100%)}
+.yard.tn .mesa{background:linear-gradient(180deg,#56363c,#3a242c)}
+.yard.tn .fence,.yard.tn .patch,.yard.tn .cac,.yard.tn .rk{filter:brightness(.55) saturate(.8)}
+.yard .stars{left:0;right:0;top:0;height:26%;background:radial-gradient(circle,#fff 0 1px,transparent 1.6px) 0 0/53px 37px,radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 1.6px) 21px 15px/71px 29px}
+.mgc .yard{position:absolute;inset:0;border:0;border-radius:0}.mgc .yard .c1{transform:scale(.7);transform-origin:top left}.mgc .yard .c2{transform:scale(.55)}
 .dc8 .par{position:absolute;top:62%;transform:translateY(-62%);width:220px;margin:0 -110px;display:flex;flex-direction:column;align-items:center;gap:4px;font:900 18px var(--f);text-shadow:0 2px 0 #000;z-index:1}
 .dc8 .par>span:last-child{padding:3px 12px;border-radius:12px;background:rgba(30,20,10,.55)}.dc8 .par .bx{width:120px;height:120px;--bs:120px}.dc8 .par .bx .fb{width:96px;height:96px}
 .dc8 .egg8{position:absolute;left:50%;top:62%;margin-top:-41px;z-index:1;width:64px;height:82px;margin-left:-32px;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,#fff,#ece6d6 60%,#c9bea4);box-shadow:0 4px 8px rgba(0,0,0,.4)}
@@ -753,16 +764,20 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .mgc .lk{background:radial-gradient(ellipse at center,rgba(10,10,14,.85) 0 45%,rgba(10,10,14,.4) 75%)}
 .wk8{position:relative;overflow:hidden;background:linear-gradient(180deg,#7cc4ef 0%,#bfe6f7 55%,#e8f6e0 62%)}.mgc .wk8{position:absolute;inset:0}
 .wk8 .wkh{position:absolute;left:0;right:0;top:22%;height:42%;background:radial-gradient(ellipse 120px 80px at 110px 110px,#6fae5a 98%,transparent),radial-gradient(ellipse 160px 100px at 330px 120px,#5c9c4c 98%,transparent);background-size:440px 100%}
-.wk8 .wkg{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,#d8c08a 0 30%,#c9ad72 30% 34%,#4f9a3e 34%)}
-.wk8 .wks{position:absolute;left:0;right:0;bottom:0;height:22%;background:repeating-linear-gradient(90deg,transparent 0 50px,#3f8a30 50px 56px,transparent 56px 120px,#5bb04a 120px 124px,transparent 124px 240px)}
+/* 0.5.9.1: the ground: smooth, no more scrolling stripes (they shimmered on the Thor), with a soft shadow under your pal.
+   For testing (⚙ ▸ MINIGAMES ▸ Orre Walker ground): A, the place's picture all the way down (grass where there is none);
+   B, Orre's sandy ground under the picture */
+.wk8 .wkg{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,#8cc96a 0,#62a94c 35%,#4b8f3b 100%)}
+.wk8 .wks{position:absolute;left:50%;bottom:4%;width:150px;height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse closest-side,rgba(0,0,0,.38),rgba(0,0,0,0))}
+.wk8.ph.ga .wkp{bottom:0}.wk8.ph.ga .wkg{height:45%;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.28))}
+.wk8.gb .wkg{background:linear-gradient(180deg,#d9c79c 0,#c7ad7c 45%,#ad9163 100%)}.wk8.gb .wks{background:radial-gradient(ellipse closest-side,rgba(60,40,10,.45),rgba(0,0,0,0))}
 .wk8.walk .wkh{animation:mscf 14s linear infinite}
 /* 0.5.9: where you are: the world map's own photo of the place (art/place_*.png, from the disc) behind your pal, panning slowly
    while it walks; places without one keep the hills */
 .wk8 .wkp{position:absolute;left:0;right:0;top:0;bottom:30%;overflow:hidden}.wk8 .wkp img{position:absolute;left:0;top:0;width:130%;height:100%;object-fit:cover}
-.wk8.ph .wkh{display:none}.wk8.ph.walk .wkp img{animation:wkpan 40s ease-in-out infinite alternate}@keyframes wkpan{to{transform:translateX(-23%)}}.wk8.walk .wks{animation:mscn 1.6s linear infinite}
+.wk8.ph .wkh{display:none}.wk8.ph.walk .wkp img{animation:wkpan 40s ease-in-out infinite alternate}@keyframes wkpan{to{transform:translateX(-23%)}}
 .wkm{position:absolute;left:50%;bottom:6%;transform:translateX(-50%)}.wk8.walk .wkm>*,.mgc .wkm>*{animation:mbob .55s ease-in-out infinite}
 .wkz{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:4px 12px;border-radius:6px;background:rgba(10,10,14,.7);font:700 17px var(--f);white-space:nowrap}
-.dcy{position:absolute;inset:0;background:linear-gradient(180deg,#bfe6c8,#7fc48e 60%,#4f9a5e)}
 .mgc .f1,.mgc .f2{position:absolute;top:22%;width:28%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 4px #111;image-rendering:pixelated;background:#fff}.mgc .f1{left:9%}.mgc .f2{right:9%}
 .mgc .eg{position:absolute;left:50%;top:32%;transform:translateX(-50%);width:62px;height:78px;border-radius:50%;background:#f3eee0;box-shadow:inset -6px -6px 0 rgba(0,0,0,.12),0 0 0 3px #111}
 .pal8{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.pal8 button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:0;border-radius:12px;color:#fff;background:linear-gradient(180deg,#262a36,#181a22);box-shadow:inset 0 0 0 2px #3a4054;font:800 19px var(--f)}
@@ -897,6 +912,39 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .dc8 .hs8.empty i{width:44px;height:56px;border:3px dashed rgba(255,255,255,.3);border-radius:50% 50% 46% 46%/58% 58% 42% 42%}.dc8 .hs8.empty span{color:#666}
 .dc8 .egg8s{width:44px;height:56px;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,#fff,#ece6d6 60%,#c9bea4);position:relative;box-shadow:0 3px 6px rgba(0,0,0,.4)}
 .dc8 .egg8s:before{content:"";position:absolute;width:11px;height:9px;left:10px;top:20px;border-radius:50%;background:#5bbf6a}.dc8 .egg8s.ready{animation:wob .9s ease-in-out infinite}
+
+/* ==== 0.5.9.1: the XD MENUS look (⚙ ▸ COMPANION ▸ Look), from the game's own POKéMON INFO and party screens: dark red with
+   fine stripes, gunmetal brushed frames, near-black panels, black bars with yellow labels, gold for what is chosen ==== */
+body.thxd #stage{background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 2px,transparent 2px 5px),linear-gradient(90deg,#2a0505,#5a0b0b 22%,#5a0b0b 78%,#2a0505)!important}
+body.thxd .head{background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),linear-gradient(180deg,#2c2f34,#16171a)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.7)!important}
+body.thxd .head:after{background:linear-gradient(90deg,#3a0606,#8a1414 30%,#c82020 50%,#8a1414 70%,#3a0606);box-shadow:none}
+body.thxd .gear,body.thxd .homebtn,body.thxd .lr,body.thxd .bk9{background:repeating-linear-gradient(180deg,rgba(255,255,255,.1) 0 1px,transparent 1px 3px),linear-gradient(180deg,#a9b0b8,#6c747d 45%,#959ca4 55%,#4e555d)!important;color:#fff!important;box-shadow:0 0 0 2px #141518,0 3px 8px rgba(0,0,0,.6)!important}
+body.thxd #rail{background:linear-gradient(90deg,#16171a,#1f2125);border-right:3px solid #4e555d;box-shadow:4px 0 14px rgba(0,0,0,.6)}
+body.thxd #rail button{background:repeating-linear-gradient(180deg,rgba(255,255,255,.1) 0 1px,transparent 1px 3px),linear-gradient(180deg,#a9b0b8,#6c747d 45%,#959ca4 55%,#4e555d);color:#fff;text-shadow:0 1px 2px #000;border-radius:16px;margin:3px 0;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+body.thxd #rail button svg{filter:none}
+body.thxd #rail button.on{background:linear-gradient(180deg,#ffe25a,#f2b01c);color:#3a2000;text-shadow:none;box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,220,80,.6)}
+/* frames: gunmetal round a near-black brushed inside */
+body.thxd .rmw,body.thxd .tile,body.thxd .memo .box,body.thxd .bc,body.thxd .sheet,body.thxd .frame,body.thxd .mgc{background:repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(180deg,#232529,#141518)!important;box-shadow:0 0 0 3px #141518,0 0 0 6px #6c747d,0 6px 16px rgba(0,0,0,.6)!important;border-color:transparent!important}
+body.thxd .tipbar{background:linear-gradient(180deg,#1c1d21,#0f1012)!important;box-shadow:0 0 0 3px #141518,0 0 0 6px #6c747d!important}
+body.thxd .tipbar b{background:#141518!important;color:#ffd21c!important;text-shadow:none}
+/* labels: XD's black bars with yellow words (NAME, TYPE, OT…) */
+body.thxd .tag{background:linear-gradient(180deg,#26282c,#111214)!important;color:#ffd21c;text-shadow:none;border-color:#000;border-radius:14px 4px 4px 14px}
+body.thxd .val{background:repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(180deg,#232529,#141518)!important;border-color:#000}
+body.thxd .lab8,body.thxd .rmh .lab8,body.thxd .memo .tab{background:linear-gradient(180deg,#26282c,#0e0f11)!important;color:#ffd21c!important;text-shadow:none!important;box-shadow:inset 0 0 0 2px #c8323a}
+body.thxd .mtabs button{background:repeating-linear-gradient(180deg,rgba(255,255,255,.1) 0 1px,transparent 1px 3px),linear-gradient(180deg,#8d949c,#4e555d)!important;color:#fff!important}
+body.thxd .mtabs button.on{background:linear-gradient(180deg,#ffe25a,#f2b01c)!important;color:#3a2000!important}
+/* party: silver pills with a round face (the game's party menu) */
+body.thxd .slot,body.thxd .mini2{border-radius:60px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(180deg,#2a2c30,#17181b);box-shadow:0 0 0 4px #8d949c,0 0 0 6px #141518,0 3px 8px rgba(0,0,0,.5)}
+body.thxd .slot.sh,body.thxd .mini2.sh{background:linear-gradient(180deg,#4a2a6a,#2c1844);box-shadow:0 0 0 4px #b070ff,0 0 0 6px #141518,0 0 14px rgba(176,112,255,.5)}
+body.thxd .slot .fc,body.thxd .mini2 .fc{border-radius:50%;box-shadow:0 0 0 3px #8d949c}
+body.thxd .slot[aria-selected=true]{box-shadow:0 0 0 4px #ffd21c,0 0 0 6px #141518,0 0 16px rgba(255,210,28,.6)}
+body.thxd .slot small,body.thxd .mini2 .lv2{color:#ffd21c}
+body.thxd .sw.on,body.thxd .seg3 button.on{background:linear-gradient(180deg,#ffe25a,#f2b01c)!important;color:#3a2000!important}
+/* the rail's words and icons dark on the metal (white blended in), with a light edge as if pressed into it; coloured icons
+   (the heart, the cup, the arrows) get a dark outline so they stand off the silver */
+body.thxd #rail button{color:#141518;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+body.thxd #rail button svg{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 rgba(255,255,255,.35))}
+body.thxd #rail button.on svg{filter:drop-shadow(0 0 1px #3a2000)}
 </style>
 </head>
 <body>
@@ -1307,6 +1355,8 @@ const fName=n=>{const r=fRow(n);return(r&&nameOf(r))||FNAME[n]||('No.'+n)};
 const fType=n=>{const r=fRow(n),t=r&&DEX&&DEX[r]&&DEX[r].t;return Array.isArray(t)&&t.length?t:['Water']};
 const fSpot=()=>{const p=norm(PLACE||data.area||'').normalize('NFD').replace(/[̀-ͯ]/g,'');return FSPOTS.find(s=>p.includes(s.k))||null};
 const fc=(n,sil,px=64)=>{const r=fRow(n);return `<span class="fcir" style="--c:${px}px">${sil||!r?'<b>?</b>':bicon(r,false,FD+r+'_small.png')}</span>`};
+/* 0.5.9.1: as in the main series, a line is only cast facing water (fish.js water: 1 yes, 0 no, -1 can't tell) */
+const fDry=()=>!!(FISHO&&FISHO.water===0);
 const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 /* the controller's A belongs to the page while a line is out (the app gives it back by itself after a few seconds unless asked again) */
 const fNat=()=>{try{window.XDNative&&XDNative.fishA&&XDNative.fishA(FST==='wait'||FST==='bite')}catch(_){}};
@@ -1318,7 +1368,7 @@ function fStop(){clearTimeout(FT);FT=0;if(FST==='wait'||FST==='bite'){FST='idle'
 function fPick(s){const si=FSPOTS.indexOf(s),rare=fishOf(s).filter(f=>f[3]),norm2=fishOf(s).filter(f=>!f[3]);
  const f=rare.length&&Math.random()<.06?rare[0]:norm2[Math.floor(Math.random()*norm2.length)];
  const L=fLv(f);return{n:f[0],lv:L[0]+Math.floor(Math.random()*(L[1]-L[0]+1)),rare:!!f[3],spot:s.name,si,need:f[0]===129?1:f[3]?3:2,got:0}}
-function fCast(){const s=fSpot();if(!s)return;fStop();FCUR=fPick(s);FST='wait';FMSG='';fNat();fFx('cast');fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
+function fCast(){const s=fSpot();if(!s||fDry())return;fStop();FCUR=fPick(s);FST='wait';FMSG='';fNat();fFx('cast');fishing();FT=setTimeout(fBite,1800+Math.random()*3600)}
 function fBite(){if(FST!=='wait')return;if(!fSpot()){fStop();fishing();return}FST='bite';fNat();fFx('bite');fishing();
  FT=setTimeout(()=>{if(FST==='bite'){FST='lost';FMSG=FCUR.got?'The Pokémon got away…':'It got away… Press A as soon as it bites!';fNat();fFx('stop');fishing()}},FCUR.got?900:1200)}
 /* A or REEL: too early reels in nothing; on a bite it is one more bite hooked, and the last one hooks it */
@@ -1343,7 +1393,7 @@ function fishing(){const el=mgShell();
   <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M10 96 L36 50" stroke="#1a1c22" stroke-width="1.4" stroke-linecap="round"/>${line?`<path d="M36 50 Q${hooked?'52 52':'48 40'} ${parseFloat(bx)} ${parseFloat(by)}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".35"/>`:''}</svg>
   ${hooked||bite?`<i class="shd" style="left:${bx};top:calc(${by} + 10px)"></i><i class="rg" style="left:${bx};top:${by};width:150px;height:150px;opacity:.35"></i><i class="rg" style="left:${bx};top:${by};width:95px;height:95px;opacity:.6"></i>`:''}
   ${line?`<i class="rg" style="left:${bx};top:${by};width:46px;height:46px"></i><i class="bob" style="left:${bx};top:${by}"></i>`:''}
-  ${bite?'<div class="xdmsg tx">Oh! A bite!</div>':hooked?'<div class="xdmsg tx">A Pokémon\'s on the hook!</div>':!s?'<div class="xdmsg tx">No fishing here. Try the water at Gateon Port, Agate, Phenac, the HQ Lab or Citadark Isle.</div>':''}</div>`;
+  ${bite?'<div class="xdmsg tx">Oh! A bite!</div>':hooked?'<div class="xdmsg tx">A Pokémon\'s on the hook!</div>':s&&fDry()&&!line?'<div class="xdmsg tx">Face the water to fish.</div>':!s?'<div class="xdmsg tx">No fishing here. Try the water at Gateon Port, Agate, Phenac, the HQ Lab or Citadark Isle.</div>':''}</div>`;
  if(!on){el.innerHTML=`<div class="fi8">${memo('FISHING',`<div class="cmsg" style="color:#888">Fishing is off on Pokémon XG.</div>`)}</div>`;return}
  const mid=`<div class="mid"><div class="frame info"><div class="hd tx"><span class="lv" style="font-family:var(--f);font-size:22px;letter-spacing:1px">SPOT</span><span>${s?esc(s.name):'<span style="color:#888">No water here</span>'}</span></div>${scene}</div>
   <div class="rows">${(wait||bite)&&FCUR&&FCUR.need>1?row('HOOK',dots):row('WATER',s?s.w:'<span style="color:#888">NONE</span>')}${row('BITES',s?s.b:'<span style="color:#888">--</span>')}${row('FOUND',s?`${found(s)} <small>OF ${fishOf(s).length}</small>`:'<span style="color:#888">--</span>')}${row('HOOKED',FLS.total)}</div></div>`;
@@ -1354,11 +1404,15 @@ function fishing(){const el=mgShell();
   :FST==='lost'?`<div class="cmsg tx no">${esc(FMSG)}</div>`:'';
  const memo2=FLOG||!s?memo('FISH LOG',(FST==='lost'?tip:'')+logList,'moves'):memo(hooked?'ON THE HOOK!':wait||bite?'FISHING':`FOUND HERE &nbsp;${found(s)}/${fishOf(s).length}`,tip+list(s),'moves');
  const btn=wait||bite?`<div class="dcb"><button class="r reel ${bite?'go':''}" data-fa="reel">REEL ● (A)</button><button data-fa="free">STOP</button></div>`
-  :`<div class="dcb"><button class="r" data-fa="cast" ${s&&FST!=='sent'?'':'disabled'}>CAST ▶</button><button data-fa="log" ${s?'':'disabled'}>${FLOG?'FOUND HERE':'FISH LOG'}</button></div>`;
+  :`<div class="dcb"><button class="r" data-fa="cast" ${s&&FST!=='sent'&&!fDry()?'':'disabled'}>CAST ▶</button><button data-fa="log" ${s?'':'disabled'}>${FLOG?'FOUND HERE':'FISH LOG'}</button></div>`;
  el.innerHTML=`<div class="fi8">${mid}${memo2}${btn}</div>`}
 /* ---- 0.5.8: the Day Care (daycare.js; companion_daycare.txt asks the game) ---- */
 let DC=null,DCN=0,DCSEND=false;
 window.XDDaycare=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DC))return;DC=o;const rb=document.querySelector('#rail [data-go="pd"]');if(rb)rb.classList.toggle('dot',!!(o.egg||(o.hatch||[]).some(e=>e.steps>=e.need)));/* an egg to take, or one ready to hatch */if(PAGES[cur]==='pd')daycare()};
+/* 0.5.9.1: the yard's time of day, by this device's clock: morning, day, evening, night */
+const dcTod=()=>{const h=new Date().getHours();return h>=5&&h<8?'tm':h>=8&&h<17?'td':h>=17&&h<20?'te':'tn'};
+const dcYard=()=>`${dcTod()==='tn'?'<i class="stars"></i>':''}<i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>`;
+let DCTOD=dcTod();setInterval(()=>{const t=dcTod();if(t===DCTOD)return;DCTOD=t;if(PAGES[cur]==='pd'&&(MG==='home'||MG==='dc'))minigames()},60000);
 function dcAsk(cmd){DCN=Date.now();try{window.XDNative&&XDNative.daycare&&XDNative.daycare(cmd+','+DCN)}catch(_){}daycare()}
 function daycare(){if(MG!=='dc')return;const el=mgShell();
  if(!DC){el.innerHTML=`<div class="dc8"><div class="memo"><div class="tab tx">DAY CARE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">${SET.daycare===false?'The Day Care is off (⚙ ▸ ENHANCED).':'Waiting for the game…'}</div></div></div>`;return}
@@ -1374,7 +1428,7 @@ function daycare(){if(MG!=='dc')return;const el=mgShell();
  const res=DC.res&&DCN&&DC.res.n===DCN?DC.res:null,busy=DCN&&!res;
  const sendable=data.party.map((m,i)=>({m,i})).filter(o=>!o.m.shadow&&o.m.name!=='EGG');
  el.innerHTML=`<div class="dc8"><div class="rmw" style="flex:1"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#5bbf6a,#1f7a3a)">DAY CARE</span><b class="tx">${P.length?P.map(m=>esc(nm(m.row))).join(' + '):'Nobody yet'}</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.walked|0} steps walked</span></div>
-  <div class="yard"><i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?'<div class="egg8 ready"></div>':''}</div>
+  <div class="yard ${dcTod()}">${dcYard()}${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?'<div class="egg8 ready"></div>':''}</div>
   <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?(full?'The Day Care has an egg for you, but the hatchery is full: hatch one first.':'The Day Care has an egg for you! <b style="color:#ffd84a">TAKE EGG</b> puts it in the hatchery.'):'No egg yet: walk around with them here'}</div></div></div>
   ${res?`<div class="dcres ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="dcres">${esc(DC.wait||'Sending it to your game…')}</div>`:''}
   <div class="rmw hatch8"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#e0a43a,#a8621a)">HATCHERY</span><b class="tx">${H.length} of ${MAXH} eggs</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.warm?'<span style="color:#ff9a4a">Flame Body: twice as fast</span>':'they hatch as you walk'}</span></div>
@@ -1416,8 +1470,8 @@ function mgHome(el){
  const rom=!!(GART&&GART.contest&&GART.stage);
  const conPv=`<span class="stg8 ${lock?'gray':''} ${rom?'rom':''}"><i class="cw"></i><i class="rl"></i><i class="fl" ${rom&&GART.floor?`style="background:${esc(GART.floor)}"`:''}></i>${rom?'<img class="jd8" src="gbaart/judge.png" alt="">':''}${['cl','cr'].map(c=>`<i class="cu8 ${c}" ${GART&&GART.contest?'style="background-image:url(gbaart/curtain.png)"':''}></i>`).join('')}</span>${lock?`<span class="lk"><svg width="40" height="40" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffd84a"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd84a" stroke-width="2.5"/></svg><b>NEEDS AN EMERALD ROM</b><small>${esc(conLockWhy())}</small></span>`:''}`;
  const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
- const palPv=`<span class="wk8 walk ${wph?'ph':''}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
- const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?'<em>AN EGG FOR YOU!</em>':DC&&(DC.hatch||[]).length?`<em>${DC.hatch.length} IN THE HATCHERY</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
+ const palPv=`<span class="wk8 walk ${wph?'ph':''} ${wkGround()}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
+ const P=DC&&DC.p||[],dcPv=`<span class="yard ${dcTod()}">${dcYard()}</span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?'<em>AN EGG FOR YOU!</em>':DC&&(DC.hatch||[]).length?`<em>${DC.hatch.length} IN THE HATCHERY</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
  el.innerHTML=`<div class="mgh"><div class="mghd"><span>PICK A MINIGAME</span><small>Played here while you're in the field</small></div><div class="mgg">
   ${card('fish',fishPv,'FISHING','Cast at the water in five places. Hook one and battle it in your game.')}
   ${card('con',conPv,'CONTESTS','Hoenn\'s contests, live on Hoenn TV. Win ribbons that go back to your GBA game.',lock)}
@@ -1428,6 +1482,8 @@ function mgHome(el){
 window.XDStepPal=o=>{if(!o)return;if(PAL&&o.pid&&o.pid===PAL.pid&&o.steps>PAL.steps){PALWALK=Date.now();clearTimeout(PALWT);PALWT=setTimeout(()=>{if(PAGES[cur]==='pd'&&MG==='pal')stepPal()},2600)}
  const k=JSON.stringify(o);if(k===JSON.stringify(PAL))return;PAL=o;if(PAGES[cur]==='pd'&&(MG==='pal'||MG==='home'))minigames()};
 function palAsk(cmd){PALN=Date.now();try{window.XDNative&&XDNative.steppal&&XDNative.steppal(cmd+','+PALN)}catch(_){}stepPal()}
+/* 0.5.9.1, for testing: the ground under your pal (⚙ ▸ MINIGAMES ▸ Orre Walker ground): A the place's picture, B sand */
+const wkGround=()=>SET.wkground==='b'?'gb':'ga';
 const wkPhoto=ph=>ph?`<i class="wkp"><img src="${ph}" alt="" onerror="const w=this.closest('.wk8');w&&w.classList.remove('ph');this.parentNode.remove()"></i>`:'';
 function stepPal(){if(MG!=='pal')return;const el=mgShell();const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
  if(!PAL){el.innerHTML=`<div class="fi8">${memo('ORRE WALKER','<div class="cmsg" style="color:#888">Waiting for the game…</div>')}</div>`;return}
@@ -1441,7 +1497,7 @@ function stepPal(){if(MG!=='pal')return;const el=mgShell();const wph=photoOf(PLA
  const walking=Date.now()-PALWALK<2500,fr=Math.min(255,mon.friend|0);
  const finds=PAL.finds||[];
  el.innerHTML=`<div class="fi8"><div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${mon.lv}</span><span>${esc(nick(mon))}</span></div>
-  <div class="wk8 ${walking?'walk':''} ${wph?'ph':''}" style="flex:1;margin:14px;border-radius:12px">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i><span class="wkm">${mgSpr(mon.row,mon.sh,200,!walking)}</span>${walking?'':'<span class="wkz tx">Walk in the game and your pal walks too</span>'}</div></div>
+  <div class="wk8 ${walking?'walk':''} ${wph?'ph':''} ${wkGround()}" style="flex:1;margin:14px;border-radius:12px">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i><span class="wkm">${mgSpr(mon.row,mon.sh,200,!walking)}</span>${walking?'':'<span class="wkz tx">Walk in the game and your pal walks too</span>'}</div></div>
   <div class="rows">${row('STEPS',`${(PAL.steps|0).toLocaleString()} <small>TOGETHER</small>`)}${row('CLOSER',`<div class="xp"><i style="width:${fr/255*100}%"></i></div>`)}${row('NEXT FIND',`${PAL.next|0} <small>STEPS</small>`)}${row('PICTURE',palEm()?'EMERALD':'XD ICON')}</div></div>
   ${memo(`FOUND &nbsp;${finds.length}/3`,`${msg}${finds.length?`<div class="fnd8">${finds.map(i=>`<span class="tx">${esc(PALITEMS[i]||('Item '+i))}</span>`).join('')}</div>`:'<div class="cmsg" style="color:#888">Nothing yet. Keep walking!</div>'}`,'moves')}
   <div class="dcb"><button class="r" data-pal="collect" ${finds.length&&!busy?'':'disabled'}>COLLECT ▶</button><button data-pal="change">CHANGE PAL</button><button data-pal="stop">REST</button></div></div>`}
@@ -1863,7 +1919,7 @@ $('p4').addEventListener('click',e=>{if(e.target.closest('[data-g3c]')){G3I=null
   try{XDNative.trade(`${xb},${xs},${gs},${G3.n}`)}catch(_){G3.n=0}gen3()}});
 /* ---- companion settings (kept on the phone; the game side gets them through companion_settings.txt) ---- */
 const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('xdset')||'{}')}catch(e){}return Object.assign({premake:false,autoplay:false,tips:true,hidebm:true,nospoil:true,slot:false,bsign:true,big:false,lite:false,icon:'Feathers',legends:true,daycare:true,pdamail:true,shinyoff:false,odds512:false,palpic:'emerald',ctlbtn:'sel',ctltap:false,devui:false},o)})();
-function applyLook(){$('stage').classList.toggle('big',!!SET.big)}
+function applyLook(){$('stage').classList.toggle('big',!!SET.big);document.body.classList.toggle('thxd',SET.theme==='xd')} /* 0.5.9.1: the look (⚙ ▸ COMPANION ▸ Look): XD MENUS, the game's own red and metal screens */
 function sendSettings(){applyLook();try{localStorage.setItem('xdset',JSON.stringify(SET))}catch(e){}try{window.XDNative&&XDNative.setting&&XDNative.setting(`premake=${SET.premake?1:0}\nhidebm=${SET.hidebm?1:0}\nslot=${SET.slot?1:0}\nbsign=${SET.bsign?1:0}\nlite=${SET.lite?1:0}\nlegends=${SET.legends?1:0}\ndaycare=${SET.daycare?1:0}\npdamail=${SET.pdamail?1:0}\nshinylock=${SET.shinyoff?0:1}\nshiny512=${SET.odds512?1:0}`)}catch(e){}
  try{window.XDNative&&XDNative.ctl&&XDNative.ctl(`${SET.ctlbtn},${SET.ctltap?1:0}`)}catch(e){}}
 /* 0.5.9: the developer options (the developer menu switch and the test kit) are hidden for players: tap the version line in
@@ -1890,6 +1946,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
   return saved+'The built-in values are in use. SAVE A COPY, change it, then CHOOSE FILE.'};
  const slotWhy=!SET.slot?'':!SLOT?'Waiting for the game…':SLOT.on?'On today: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]} ${natName(p[0])}, ${natName(p[1])}`:'').filter(Boolean).join(' · '):SLOT.why==='xg'?'Off on Pokémon XG (it has its own Poké Spots).':SLOT.why==='rom'?'Needs your GBA ROM (above).':SLOT.why==='story'?'Starts once you have dealt with the trouble at the lab.':'Waiting for the game…';
  const T1=`${KIT&&KIT.on&&SET.devui?`${gh('TESTING')}<div class="setr"><div>Test kit<small>The developer menu is on. Story points, unlocks and Pokémon for testing, on a spare save.</small></div><button class="g3btn" data-kit="1">OPEN</button></div>`:''}${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
+ <div class="setr"><div>Look<small>CLASSIC is the companion as it was. XD MENUS dresses it like the game's own screens: dark red stripes, gunmetal frames, black bars with yellow labels.</small></div><div class="seg3"><button class="${SET.theme==='xd'?'':'on'}" data-theme="classic">CLASSIC</button><button class="${SET.theme==='xd'?'on':''}" data-theme="xd">XD MENUS</button></div></div>
  <div class="setr"><div>Text size<small>Larger text for descriptions, tips and lists.</small></div><div class="seg3"><button class="${SET.big?'':'on'}" data-big="0">NORMAL</button><button class="${SET.big?'on':''}" data-big="1">LARGE</button></div></div>
  ${row('lite','Lighter companion','Saves battery: the bottom screen checks the game less often and makes Pokémon pictures more slowly. No 3D models made in the background.')}
  ${gh('CONTROLLER')}<div class="setr"><div>Button for the bottom screen<small>Tap ${CTLN[SET.ctlbtn]}: the D-pad, A, B, L and R work this screen until you tap it again (a badge shows). Hold ${CTLN[SET.ctlbtn]}: they work this screen only while it's held. ${SET.ctlbtn==='sel'?'The game doesn\'t get Select.':'The game doesn\'t use '+CTLN[SET.ctlbtn]+'.'}</small></div><div class="seg3">${Object.keys(CTLN).map(b=>`<button class="${SET.ctlbtn===b?'on':''}" data-ctlbtn="${b}">${CTLN[b]}</button>`).join('')}</div></div>
@@ -1897,7 +1954,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${SET.hidebm?row('bsign','Sign on the top screen','“Choose on the bottom screen” while you choose; it slides down after 3 seconds.'):''}
  ${gh('3D MODELS')}${row('premake','Make every Pokémon\'s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
  ${row('autoplay','Play idle animations right away','Models move without tapping ▶ PLAY. Each takes a moment the first time.')}
- ${gh('MINIGAMES')}<div class="setr"><div>Orre Walker pictures<small>How your pal looks while it walks. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD ICONS uses the game's own animated box icons.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD icons are used.</b>'}</small></div><div class="seg3"><button class="${SET.palpic!=='xd'?'on':''}" data-palpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.palpic==='xd'?'on':''}" data-palpic="xd">XD ICONS</button></div></div><div class="setr"><div>Day Care pictures<small>How the two at the Day Care look. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD uses the game's own pictures.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD pictures are used.</b>'}</small></div><div class="seg3"><button class="${SET.dcpic!=='xd'?'on':''}" data-dcpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.dcpic==='xd'?'on':''}" data-dcpic="xd">XD</button></div></div>
+ ${gh('MINIGAMES')}<div class="setr"><div>Orre Walker pictures<small>How your pal looks while it walks. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD ICONS uses the game's own animated box icons.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD icons are used.</b>'}</small></div><div class="seg3"><button class="${SET.palpic!=='xd'?'on':''}" data-palpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.palpic==='xd'?'on':''}" data-palpic="xd">XD ICONS</button></div></div><div class="setr"><div>Orre Walker ground<small>For testing: what your pal walks on. A: the place\'s own picture, all the way down. B: Orre\'s sandy ground under the picture.</small></div><div class="seg3"><button class="${SET.wkground!=='b'?'on':''}" data-wkground="a">A · PICTURE</button><button class="${SET.wkground==='b'?'on':''}" data-wkground="b">B · SAND</button></div></div><div class="setr"><div>Day Care pictures<small>How the two at the Day Care look. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD uses the game's own pictures.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD pictures are used.</b>'}</small></div><div class="seg3"><button class="${SET.dcpic!=='xd'?'on':''}" data-dcpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.dcpic==='xd'?'on':''}" data-dcpic="xd">XD</button></div></div>
  <div class="setr"><div>Contests<small>${conReady()?'Ready: your Emerald ROM\'s contest data and pictures are in.':esc(conLockWhy())}</small></div><span style="padding:8px 14px;border-radius:8px;font:900 15px var(--f);letter-spacing:1px;${conReady()?'background:#1a3a20;color:#7ad35a':'background:#3a3020;color:#ffd84a'}">${conReady()?'ROM FOUND':'LOCKED'}</span></div>`;
  const devNext=KIT?!!KIT.next:false,devNow=KIT?!!KIT.on:false;
  const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
@@ -1929,7 +1986,7 @@ $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if
  const cb=e.target.closest('[data-ctlbtn]');if(cb){SET.ctlbtn=cb.dataset.ctlbtn;sendSettings();settings();return}
  const ct=e.target.closest('[data-ctltap]');if(ct){SET.ctltap=ct.dataset.ctltap==='1';sendSettings();settings();return}
  const od=e.target.closest('[data-odds]');if(od){SET.odds512=od.dataset.odds==='1';sendSettings();settings();return}
- const pp=e.target.closest('[data-palpic]');if(pp&&!pp.disabled){SET.palpic=pp.dataset.palpic;sendSettings();settings();return}const dp=e.target.closest('[data-dcpic]');if(dp&&!dp.disabled){SET.dcpic=dp.dataset.dcpic;sendSettings();settings();return}
+ const pp=e.target.closest('[data-palpic]');if(pp&&!pp.disabled){SET.palpic=pp.dataset.palpic;sendSettings();settings();return}const th=e.target.closest('[data-theme]');if(th){SET.theme=th.dataset.theme;sendSettings();settings();return}const wg=e.target.closest('[data-wkground]');if(wg){SET.wkground=wg.dataset.wkground;sendSettings();settings();return}const dp=e.target.closest('[data-dcpic]');if(dp&&!dp.disabled){SET.dcpic=dp.dataset.dcpic;sendSettings();settings();return}
  if(e.target.closest('[data-ver]')){devTap();return}
  const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}const ln=e.target.closest('[data-lnext]');if(ln){const on=!(KIT&&KIT.lnext);if(KIT)KIT.lnext=on?1:0;try{window.XDNative&&XDNative.launcherNext&&XDNative.launcherNext(on)}catch(_){}settings();return}const dm=e.target.closest('[data-devmenu]');if(dm){const on=!(KIT&&KIT.next);if(KIT)KIT.next=on?1:0;try{window.XDNative&&XDNative.devMenu&&XDNative.devMenu(on)}catch(_){}settings();return}
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home();if(k==='daycare')daycare()});
@@ -2444,6 +2501,8 @@ let bt=0;setInterval(()=>{bt++;if(document.hidden)return;if(data.in_battle||(BAT
  /* 0.5.9.1: while a contest is being opened or closed, its answer straight from contest.js every second (the game is held then,
     and the once-a-minute reload made the contest look frozen on opening) */
  setInterval(()=>{if(!document.hidden&&typeof CON!=='undefined'&&(CON.phase==='wait'||CON.phase==='finish'))load('contest.js','conf')},1000);
+ /* 0.5.9.1: fishing: fish.js often while the page is open, so CAST follows whether he faces the water */
+ setInterval(()=>{if(!document.hidden&&PAGES[cur]==='pd'&&typeof MG!=='undefined'&&MG==='fish')load('fish.js','fishf')},700);
 }
 function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-22 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+(MAPS&&MAPS.text?'\n\n==== map unown rooms ====\n'+MAPS.text:'')+(SURVEY&&SURVEY.text?'\n\n==== room survey ====\n'+SURVEY.text:'')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');

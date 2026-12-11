@@ -28,6 +28,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
   - Built from the newest game source (decompilation of 2026-12-07).
 
 ### Fixed
+- **Unown on walls sit on the wall:** the eight letters stuck up on a wall (H, W, C, Y, Q, N, L and J) could float a little way off it, where the room's floor map ended rather than where the wall is. Each now finds the real wall behind it when it appears and sits against it, facing out.
 - **Route 1 no longer leaves the screen black:** arriving on it no longer sends you straight back to Gateon Port while it is still loading.
 - **No crash after a battle in a town with walking Pokémon:** a battle reloads the room, and the town Pokémon's old models went with it; walking about kept moving those old ones and the game crashed. They now load again where they stood after any battle (the caught or beaten one stays gone).
 - **Route 1 feels less like a canyon:** the walk is narrower, its banks are low, gentle and smooth (they rose in jagged slabs on the west side), the camera sits lower and nearer, and there's a sky at the horizon instead of black. The grass patches moved to fit.

@@ -90,6 +90,7 @@ void FishTick(int tick, bool quiet) {
       fs::remove(fx, ec);
       const std::string w = what.substr(0, what.find_first_of(" \r\n"));
       if ((w != "bite" && w != "cast") || (windowGetActiveID() == 0 && !PortMenu_Active() && !sWorld.xg)) PortXD_FishFx(w.c_str());  // the pose, the rod and the bite's "!"
+      else std::fprintf(stderr, "[fishing] the page's %s, not shown: %s\n", w.c_str(), sWorld.xg ? "Pokemon XG" : windowGetActiveID() != 0 ? "a window is open" : "a menu is open");
     }
   }
   const fs::path req = sFolder / "companion_fish.txt";

@@ -270,6 +270,7 @@ struct Draw {
   float hand[3] = {}, tip[3] = {}, fl[3] = {};  // world: the rod's end in his hand, its tip, the float
   float sag = 0, splash = 0;
 } sDraw;
+int sDrawSeen = 0;  // the first draws of each cast go to the log: drawn, or why not
 double Now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 /* this frame's pull, dip and sway (radians up), from the phase */
@@ -359,13 +360,21 @@ void DrawRod() {
     d = sDraw;
   }
   if (!d.on) return;
+  const bool tell = sDrawSeen++ == 0;
   float view[3][4], p11 = 0, p00 = 0;
-  if (!Camera(view, &p11, &p00)) return;
+  if (!Camera(view, &p11, &p00)) {
+    if (tell) std::fprintf(stderr, "[fishing] the rod: no camera to draw it with\n");
+    return;
+  }
   float x0 = 0, y0 = 0, sc = 1;
   PortMenu_PictureRect(&x0, &y0, &sc);
   ImVec2 h, t, f;
   float dh = 1, dt = 1, df = 1;
-  if (!ToPicture(view, p11, p00, d.hand, x0, y0, sc, &h, &dh) || !ToPicture(view, p11, p00, d.tip, x0, y0, sc, &t, &dt)) return;
+  if (!ToPicture(view, p11, p00, d.hand, x0, y0, sc, &h, &dh) || !ToPicture(view, p11, p00, d.tip, x0, y0, sc, &t, &dt)) {
+    if (tell) std::fprintf(stderr, "[fishing] the rod: behind the camera (hand %.1f %.1f %.1f)\n", d.hand[0], d.hand[1], d.hand[2]);
+    return;
+  }
+  if (tell) std::fprintf(stderr, "[fishing] the rod: drawn from (%.0f, %.0f) to (%.0f, %.0f) on the screen\n", h.x, h.y, t.x, t.y);
   ImDrawList* dl = port_imgui::Background();
   const float px = p11 * 240.f * sc;  // picture pixels per unit at depth 1
   const auto width = [&](float units, float depth, float lo) { return std::max(lo * sc, units * px / std::max(depth, 1.f)); };
@@ -412,7 +421,7 @@ void DrawRod() {
 void Publish() {
   Draw d;
   void* work = peopleGet(0, kHero);
-  if (S.on && S.ok && work != nullptr && peopleBiosGetModelPtr(work) == S.model) {
+  if (S.on && work != nullptr) {
     float lift, dip, sway, sink;
     const double now = Now();
     Motion(now, &lift, &dip, &sway, &sink);
@@ -421,8 +430,15 @@ void Publish() {
     peopleBiosGetRot(work, rot);
     const float fx = std::sin(rot[1]), fz = std::cos(rot[1]);  // forward; his left is (fz, -fx)
     const auto world = [&](V3 v) { return V3{v.x * fz + v.z * fx, v.y, -v.x * fx + v.z * fz}; };
-    const JObj* hj = S.j[kHand];
-    d.hand[0] = hj->mtx[0][3], d.hand[1] = hj->mtx[1][3], d.hand[2] = hj->mtx[2][3];
+    if (S.ok && peopleBiosGetModelPtr(work) == S.model) {
+      const JObj* hj = S.j[kHand];
+      d.hand[0] = hj->mtx[0][3], d.hand[1] = hj->mtx[1][3], d.hand[2] = hj->mtx[2][3];
+    }
+    /* no hand to hold it (his skeleton not known, or not placed yet): where his right hand is when posed, from his place */
+    if (std::fabs(d.hand[0]) + std::fabs(d.hand[1]) + std::fabs(d.hand[2]) == 0.f || std::hypot(d.hand[0] - pos[0], d.hand[2] - pos[2]) > 15.f) {
+      const V3 h = world(V3{-0.8f, 0, 3.2f});
+      d.hand[0] = pos[0] + h.x, d.hand[1] = pos[1] + 8.1f, d.hand[2] = pos[2] + h.z;
+    }
     const V3 rod = world(Norm(PitchUp(V3{-0.05f, 0.62f, 0.78f}, lift * 0.9f + sway - dip * 1.6f)));
     constexpr float kRod = 14.f;
     d.tip[0] = d.hand[0] + rod.x * kRod, d.tip[1] = d.hand[1] + rod.y * kRod, d.tip[2] = d.hand[2] + rod.z * kRod;
@@ -431,7 +447,7 @@ void Publish() {
     d.fl[0] = d.hand[0] + out.x, d.fl[1] = pos[1] - 2.f + bob - sink * 0.6f + up, d.fl[2] = d.hand[2] + out.z;
     d.sag = S.phase == 2 ? 1.f : 6.f * (1.f - lift);
     d.splash = sink > 1.2f ? 1.f : 0.f;
-    d.on = std::fabs(d.hand[0]) + std::fabs(d.hand[1]) + std::fabs(d.hand[2]) > 0.f;  // a hand not drawn yet: nothing
+    d.on = true;
   }
   std::lock_guard<std::mutex> l(sDrawLock);
   sDraw = d;
@@ -489,13 +505,16 @@ extern "C" void PortXD_FishFx(const char* what) {
     S.phase = 0, S.phaseAt = now;
     return;
   }
-  if (sThreadOn || !Field()) return;
-  static bool drawer = false;
-  if (!drawer) drawer = true, PortVideo_SetFrameDrawer(&DrawRod);
-  if (!xd::puppet::legs::SetExtraHook(&Hook)) {
-    std::fprintf(stderr, "[fishing] this build has no after-animation hook: no fishing pose\n");
+  if (sThreadOn || !Field()) {
+    std::fprintf(stderr, "[fishing] cast: no pose (%s)\n", sThreadOn ? "the last one is still ending" : "not in the field");
     return;
   }
+  static bool drawer = false;
+  if (!drawer) drawer = true, PortVideo_SetFrameDrawer(&DrawRod);
+  /* the Thor's first try showed nothing at all: with no way to pose his arm, he still holds still and the rod is still drawn */
+  if (!xd::puppet::legs::SetExtraHook(&Hook)) std::fprintf(stderr, "[fishing] this build has no after-animation hook: the rod without his arm posed\n");
+  std::fprintf(stderr, "[fishing] cast: the pose starts\n");
+  sDrawSeen = 0;
   S.on = true, S.phase = 0, S.phaseAt = S.startedAt = now, S.model = nullptr;
   sThreadOn = Thread(reinterpret_cast<void*>(&PoseThread));
   if (!sThreadOn) S.on = false, xd::puppet::legs::SetExtraHook(nullptr);

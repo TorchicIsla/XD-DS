@@ -449,6 +449,48 @@ bool On() {
   return on && !PortXD_IsXG();
 }
 
+/* 0.6.0 fix: a letter meant to be stuck on a wall (raised) sat where the floor map ended, which is not always where the wall
+   is: H floated off its wall in Phenac on the Thor. When it shows, it looks for the room's real wall behind it (the game's own
+   collision, at the middle of its model) and moves back against it, facing out; with no wall within reach behind it, the
+   nearest wall around it. The test kit's PLACE HERE spots stay where they were put. */
+constexpr char kWallLetters[] = "HWCYQNLJ";
+bool OnWall(int i) {
+  const Fixed* f = FixedOf(i);
+  return f != nullptr && !sPlaced[i].set && std::strchr(kWallLetters, f->letter) != nullptr;
+}
+void ToWall(void* model, float k) {
+  UfVec mn{}, mx{};
+  GSboundGetMinMax(GSmodelGetBound(model), &mn, &mx, false, false, false, false);
+  const float mid = (mn.y + mx.y) * 0.5f * k, back = std::max(0.5f, -mn.z * k) + 0.4f, reach = 40.f, r = 0.5f;
+  /* at the middle of its model, and a little lower (a wall shorter than how high it hangs) */
+  auto cast = [&](float ang, float& dist, UfVec& hit) {
+    for (const float h : {mid, mid - 6.f}) {
+      UfVec a{S.at.x, S.at.y + h, S.at.z}, b{S.at.x + std::sin(ang) * reach, a.y, S.at.z + std::cos(ang) * reach};
+      if (!GScolsys2HitCollision(&a, &b, r, &hit)) continue;
+      dist = std::hypot(hit.x - S.at.x, hit.z - S.at.z);
+      return true;
+    }
+    return false;
+  };
+  const float behind = S.face.y + 3.14159265f;
+  float best = 1e9f, bestAng = behind, d = 0.f;
+  UfVec hit{}, at{};
+  if (cast(behind, d, hit)) best = d, at = hit;
+  else
+    for (int n = 0; n < 16; n++) {
+      const float ang = behind + 6.28318531f * static_cast<float>(n) / 16.f;
+      if (cast(ang, d, hit) && d < best) best = d, bestAng = ang, at = hit;
+    }
+  if (best > reach) {
+    std::fprintf(stderr, "[unown] no wall found within %.0f units around it: it stays at %.1f %.1f\n", reach, S.at.x, S.at.z);
+    return;
+  }
+  const float gap = std::max(0.f, best - back);
+  S.at.x += std::sin(bestAng) * gap, S.at.z += std::cos(bestAng) * gap;
+  S.face.y = bestAng + 3.14159265f;  // its back to the wall
+  std::fprintf(stderr, "[unown] the wall was %.1f units away: moved %.1f units to it, now at %.1f %.1f, facing out\n", best, gap, S.at.x, S.at.z);
+}
+
 int32_t SpawnThread() {
   const uint32_t mine = S.startGen;
   if (mine != S.gen || S.spot < 0) return 1;  // the room changed before it ran (that change already cleared loading)
@@ -462,6 +504,7 @@ int32_t SpawnThread() {
   if (m != nullptr) {
     const float k = ScaleOf(S.spot);
     UfVec scale{k, k, k};
+    if (!legend && OnWall(S.spot)) ToWall(m, k);
     GSmodelSetRenderCamera(m, nullptr);
     GSmodelSetBoundCheck(m, 0);
     GSmodelSetPosition(m, &S.at);

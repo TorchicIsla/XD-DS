@@ -85,7 +85,9 @@ function dcAsk(cmd){DCN=Date.now();try{window.XDNative&&XDNative.daycare&&XDNati
 function daycare(){if(MG!=='dc')return;const el=mgShell();
  if(!DC){el.innerHTML=`<div class="dc8"><div class="memo"><div class="tab tx">DAY CARE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">${SET.daycare===false?'The Day Care is off (⚙ ▸ ENHANCED).':'Waiting for the game…'}</div></div></div>`;return}
  const nm=r=>r?(nameOf(r)||('No.'+r)):'';const P=DC.p||[];
- const par=(m,side)=>m?`<div class="par" style="${side}:31%">${bicon(m.row,false,FD+m.row+'_small.png')}<span>${esc(nm(m.row).toUpperCase())} <span style="color:#ffd84a">Lv${m.lv}</span> ${m.sex===0?'<span class="bl">♂</span>':m.sex===1?'<span class="pk">♀</span>':''}</span></div>`:`<div class="par" style="${side}:31%;opacity:.6"><span style="width:84px;height:84px;border:3px dashed rgba(255,255,255,.5);border-radius:14px;display:block"></span><span>EMPTY</span></div>`;
+ /* 0.5.9.1: Emerald's animated sprites when picked (⚙ ▸ MINIGAMES ▸ Day Care pictures) and the ROM gave them, else XD's own */
+ const dcEm=r=>!!(GART&&GART.sprites)&&SET.dcpic!=='xd'&&emRow(r);
+ const par=(m,side)=>m?`<div class="par" style="${side}:31%">${dcEm(m.row)?`<div class="spr2" style="width:120px;height:120px"><img src="gbaart/front/${m.row}.png" alt=""></div>`:bicon(m.row,false,FD+m.row+'_small.png')}<span>${esc(nm(m.row).toUpperCase())} <span style="color:#ffd84a">Lv${m.lv}</span> ${m.sex===0?'<span class="bl">♂</span>':m.sex===1?'<span class="pk">♀</span>':''}</span></div>`:`<div class="par" style="${side}:31%;opacity:.6"><span style="width:84px;height:84px;border:3px dashed rgba(255,255,255,.5);border-radius:14px;display:block"></span><span>EMPTY</span></div>`;
  /* 0.5.9.1: the Day Care holds a new egg (DC.egg) until TAKE EGG; the hatchery (DC.hatch) keeps up to 6, each hatching as you walk */
  const eg=DC.egg,H=DC.hatch||[],MAXH=DC.hmax||6,ready=H.filter(e=>e.steps>=e.need).length,full=H.length>=MAXH;
  const slot=k=>{const e=H[k];if(!e)return `<div class="hs8 empty"><i></i><span>EMPTY</span></div>`;const r=e.steps>=e.need,pc=Math.min(100,e.steps/e.need*100);

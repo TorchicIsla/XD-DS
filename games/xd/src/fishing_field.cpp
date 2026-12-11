@@ -7,7 +7,9 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cmath>
 #include <string>
+#include <vector>
 
 extern "C" {
 struct GSthread;
@@ -28,6 +30,8 @@ void heroMoveInitEvent(void);  // the hero stops answering the controller (and h
 void heroMoveTermEvent(void);
 bool peopleManualAnimation(uint32_t group, uint32_t id);  // the people code stops choosing his motion (standing, walking) itself
 bool peopleAutoAnimation(uint32_t group, uint32_t id);
+void peopleGetPos(uint32_t group, uint32_t id, float* out);
+void peopleBiosGetRot(void* work, float* out);
 }
 
 namespace {
@@ -78,6 +82,75 @@ int32_t AnimThread() {
 }
 
 }  // namespace
+
+/* ---- 0.5.9.1: the hero's skeleton, for a fishing pose made in code (none of his own 155 animations looks like fishing) ----
+   The test kit's HERO JOINTS puts him in his bind pose (motion 0: arms straight out) for a moment and writes every joint of
+   his model to the log: its number (the rooms' depth-first numbering), its parent, and where it is from his feet, in his
+   own directions (right, up, forward), so the arms, elbows and hands can be found. */
+struct JObj {  // the port's HSD joint, as script_puppet_legs.cpp reads it
+  void* class_info;
+  uint16_t ref_count, ref_count_individual;
+  JObj* next;
+  JObj* parent;
+  JObj* child;
+  uint32_t flags;
+  void* u;
+  float rotate[4], scale[3], translate[3];
+  float mtx[3][4];  // the joint's world matrix (its place: the last column)
+};
+struct ModelHead {
+  uint32_t flags;
+  void* next;
+  void* set;
+  JObj* jobj;
+};
+bool sJointsBusy = false;
+int32_t JointsThread() {
+  void* work = peopleGet(0, kHero);
+  const int32_t room = GSfloorGetCurrent();
+  heroMoveInitEvent();
+  peopleManualAnimation(0, kHero);
+  int32_t back = -1, blend = -1;
+  if (void* m = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr) GSmodelGetAnimIndex(m, &back, &blend);
+  peopleSetMotion(0, kHero, 0, 0, true);
+  for (int i = 0; i < 20; i++) GSthreadSwitch();  // a few frames for the pose to be drawn (the matrices follow it)
+  void* model = Field() && GSfloorGetCurrent() == room && (work = peopleGet(0, kHero)) != nullptr ? peopleBiosGetModelPtr(work) : nullptr;
+  if (model != nullptr) {
+    float pos[3] = {}, rot[3] = {};
+    peopleGetPos(0, kHero, pos);
+    peopleBiosGetRot(work, rot);
+    const float a = rot[1], fx = std::sin(a), fz = std::cos(a);  // his forward (sin, cos), as the rooms' angles
+    std::vector<std::pair<JObj*, int>> stack;
+    std::vector<JObj*> order;
+    if (JObj* root = reinterpret_cast<ModelHead*>(model)->jobj) stack.push_back({root, -1});
+    std::fprintf(stderr, "[hero joints] the hero's model in its bind pose (motion 0), at (%.1f %.1f %.1f) facing %.1f degrees; per joint: number (parent) right up forward, from his feet\n",
+                 pos[0], pos[1], pos[2], a * 57.29578f);
+    while (!stack.empty() && order.size() < 300) {
+      auto [j, parent] = stack.back();
+      stack.pop_back();
+      const int me = static_cast<int>(order.size());
+      order.push_back(j);
+      const float dx = j->mtx[0][3] - pos[0], dy = j->mtx[1][3] - pos[1], dz = j->mtx[2][3] - pos[2];
+      const float fwd = dx * fx + dz * fz, right = dx * fz - dz * fx;  // right: his forward turned a quarter to the right (as seen from above)
+      std::fprintf(stderr, "[hero joints] %d (%d): %.2f %.2f %.2f\n", me, parent, right, dy, fwd);
+      /* children before the next sibling: the next sibling goes on the stack first */
+      if (j->next != nullptr) stack.push_back({j->next, parent});
+      if (j->child != nullptr) stack.push_back({j->child, me});
+    }
+    std::fprintf(stderr, "[hero joints] %zu joints\n", order.size());
+  }
+  if (Field() && back >= 0) peopleSetMotion(0, kHero, back, 0, true);
+  peopleAutoAnimation(0, kHero);
+  if (GSfloorGetCurrent() == room) heroMoveTermEvent();
+  sJointsBusy = false;
+  return 1;
+}
+extern "C" const char* PortXD_HeroJoints(void) {
+  if (!Field()) return "Stand in the field first.";
+  if (sJointsBusy || sAnimBusy) return "Wait a moment and try again.";
+  sJointsBusy = Thread(reinterpret_cast<void*>(&JointsThread));
+  return sJointsBusy ? "Your character's skeleton is in the report now (he holds his arms out for a moment)." : "No game thread could be made.";
+}
 
 /* a bite: the "!" over the hero (stream_overlay_minigames.cpp, from the companion's fishing) */
 extern "C" void PortXD_FishMark(void) {

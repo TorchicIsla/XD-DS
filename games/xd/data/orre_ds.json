@@ -131,12 +131,12 @@
   ],
   "route_grass": [
     {"place": "Route 1, the shore", "route": "route_1", "rate": 10, "story_levels": [-12, -8], "field": ["Gateon"],
-     "patches": [{"x": -28, "y": 0, "z": -800, "r": 30}, {"x": 100, "y": 0, "z": -940, "r": 30}],
+     "patches": [{"x": -8.1, "y": 0, "z": -800, "r": 26}, {"x": 85.0, "y": 0, "z": -940, "r": 26}],
      "pokemon": [{"species": "Wingull", "levels": [14, 18], "weight": 30}, {"species": "Krabby", "levels": [14, 18], "weight": 25},
                  {"species": "Marill", "levels": [14, 18], "weight": 20}, {"species": "Horsea", "levels": [15, 19], "weight": 15},
                  {"species": "Slowpoke", "levels": [16, 20], "weight": 10}, {"species": "Pelipper", "levels": [22, 24], "weight": 3}]},
     {"place": "Route 1, the meadow", "route": "route_1", "rate": 10, "story_levels": [-11, -7], "field": ["Agate"],
-     "patches": [{"x": -76, "y": 0, "z": -1260, "r": 32}, {"x": 17, "y": 0, "z": -1420, "r": 32}, {"x": -90, "y": 0, "z": -1580, "r": 30}],
+     "patches": [{"x": -55.6, "y": 0, "z": -1260, "r": 26}, {"x": -3.3, "y": 0, "z": -1420, "r": 26}, {"x": -75.4, "y": 0, "z": -1580, "r": 26}],
      "pokemon": [{"species": "Electrike", "levels": [16, 21], "weight": 22}, {"species": "Whismur", "levels": [16, 21], "weight": 20},
                  {"species": "Nidoran M", "levels": [16, 21], "weight": 18}, {"species": "Oddish", "levels": [16, 21], "weight": 15},
                  {"species": "Hoothoot", "levels": [16, 21], "weight": 15, "night": true}, {"species": "Gloom", "levels": [22, 24], "weight": 3}]}

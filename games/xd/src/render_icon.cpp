@@ -1307,7 +1307,9 @@ void OnFrame(uint32_t frame) {
           break;
         }
         job.stripLoop = loop;
-        job.stripStep = !job.motion.empty() ? 1 : sLive ? std::max(1, (loop + 119) / 120) : std::max(2, (loop + 89) / 90); // the companion: every animation frame, up to 120
+        /* the companion: up to 40 pictures (0.5.9.1; 120 before: making them took long enough to lag the game on the Thor, and the
+           page blends from one picture to the next, so 40 still move smoothly) */
+        job.stripStep = !job.motion.empty() ? 1 : sLive ? std::max(1, (loop + 39) / 40) : std::max(2, (loop + 89) / 90);
         job.stripCount = (loop + job.stripStep - 1) / job.stripStep;
         if (job.still) job.stripStep = loop, job.stripCount = 1;
         sView.dist *= job.stripWiden;

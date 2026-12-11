@@ -26,6 +26,8 @@ uint32_t GSmodelGetMaxAnimIndex(void* model);
 void GSmodelGetAnimIndex(void* model, int32_t* index, int32_t* blendIndex);
 void heroMoveInitEvent(void);  // the hero stops answering the controller (and his walking code stops setting his motion)
 void heroMoveTermEvent(void);
+bool peopleManualAnimation(uint32_t group, uint32_t id);  // the people code stops choosing his motion (standing, walking) itself
+bool peopleAutoAnimation(uint32_t group, uint32_t id);
 }
 
 namespace {
@@ -53,12 +55,23 @@ int32_t AnimThread() {
   /* as the game's own events do (a door, the Day Care): the hero is held while his motion plays, else his walking code puts
      his standing motion back every frame (the first test build set the motion without it: nothing showed) */
   heroMoveInitEvent();
-  int32_t playing = -1;
+  /* and the people code's own choice of motion is switched off meanwhile (the second test build held the hero only: the
+     people code still put his standing motion back each frame, so nothing showed) */
+  peopleManualAnimation(0, kHero);
+  int32_t playing = -1, frames = 0;
   while (std::chrono::steady_clock::now() < sAnimUntil && GSfloorGetCurrent() == room && Field()) {
-    if (sAnim != playing) playing = sAnim, peopleSetMotion(0, kHero, sAnim, 0, true);
+    if (sAnim != playing) playing = sAnim, frames = 0, peopleSetMotion(0, kHero, sAnim, 0, true);
+    if (++frames == 20) {  // what the model really plays a moment later (the log: if this isn't the number asked, something put it back)
+      void* work = peopleGet(0, kHero);
+      void* model = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr;
+      int32_t index = -1, blend = -1;
+      if (model != nullptr) GSmodelGetAnimIndex(model, &index, &blend);
+      std::fprintf(stderr, "[fishing] test kit: hero animation %d asked, the model plays %d\n", playing, index);
+    }
     GSthreadSwitch();
   }
   if (Field() && sAnimBack >= 0) peopleSetMotion(0, kHero, sAnimBack, 0, true);
+  peopleAutoAnimation(0, kHero);
   if (GSfloorGetCurrent() == room) heroMoveTermEvent();
   sAnimBusy = false;
   return 1;

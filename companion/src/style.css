@@ -262,6 +262,8 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .homebtn.on{display:block}
 .bk9{display:none;height:62px;padding:0 26px;margin-left:24px;border:0;border-radius:31px;color:#fff;font:italic 900 24px var(--f);background:linear-gradient(180deg,#f0423e,#b5141a);box-shadow:inset 0 0 0 2px #ffb0a6,0 3px 6px rgba(0,0,0,.6)}
 body.sum .bk9{display:block}body.sum #rail{display:none}
+/* 0.5.9.1: a minigame's way back to the MINIGAMES cards, in the top bar (instead of the row of minigame tabs) */
+.bk9.mgback{display:none}body.mgsub .bk9.mgback{display:block}body.sum .bk9.mgback{display:none}
 .bsides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .bside{position:relative}.bm{display:flex;align-items:center;gap:16px;padding:14px 16px;background:#0b0b0d}.bm+.bm{border-top:2px solid #000}
 .bside .bm .t,.bside.foe .bm .t{height:auto;padding:0;background:none;margin-bottom:10px;font:800 26px var(--f);box-shadow:none}.bmi{flex:1;min-width:0}
@@ -878,3 +880,13 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .stg8.rom .rl{top:72px;height:48px;background:url(gbaart/rail.png) repeat-x 0 0/96px 48px;box-shadow:none;image-rendering:pixelated}
 .stg8.rom .fl{top:120px}
 .stg8 .jd8{position:absolute;left:50%;top:40px;width:144px;height:144px;transform:translateX(-50%);image-rendering:pixelated}
+
+/* 0.5.9.1: the Day Care's hatchery */
+.dc8 .hatch8{padding:12px 14px;flex:none}.dc8 .hrow8{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:10px}
+.dc8 .hs8{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font:700 15px var(--f);color:#c9cdd8}
+.dc8 .hs8 b{font:900 15px var(--f);color:#fff;text-align:center}.dc8 .hs8.rdy{border-color:#7ad35a;box-shadow:0 0 12px rgba(122,211,90,.35)}.dc8 .hs8.rdy b{color:#7ad35a}
+.dc8 .hs8 .bar{width:90%;height:8px;border-radius:4px;background:#2a2e38;overflow:hidden}.dc8 .hs8 .bar i{display:block;height:100%;background:linear-gradient(90deg,#e0a43a,#ffd84a)}
+.dc8 .hs8 small{font:600 13px var(--f);color:#9aa3b8}
+.dc8 .hs8.empty i{width:44px;height:56px;border:3px dashed rgba(255,255,255,.3);border-radius:50% 50% 46% 46%/58% 58% 42% 42%}.dc8 .hs8.empty span{color:#666}
+.dc8 .egg8s{width:44px;height:56px;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,#fff,#ece6d6 60%,#c9bea4);position:relative;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.dc8 .egg8s:before{content:"";position:absolute;width:11px;height:9px;left:10px;top:20px;border-radius:50%;background:#5bbf6a}.dc8 .egg8s.ready{animation:wob .9s ease-in-out infinite}

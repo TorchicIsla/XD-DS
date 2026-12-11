@@ -269,6 +269,8 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .homebtn.on{display:block}
 .bk9{display:none;height:62px;padding:0 26px;margin-left:24px;border:0;border-radius:31px;color:#fff;font:italic 900 24px var(--f);background:linear-gradient(180deg,#f0423e,#b5141a);box-shadow:inset 0 0 0 2px #ffb0a6,0 3px 6px rgba(0,0,0,.6)}
 body.sum .bk9{display:block}body.sum #rail{display:none}
+/* 0.5.9.1: a minigame's way back to the MINIGAMES cards, in the top bar (instead of the row of minigame tabs) */
+.bk9.mgback{display:none}body.mgsub .bk9.mgback{display:block}body.sum .bk9.mgback{display:none}
 .bsides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .bside{position:relative}.bm{display:flex;align-items:center;gap:16px;padding:14px 16px;background:#0b0b0d}.bm+.bm{border-top:2px solid #000}
 .bside .bm .t,.bside.foe .bm .t{height:auto;padding:0;background:none;margin-bottom:10px;font:800 26px var(--f);box-shadow:none}.bmi{flex:1;min-width:0}
@@ -885,6 +887,16 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .stg8.rom .rl{top:72px;height:48px;background:url(gbaart/rail.png) repeat-x 0 0/96px 48px;box-shadow:none;image-rendering:pixelated}
 .stg8.rom .fl{top:120px}
 .stg8 .jd8{position:absolute;left:50%;top:40px;width:144px;height:144px;transform:translateX(-50%);image-rendering:pixelated}
+
+/* 0.5.9.1: the Day Care's hatchery */
+.dc8 .hatch8{padding:12px 14px;flex:none}.dc8 .hrow8{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:10px}
+.dc8 .hs8{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font:700 15px var(--f);color:#c9cdd8}
+.dc8 .hs8 b{font:900 15px var(--f);color:#fff;text-align:center}.dc8 .hs8.rdy{border-color:#7ad35a;box-shadow:0 0 12px rgba(122,211,90,.35)}.dc8 .hs8.rdy b{color:#7ad35a}
+.dc8 .hs8 .bar{width:90%;height:8px;border-radius:4px;background:#2a2e38;overflow:hidden}.dc8 .hs8 .bar i{display:block;height:100%;background:linear-gradient(90deg,#e0a43a,#ffd84a)}
+.dc8 .hs8 small{font:600 13px var(--f);color:#9aa3b8}
+.dc8 .hs8.empty i{width:44px;height:56px;border:3px dashed rgba(255,255,255,.3);border-radius:50% 50% 46% 46%/58% 58% 42% 42%}.dc8 .hs8.empty span{color:#666}
+.dc8 .egg8s{width:44px;height:56px;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,#fff,#ece6d6 60%,#c9bea4);position:relative;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.dc8 .egg8s:before{content:"";position:absolute;width:11px;height:9px;left:10px;top:20px;border-radius:50%;background:#5bbf6a}.dc8 .egg8s.ready{animation:wob .9s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -904,6 +916,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
   <button id="batb" aria-label="Back to the battle">⚔ BATTLE</button>
   <button class="homebtn" id="hb" aria-label="Home">⌂ HOME</button>
   <button class="bk9" id="bk9" aria-label="Back">◀ BACK</button>
+  <button class="bk9 mgback" id="mgbk" aria-label="Back to the minigames">◀ BACK</button>
   <button class="gear mailb off" id="mailb" aria-label="P★DA mail">✉<i id="mailn" style="display:none"></i></button>
   <button class="gear" id="troph" aria-label="Achievements" style="margin-left:auto;margin-right:12px">🏆</button>
   <button class="gear" id="gear" aria-label="Companion settings" style="margin-left:0">⚙</button>
@@ -1262,8 +1275,10 @@ $('stage').addEventListener('click',e=>{const b=e.target.closest('[data-rz]');if
 /* ---- 0.5.9: MINIGAMES: FISHING | DAY CARE (one rail button, the Day Care inside it unchanged) ---- */
 let MG=['fish','dc','pal','con','home'].includes(SUB.mg)?SUB.mg:'home';
 function mgShell(){const el=$('pd');let b=$('mgb');
- if(!b){el.innerHTML=`<div class="mg8"><div class="rt8"><button data-mg="home">◀ ALL</button><button data-mg="fish">FISHING</button><button data-mg="con">CONTESTS</button><button data-mg="pal">ORRE WALKER</button><button data-mg="dc">DAY CARE</button></div><div class="mgbody" id="mgb"></div></div>`;b=$('mgb')}
- el.querySelectorAll('[data-mg]').forEach(x=>x.classList.toggle('on',x.dataset.mg===MG));const bar=el.querySelector('.rt8');if(bar)bar.style.display=MG==='home'||(MG==='con'&&typeof CON!=='undefined'&&['live','done'].includes(CON.phase))?'none':'';return b}
+ /* 0.5.9.1: no row of minigame tabs any more (it took a band of the screen): ◀ BACK in the top bar goes back to the cards */
+ if(!b){el.innerHTML=`<div class="mg8"><div class="mgbody" id="mgb"></div></div>`;b=$('mgb')}
+ mgBack();return b}
+function mgBack(){document.body.classList.toggle('mgsub',PAGES[cur]==='pd'&&MG!=='home'&&!(MG==='con'&&typeof CON!=='undefined'&&['live','done'].includes(CON.phase)))}
 function minigames(){if(MG==='dc')daycare();else if(MG==='pal')stepPal();else if(MG==='con')contests();else if(MG==='home')mgHome(mgShell());else fishing()}
 /* Fishing (0.5.9.1: as the Gen 3 games): the spot follows the place you are in (where.js). CAST, wait, and when "Oh! A bite!"
    shows press A on the controller or REEL in time; pressing too early reels in nothing. Magikarp needs one bite hooked,
@@ -1341,21 +1356,26 @@ function fishing(){const el=mgShell();
  el.innerHTML=`<div class="fi8">${mid}${memo2}${btn}</div>`}
 /* ---- 0.5.8: the Day Care (daycare.js; companion_daycare.txt asks the game) ---- */
 let DC=null,DCN=0,DCSEND=false;
-window.XDDaycare=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DC))return;DC=o;const rb=document.querySelector('#rail [data-go="pd"]');if(rb)rb.classList.toggle('dot',!!(o.egg&&o.egg.steps>=o.egg.need));if(PAGES[cur]==='pd')daycare()};
+window.XDDaycare=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DC))return;DC=o;const rb=document.querySelector('#rail [data-go="pd"]');if(rb)rb.classList.toggle('dot',!!(o.egg||(o.hatch||[]).some(e=>e.steps>=e.need)));/* an egg to take, or one ready to hatch */if(PAGES[cur]==='pd')daycare()};
 function dcAsk(cmd){DCN=Date.now();try{window.XDNative&&XDNative.daycare&&XDNative.daycare(cmd+','+DCN)}catch(_){}daycare()}
 function daycare(){if(MG!=='dc')return;const el=mgShell();
  if(!DC){el.innerHTML=`<div class="dc8"><div class="memo"><div class="tab tx">DAY CARE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">${SET.daycare===false?'The Day Care is off (⚙ ▸ ENHANCED).':'Waiting for the game…'}</div></div></div>`;return}
  const nm=r=>r?(nameOf(r)||('No.'+r)):'';const P=DC.p||[];
  const par=(m,side)=>m?`<div class="par" style="${side}:31%">${bicon(m.row,false,FD+m.row+'_small.png')}<span>${esc(nm(m.row).toUpperCase())} <span style="color:#ffd84a">Lv${m.lv}</span> ${m.sex===0?'<span class="bl">♂</span>':m.sex===1?'<span class="pk">♀</span>':''}</span></div>`:`<div class="par" style="${side}:31%;opacity:.6"><span style="width:84px;height:84px;border:3px dashed rgba(255,255,255,.5);border-radius:14px;display:block"></span><span>EMPTY</span></div>`;
- const eg=DC.egg,ready=eg&&eg.steps>=eg.need;
+ /* 0.5.9.1: the Day Care holds a new egg (DC.egg) until TAKE EGG; the hatchery (DC.hatch) keeps up to 6, each hatching as you walk */
+ const eg=DC.egg,H=DC.hatch||[],MAXH=DC.hmax||6,ready=H.filter(e=>e.steps>=e.need).length,full=H.length>=MAXH;
+ const slot=k=>{const e=H[k];if(!e)return `<div class="hs8 empty"><i></i><span>EMPTY</span></div>`;const r=e.steps>=e.need,pc=Math.min(100,e.steps/e.need*100);
+  return `<div class="hs8 ${r?'rdy':''}"><div class="egg8s ${r?'ready':''}"></div><b class="tx">${r?'READY!':esc(nm(e.row).toUpperCase())}</b><div class="bar"><i style="width:${pc}%"></i></div><small>${r?'tap HATCH':(e.need-e.steps)+' steps'}</small></div>`};
  const along=P.length<2?'Leave two Pokémon here to see if they get along':DC.chance>=70?'Very well: an egg comes quite often':DC.chance>=50?'Pretty well: an egg every few hundred steps, now and then':DC.chance>=20?'Not very well: an egg only once in a while':'They don\'t get along: no eggs';
  const res=DC.res&&DCN&&DC.res.n===DCN?DC.res:null,busy=DCN&&!res;
  const sendable=data.party.map((m,i)=>({m,i})).filter(o=>!o.m.shadow&&o.m.name!=='EGG');
  el.innerHTML=`<div class="dc8"><div class="rmw" style="flex:1"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#5bbf6a,#1f7a3a)">DAY CARE</span><b class="tx">${P.length?P.map(m=>esc(nm(m.row))).join(' + '):'Nobody yet'}</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.walked|0} steps walked</span></div>
-  <div class="yard"><i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?`<div class="egg8 ${ready?'ready':''}"></div>`:''}</div>
-  <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?`Hatches into <b style="color:#ffd84a">${esc(nm(eg.row).toUpperCase())}</b> · Lv5<div class="bar"><i style="width:${Math.min(100,eg.steps/eg.need*100)}%"></i></div>${ready?'<b style="color:#7ad35a">READY</b>':''}`:'No egg yet: walk around with them here'}</div></div></div>
+  <div class="yard"><i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?'<div class="egg8 ready"></div>':''}</div>
+  <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?(full?'The Day Care has an egg for you, but the hatchery is full: hatch one first.':'The Day Care has an egg for you! <b style="color:#ffd84a">TAKE EGG</b> puts it in the hatchery.'):'No egg yet: walk around with them here'}</div></div></div>
   ${res?`<div class="dcres ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="dcres">${esc(DC.wait||'Sending it to your game…')}</div>`:''}
-  <div class="dcb"><button class="r" data-dc="hatch" ${ready?'':'disabled'}>HATCH ▶</button><button data-dc="take" ${P.length?'':'disabled'}>TAKE BACK</button><button data-dcsend="1" ${P.length<2?'':'disabled'}>${DCSEND?'CLOSE ▴':'SEND ONE…'}</button></div>
+  <div class="rmw hatch8"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#e0a43a,#a8621a)">HATCHERY</span><b class="tx">${H.length} of ${MAXH} eggs</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.warm?'<span style="color:#ff9a4a">Flame Body: twice as fast</span>':'they hatch as you walk'}</span></div>
+   <div class="hrow8">${[0,1,2,3,4,5].slice(0,MAXH).map(slot).join('')}</div></div>
+  <div class="dcb"><button class="r" data-dc="egg" ${eg&&!full?'':'disabled'}>TAKE EGG</button><button class="r" data-dc="hatch" ${ready?'':'disabled'}>HATCH${ready>1?' ×'+ready:''} ▶</button><button data-dc="take" ${P.length?'':'disabled'}>TAKE BACK</button><button data-dcsend="1" ${P.length<2?'':'disabled'}>${DCSEND?'CLOSE ▴':'SEND ONE…'}</button></div>
   ${DCSEND?`<div class="rmw" style="padding:14px"><div class="rmh" style="margin-bottom:10px"><span class="lab8" style="background:linear-gradient(180deg,#3d7fd6,#1d4a8c)">SEND FROM YOUR PARTY</span></div><div class="dcs">${data.party.map((m,i)=>`<button data-dc="send ${i}" ${!m.shadow&&m.name!=='EGG'&&data.party.length>1?'':'disabled'}><span class="f">${bicon(m.row,m.shiny,m.pic)||pic(m)}</span>${esc(m.name)}<small>Lv${m.level}</small></button>`).join('')}</div><div style="font:600 15px var(--f);color:#9aa3b8;margin-top:8px">Shadow Pokémon and eggs can't stay. Keep at least one Pokémon with you.</div></div>`:''}</div>`}
 /* ---- 0.6.0: the MINIGAMES home, ORRE WALKER and CONTESTS ----
    gbaart.js (written by the app when the player picks their Emerald ROM in ⚙ ▸ DATA) says whether the Emerald sprites and
@@ -1393,7 +1413,7 @@ function mgHome(el){
  const conPv=`<span class="stg8 ${lock?'gray':''} ${rom?'rom':''}"><i class="cw"></i><i class="rl"></i><i class="fl" ${rom&&GART.floor?`style="background:${esc(GART.floor)}"`:''}></i>${rom?'<img class="jd8" src="gbaart/judge.png" alt="">':''}${['cl','cr'].map(c=>`<i class="cu8 ${c}" ${GART&&GART.contest?'style="background-image:url(gbaart/curtain.png)"':''}></i>`).join('')}</span>${lock?`<span class="lk"><svg width="40" height="40" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffd84a"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd84a" stroke-width="2.5"/></svg><b>NEEDS AN EMERALD ROM</b><small>${esc(conLockWhy())}</small></span>`:''}`;
  const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
  const palPv=`<span class="wk8 walk ${wph?'ph':''}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
- const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?`<em>EGG · ${DC.egg.steps|0} / ${DC.egg.need|0} STEPS</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
+ const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?'<em>AN EGG FOR YOU!</em>':DC&&(DC.hatch||[]).length?`<em>${DC.hatch.length} IN THE HATCHERY</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
  el.innerHTML=`<div class="mgh"><div class="mghd"><span>PICK A MINIGAME</span><small>Played here while you're in the field</small></div><div class="mgg">
   ${card('fish',fishPv,'FISHING','Cast at the water in five places. Hook one and battle it in your game.')}
   ${card('con',conPv,'CONTESTS','Hoenn\'s contests, live on Hoenn TV. Win ribbons that go back to your GBA game.',lock)}
@@ -1542,6 +1562,7 @@ function contests(){if(MG!=='con')return;const el=mgShell();
  if(!conReady()){el.innerHTML=`<div class="fi8">${memo('CONTESTS',`<div class="cmsg tx">🔒 Contests need your own Pokémon Emerald ROM.<br><small>${esc(conLockWhy())} It is read once for the contest data and pictures, and not kept.</small></div>`)}<div class="dcb"><button class="r" data-con="rom">CHOOSE ROM</button></div></div>`;return}
  if(CON.phase==='live'||CON.phase==='done')conLive(el);else conLobby(el)}
 const fBusy=()=>FST==='sent';
+$('mgbk').onclick=()=>{fStop();MG=SUB.mg='home';subSave();minigames()};
 $('pd').onclick=e=>{const m=e.target.closest('[data-mg]');if(m){if(MG!==m.dataset.mg){fStop();MG=SUB.mg=m.dataset.mg;subSave();minigames()}return}
  const f=e.target.closest('[data-fa]');if(f){if(f.disabled)return;const a=f.dataset.fa;
   if(a==='cast'){if(fBusy())return;FLOG=false;fCast()}
@@ -1688,12 +1709,12 @@ function entry(id){
    ${memo('BASE STATS',d.stats.map((v,k)=>`<div class="bs tx"><span>${SN[k]}</span><b>${v}</b><div class="t"><i style="width:${Math.min(100,v/1.6)}%;background:${SC[k]}"></i></div></div>`).join(''),'mstat')}
    ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}" ${x[2]&&x[2]!==entryId?`data-evo="${x[2]}"`:''}>${esc(unk&&x[0]===d.name?'?????':x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>','mevo')}
   </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
- $('dexs').innerHTML=`<button class="back" id="bk"><i>B</i>BACK</button>
+ $('dexs').innerHTML=`<!-- 0.5.9.1: no BACK of its own: the top bar's ◀ BACK (and B) close it -->
  <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${modelBox(id,e)}</div></div>
  <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
  $('dexs').classList.add('on');document.body.classList.add('sum');$('title').textContent='POKéMON DATA';$('hb').classList.add('on');
  $('dexs').querySelectorAll('.dbot .memo.mtabbed').forEach(m=>m.style.height='100%');
- $('bk').onclick=closeDex;
+ 
 }
 $('dexs').addEventListener('click',e=>{const v=e.target.closest('[data-evo]');if(v){entry(+v.dataset.evo);return}const t=e.target.closest('[data-tab]');if(t){entryTab=SUB.et=t.dataset.tab;subSave();entry(entryId);return}const ms=e.target.closest('[data-msub]');if(ms){MSUB=SUB.ms=ms.dataset.msub;subSave();entry(entryId)}});
 /* ---- 3D models: idle loop and turntable strips the game draws into faces/ (models.js says which are ready) ---- */
@@ -1730,6 +1751,8 @@ function frameDraw(t){
   /* the loop lined up with the still pose: its first frame drawn the size and place the still pose is (no jump) */
   const S=M.still;if(kind==='idle'&&S&&S.length>=8&&meta.length>=8&&meta[6]>0&&meta[7]>0){const ss=Math.min(W/S[2],H/S[3])*0.92,sx=(W-S[2]*ss)/2,sy=(H-S[3]*ss)/2;
    const k2=Math.min(S[6]*ss/meta[6],S[7]*ss/meta[7]);if(k2>0&&isFinite(k2)){sc=k2;x=sx+(S[4]+S[6]/2)*ss-(meta[4]+meta[6]/2)*sc;y=sy+(S[5]+S[7])*ss-(meta[5]+meta[7])*sc}}
+  /* 0.5.9.1: the still pose breathes a little (it looked frozen; costs nothing: no new pictures from the game) */
+  if(kind==='still'){const b=1+0.014*Math.sin(t/650);y+=h*sc*(1-b);sc*=b;x-=w*sc*(b-1)/(2*b)}
   const dw=w*sc,dh=h*sc,ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);
   ctx.globalAlpha=1;ctx.drawImage(im,i*w,0,w,h,x,y,dw,dh);if(a>0.02){ctx.globalAlpha=a;ctx.drawImage(im,k*w,0,w,h,x,y,dw,dh);ctx.globalAlpha=1}
  }
@@ -2111,7 +2134,7 @@ $('stage').addEventListener('click',e=>{if(e.target.closest('[data-shok]'))sheet
 /* ---- controller: Select + the D-pad moves a highlight on the bottom screen, Select + A taps it ---- */
 let KF=null;const KSEL='button:not([disabled]),[data-n],[role=button],[data-slot],[data-go],[data-place],.tipbar,#yah';
 function kscope(){const st=$('stage');return st.querySelector('.sheet')||($('stat').classList.contains('on')?$('stat'):null)||$('p6').querySelector('.bask')||$('p4').querySelector('.cfm')||($('dexs').classList.contains('on')?$('dexs'):null)||st.querySelector('.panel.on')}
-function kitems(){const sc=kscope();if(!sc)return[];const H=[$('bk9'),$('hb'),$('mailb'),$('gear'),$('troph')].filter(x=>x&&!x.classList.contains('off')&&getComputedStyle(x).display!=='none');
+function kitems(){const sc=kscope();if(!sc)return[];const H=[$('bk9'),$('mgbk'),$('hb'),$('mailb'),$('gear'),$('troph')].filter(x=>x&&!x.classList.contains('off')&&getComputedStyle(x).display!=='none');
  const L=[...sc.querySelectorAll(KSEL)].filter(x=>{const r=x.getBoundingClientRect();return r.width>4&&r.height>4&&getComputedStyle(x).visibility!=='hidden'});
  return sc.classList.contains('panel')?L.concat(H.filter(h=>!sc.contains(h))):L}
 function kmove(d){const L=kitems();if(!L.length)return;if(!KF||!L.includes(KF)){kset(L.slice().sort((a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return (p.top-q.top)||(p.left-q.left)})[0]);return}
@@ -2352,7 +2375,7 @@ function morePage(){const el=$('pm');el.innerHTML=`<div class="more9"><div class
 function moreDot(){const m=document.querySelector('#rail [data-go="pm"]');if(!m)return;const on=INMORE.some(k=>{const b=document.querySelector(`#rail [data-go="${k}"]`);return b&&b.classList.contains('dot')});if(m.classList.contains('dot')!==on)m.classList.toggle('dot',on);if(PAGES[cur]==='pm')morePage()}
 new MutationObserver(moreDot).observe($('rail'),{subtree:true,attributes:true,attributeFilter:['class']});
 $('pm').addEventListener('click',e=>{const t=e.target.closest('[data-mgo]');if(t)show(PAGES.indexOf(t.dataset.mgo))});
-function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();fStop();if(PAGES[cur]==='pd'){if(typeof CON==='undefined'||!['live','done','wait'].includes(CON.phase))MG='home';minigames()}if(PAGES[cur]==='p0')party();document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===PAGES[cur]||(b.dataset.go==='pm'&&INMORE.includes(PAGES[cur]))));if(PAGES[cur]==='pm')morePage();$('troph').classList.toggle('off',cur!==0);batbUpd();mailUpdate();$('gear').classList.toggle('off',PAGES[cur]==='p5');if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1'){ZM.z=1;ZM.x=0;ZM.y=0;map()}if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
+function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;document.body.classList.remove('mgsub');bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();fStop();if(PAGES[cur]==='pd'){if(typeof CON==='undefined'||!['live','done','wait'].includes(CON.phase))MG='home';minigames()}if(PAGES[cur]==='p0')party();document.querySelectorAll('#rail [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===PAGES[cur]||(b.dataset.go==='pm'&&INMORE.includes(PAGES[cur]))));if(PAGES[cur]==='pm')morePage();$('troph').classList.toggle('off',cur!==0);batbUpd();mailUpdate();$('gear').classList.toggle('off',PAGES[cur]==='p5');if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1'){ZM.z=1;ZM.x=0;ZM.y=0;map()}if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===PAGES[cur]));
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
@@ -2365,6 +2388,7 @@ window.XDKey=k=>{if(k==='fa'){fReel();return}/* 0.5.9.1: the controller's A whil
  if(k==='a'){if(KF&&document.contains(KF)){const x=KF;x.click();setTimeout(()=>{if(!document.contains(x))KF=null},0)}else kmove('dn');return}
  if(k==='b'&&$('stage').querySelector('.sheet')){sheet(null);return}
  if(k==='b'){if($('dexs').classList.contains('on')){closeDex();return}
+  if(document.body.classList.contains('mgsub')&&!['wait','bite'].includes(FST)){$('mgbk').click();return}/* 0.5.9.1: B in a minigame goes back to the cards (not while a fishing line is out) */
   if(PAGES[cur]==='p6'&&BASK){BASK=null;battle();return}if(PAGES[cur]==='p6'&&BV!=='top'){BV='top';battle();return}
   if(PAGES[cur]==='p3'&&memoKP){memoKP=false;dex();return}
   if(PAGES[cur]==='p4'&&G3C){G3C=false;gen3();return}if(PAGES[cur]==='p4'&&G3I){G3I=null;gen3();return}if(INMORE.includes(PAGES[cur])){show(PAGES.indexOf('pm'));return}if(cur!==0)show(0);return}

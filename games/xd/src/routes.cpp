@@ -63,7 +63,7 @@ constexpr uint32_t kGateon = 0x99, kAgate = 0x84;  // the towns at its ends, eac
 /* the route's own coordinates: z from 500 (south, Gateon) to -500 (north, Agate) along a gently winding path; in the room
    it lies kOff further north, well away from the house it is a copy of (the house is about 80 across, round 0) */
 constexpr float kOff = -1200.f;
-constexpr float kHalf = 110.f;  // half the walkable width
+constexpr float kHalf = 70.f;  // half the walkable width (0.5.9.1: 110 before; it felt like a canyon, Thor Dec 10)
 constexpr float kEnd = 488.f;   // past this (either way) the hero leaves for the town at that end
 constexpr float kShore = 120.f; // the sea lies east of the route from here south
 
@@ -216,7 +216,7 @@ void Corner(Mesh& m, float x, float y, float z, const float* rgb) {
 /* past the north end the way climbs into a hill (the camera looks north, so it sees far past that end) */
 float Cap(float z) {
   const float k = std::clamp((-560.f - z) / 240.f, 0.f, 1.f);
-  return 90.f * k * k * (3.f - 2.f * k);
+  return 40.f * k * k * (3.f - 2.f * k);
 }
 /* how much of the ground is sand at z: 0 at z 40 (all grass) .. 1 at z 180 (all sand) */
 float Sandy(float z) { return std::clamp((z - 40.f) / 140.f, 0.f, 1.f); }
@@ -226,7 +226,7 @@ void GroundColour(float z, int c, float* out) {
   const float sand[3] = {path ? 0.93f : 0.86f, path ? 0.87f : 0.78f, path ? 0.68f : 0.55f};
   for (int i = 0; i < 3; i++) out[i] = Mix(grass[i], sand[i], Sandy(z));
 }
-constexpr float kAcross[] = {-kHalf, -22.f, 0.f, 22.f, kHalf};
+constexpr float kAcross[] = {-kHalf, -16.f, 0.f, 16.f, kHalf};
 void GroundRows(Mesh& m, int from, int to) {
   const int first = static_cast<int>(m.pos.size() / 3);
   int rows = 0;
@@ -252,7 +252,7 @@ std::vector<uint8_t> GroundGlb() {
    from both edges (grass, darker up the slope, bare earth at the top; low dunes along the shore), and the ground and the
    banks going on past both ends, so the room's black never shows round the route. Before this, Mt. Battle's cliff pieces
    stood there and showed as thin dark slabs with black between them (Thor, Dec 10). */
-constexpr float kBankOut[] = {0.f, 14.f, 32.f, 56.f, 86.f, 122.f, 164.f, 212.f, 270.f, 360.f, 480.f, 640.f};
+constexpr float kBankOut[] = {0.f, 10.f, 24.f, 42.f, 64.f, 90.f, 120.f, 160.f, 220.f, 320.f, 460.f, 640.f};
 constexpr float kFarSouth = 760.f, kFarNorth = 1100.f;  // how far the land goes past the middle (the hero turns back at 488)
 float Bump(float a, float b) { return std::sin(a * 0.071f + b * 0.023f) * std::cos(a * 0.031f - b * 0.057f); }
 void BankColour(float z, float up, float* out) {
@@ -273,16 +273,18 @@ void Bank(Mesh& m, float side, float zFrom, float zTo, bool coast) {
   int rows = 0;
   for (float z = zFrom; z <= zTo + 0.1f; z += 20.f, rows++) {
     const float sandy = Sandy(z);
-    const float tall = Mix(82.f, 34.f, sandy) + 22.f * Bump(z, side * 40.f);  // dunes by the sea are low
+    /* gentle banks, rising and falling slowly along the route (0.5.9.1: 82 tall with a bump every few rows before: it showed
+       as jagged slabs up the west side on the Thor); dunes by the sea are low */
+    const float tall = Mix(36.f, 16.f, sandy) + 7.f * Bump(z * 0.22f, side * 40.f);
     for (int c = 0; c < cols; c++) {
-      const float out = kBankOut[c], k = std::clamp(out / 212.f, 0.f, 1.f), rise = k * k * (3.f - 2.f * k);
+      const float out = kBankOut[c], k = std::clamp(out / 120.f, 0.f, 1.f), rise = k * k * (3.f - 2.f * k);
       const float inland = coast ? CoastZ(out) - z : 1000.f;  // how far north of the coast (east side only)
       const float fade = std::clamp(inland / 90.f, 0.f, 1.f);
-      float y = std::max(Cap(z), (tall * rise + (c > 0 ? 3.f * Bump(z * 1.7f, out) : 0.f)) * fade);
+      float y = std::max(Cap(z), tall * rise * fade);
       y = std::max(y, 0.f);  // never below the route (the sea runs under the east bank)
       if (inland < 0.f && c > 0) y = std::max(-6.f, inland * 0.06f);  // into the sea, under the water
       float rgb[3];
-      BankColour(z, std::clamp(rise + 0.12f * Bump(out, z), 0.f, 1.f), rgb);
+      BankColour(z, std::clamp(rise + 0.08f * Bump(out * 0.5f, z * 0.22f), 0.f, 1.f), rgb);
       if (coast) {  // a strip of sand along the water
         const float beach = 1.f - std::clamp(inland / 50.f, 0.f, 1.f), sand[3] = {0.86f, 0.78f, 0.55f};
         for (int i = 0; i < 3; i++) rgb[i] = Mix(rgb[i], sand[i], beach);
@@ -332,6 +334,25 @@ std::vector<uint8_t> WavesPng() {
   return Png(n, n, rgb);
 }
 
+/* 0.5.9.1: the sky: a ring far round the route, hazy far land at its foot, pale blue at the horizon, deeper blue above (the
+   room has no sky of its own: with the nearer camera the horizon shows, and it was black). Its faces look inward. */
+std::vector<uint8_t> SkyGlb() {
+  Mesh m;
+  constexpr int seg = 48;
+  constexpr float cz = -200.f, r = 1150.f;
+  static constexpr float ys[] = {-60.f, 6.f, 40.f, 160.f, 420.f, 900.f};
+  static constexpr float cs[][3] = {{0.42f, 0.56f, 0.40f}, {0.62f, 0.72f, 0.62f}, {0.80f, 0.88f, 0.94f}, {0.62f, 0.78f, 0.94f}, {0.40f, 0.62f, 0.90f}, {0.30f, 0.50f, 0.84f}};
+  constexpr int rows = static_cast<int>(std::size(ys));
+  for (int k = 0; k <= seg; k++) {
+    const float a = 6.2831853f * static_cast<float>(k) / seg, x = r * std::sin(a), z = cz + r * std::cos(a);
+    for (int j = 0; j < rows; j++) m.pos.insert(m.pos.end(), {x, ys[j], z}), m.col.insert(m.col.end(), {cs[j][0], cs[j][1], cs[j][2]});
+  }
+  /* rows of the grid go round the ring, columns up it; Grid's faces would then look out, so each is turned round to look in */
+  Grid(m, seg + 1, rows);
+  for (size_t i = 0; i + 2 < m.idx.size(); i += 3) std::swap(m.idx[i + 1], m.idx[i + 2]);
+  return Glb(m);
+}
+
 /* the sea east of the shore, out to the edge of sight (no collision: the route's east wall keeps the hero on the sand): a white
    line of surf on the sand's edge, clear shallows, then deeper and darker blue further out, all wearing the ripples */
 std::vector<uint8_t> SeaGlb() {
@@ -378,6 +399,7 @@ std::string Recipe() {
   pieces.push_back(R"({ "gltf": "parts/ground.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "mesh" })");
   pieces.push_back(R"({ "gltf": "parts/sea.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");
   pieces.push_back(R"({ "gltf": "parts/land.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");  // 0.5.9.1: the banks round it
+  pieces.push_back(R"({ "gltf": "parts/sky.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");    // 0.5.9.1: the sky round it
   /* bushes along the meadow's edges (0.5.9.1: Mt. Battle's cliffs and lawn are gone: the cliffs showed as thin dark slabs and
      the lawn brought its own dark shading; the banks and the grain on the ground stand in for them) */
   const int bushes[] = {85, 82, 86, 51};
@@ -389,8 +411,8 @@ std::string Recipe() {
   }
   /* cargo on the sand, out of the path (it stops the hero): the Outskirt Stand's ship's wheel and its neighbour (0.5.9.1: its
      green bin is gone, it looked out of place) */
-  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 139, "at": )" + At(PathX(440.f) - 80.f, 0, 440.f) + R"(, "turn": 20, "group": "cargo", "collide": "box" })");
-  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 93, "at": )" + At(PathX(330.f) + 85.f, 0, 330.f) + R"(, "group": "cargo", "collide": "box" })");
+  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 139, "at": )" + At(PathX(440.f) - 48.f, 0, 440.f) + R"(, "turn": 20, "group": "cargo", "collide": "box" })");
+  pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 93, "at": )" + At(PathX(330.f) + 50.f, 0, 330.f) + R"(, "group": "cargo", "collide": "box" })");
   /* the grass: two kinds of tuft over each patch of route_grass (the patches battled in), from a fixed seed */
   int k = 0;
   for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
@@ -425,7 +447,7 @@ std::string Recipe() {
          "  \"entrances\": [ { \"x\": " + Num(PathX(470.f)) + ", \"y\": 0, \"z\": " + Num(470.f + kOff) + ", \"angle\": 0 }, { \"x\": " +
          Num(PathX(-470.f)) + ", \"y\": 0, \"z\": " + Num(-470.f + kOff) + ", \"angle\": 180 } ],\n" +
          "  \"camera\": [ { \"kind\": 0, \"x\": 0, \"y\": 0, \"z\": " + Num(kOff) +
-         ", \"distance\": 150, \"height\": 100, \"rotY\": 0, \"radius\": 1500, \"ratio\": 1, \"angle\": 0, \"pow\": 1, \"blend\": 30, \"fov\": 35 } ]\n}\n";
+         ", \"distance\": 110, \"height\": 55, \"rotY\": 0, \"radius\": 1500, \"ratio\": 1, \"angle\": 0, \"pow\": 1, \"blend\": 30, \"fov\": 35 } ]\n}\n";
 }
 
 bool WriteIfChanged(const fs::path& file, const std::string& text) {
@@ -471,7 +493,7 @@ void Prepare(engine::mods::LoadOptions& options) {
   const fs::path room = folder / "rooms" / kRoute;
   const std::string recipe = Recipe();
   if (!WriteIfChanged(room / "room.json", recipe) || !WriteIfChanged(room / "parts" / "ground.glb", GroundGlb()) ||
-      !WriteIfChanged(room / "parts" / "sea.glb", SeaGlb()) || !WriteIfChanged(room / "parts" / "land.glb", LandGlb())) {
+      !WriteIfChanged(room / "parts" / "sea.glb", SeaGlb()) || !WriteIfChanged(room / "parts" / "land.glb", LandGlb()) || !WriteIfChanged(room / "parts" / "sky.glb", SkyGlb())) {
     sWhy = "its files could not be written to the game's data folder";
     std::fprintf(stderr, "[routes] Route 1's files could not be written to %s: no Route 1\n", folder.string().c_str());
     return;

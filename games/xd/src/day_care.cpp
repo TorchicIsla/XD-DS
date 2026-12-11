@@ -12,7 +12,12 @@
      a baby is shiny one time in 512 (rarer in the GBA games, but these eggs are few). Then its stats are worked out again,
      with full HP, the way the game's own debug menu does after changing them.
    - Steps: the hero's walked distance in the field (5 units a step), counted only with Pokémon in the Day Care.
-   - The breeding data (egg groups, gender rates, egg cycles, first forms) is day_care_table.inc. */
+   - The breeding data (egg groups, gender rates, egg cycles, first forms) is day_care_table.inc.
+   - 0.5.9.1, the hatchery: as the Day Care man in Emerald, the Day Care holds a new egg until TAKE EGG moves it to the
+     hatchery, and makes no other egg meanwhile. The hatchery keeps up to 6 eggs (a party of eggs), each counting the steps
+     walked (twice as fast with a Flame Body or Magma Armor Pokémon in the party, as in Emerald); HATCH hatches every ready
+     one. The inherited IVs and the shiny roll are settled when the egg is made (from the parents then), not at hatching.
+     A save's old single egg (version 1) moves to the hatchery with its steps; it takes its IVs from the parents at hatching. */
 #include "xd_day_care.h"
 #include "orre_ds_data.h"
 
@@ -58,6 +63,7 @@ uint16_t pokemon_GetPokemonWazaDataId(void* pokemon, uint32_t slot);
 void pokemon_SetPokemonWazaDataId(void* pokemon, uint32_t slot, uint16_t waza);
 void pokemon_SetPokemonWazaPp(void* pokemon, uint32_t slot, uint8_t pp);
 uint8_t wazaDB_GetPp(uint16_t waza);
+uint32_t pokemonGetTokuseiDataId(void* pokemon);  // its ability (the Gen 3 numbers: 40 Magma Armor, 49 Flame Body)
 }
 
 namespace {
@@ -74,12 +80,22 @@ struct Slot {
   uint16_t size = 0;
   uint8_t rec[kMaxRec] = {};
 };
+/* an egg: its species, the steps it has had, the three stats it takes from the parents (settled when it was made) and
+   whether it hatches shiny */
+struct Egg {
+  uint16_t nat = 0;  // 0: no egg
+  uint32_t steps = 0;
+  bool hasIv = false;  // false: an egg from a version 1 save (its IVs come from the parents at hatching, as before)
+  uint8_t iv[3] = {}, val[3] = {};
+  bool shiny = false;
+};
+constexpr int kHatchery = 6;
 struct State {
   Slot slot[2];
   uint32_t steps = 0;      // walked with Pokémon here (for the next egg roll)
   uint32_t walked = 0;     // walked in all, shown on the page
-  uint16_t eggNat = 0;     // an egg waiting (0: none)
-  uint32_t eggSteps = 0;   // walked since the egg came
+  Egg wait;                // an egg the Day Care holds for the player (0.5.9.1: TAKE EGG moves it to the hatchery)
+  Egg hatch[kHatchery];    // the hatchery
   float carry = 0.f;       // part of a step
 } S;
 
@@ -192,34 +208,69 @@ struct SaveExt {
   SaveExt() {
     xd::saveext::Handler h;
     h.name = "day_care";
-    h.version = 1;
+    h.version = 2;  // 0.5.9.1: the hatchery (version 1: one egg)
     h.required = false;
     /* 0.5.9.1: a Pokémon left here lives only in this section (it left the party), so while one is here the section is
        required: a save whose extension file is missing, damaged or can't be written is refused rather than losing it */
-    h.requiredNow = [] { return Count() > 0; };
+    h.requiredNow = [] {  // (0.5.9.1: eggs too, they live only here as well)
+      bool eggs = S.wait.nat != 0;
+      for (const Egg& e : S.hatch) eggs = eggs || e.nat != 0;
+      return Count() > 0 || eggs;
+    };
     h.save = [] {
       std::vector<uint8_t> d;
       const auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; i++) d.push_back(static_cast<uint8_t>(v >> (8 * i))); };
-      u32(S.steps), u32(S.walked), u32(S.eggNat), u32(S.eggSteps);
+      u32(S.steps), u32(S.walked);
       for (const Slot& s : S.slot) {
         d.push_back(s.used ? 1 : 0);
         d.push_back(static_cast<uint8_t>(s.size)), d.push_back(static_cast<uint8_t>(s.size >> 8));
         d.insert(d.end(), s.rec, s.rec + kMaxRec);
       }
+      const auto egg = [&](const Egg& e) {  // 14 bytes
+        d.push_back(static_cast<uint8_t>(e.nat)), d.push_back(static_cast<uint8_t>(e.nat >> 8));
+        u32(e.steps);
+        d.push_back(static_cast<uint8_t>((e.hasIv ? 1 : 0) | (e.shiny ? 2 : 0)));
+        d.insert(d.end(), e.iv, e.iv + 3), d.insert(d.end(), e.val, e.val + 3);
+        d.push_back(0);
+      };
+      egg(S.wait);
+      for (const Egg& e : S.hatch) egg(e);
       return d;
     };
     h.load = [](const uint8_t* d, size_t n, uint16_t v) {
-      if (v != 1 || n < 16 + 2 * (3 + kMaxRec)) return false;
       const auto u32 = [&](size_t at) { return static_cast<uint32_t>(d[at] | d[at + 1] << 8 | d[at + 2] << 16 | static_cast<uint32_t>(d[at + 3]) << 24); };
-      S = State{};
-      S.steps = u32(0), S.walked = u32(4), S.eggNat = static_cast<uint16_t>(u32(8)), S.eggSteps = u32(12);
-      size_t at = 16;
-      for (Slot& s : S.slot) {
-        s.used = d[at] != 0;
-        s.size = static_cast<uint16_t>(d[at + 1] | d[at + 2] << 8);
-        std::memcpy(s.rec, d + at + 3, kMaxRec);
-        at += 3 + kMaxRec;
+      const auto slots = [&](size_t at) {
+        for (Slot& s : S.slot) {
+          s.used = d[at] != 0;
+          s.size = static_cast<uint16_t>(d[at + 1] | d[at + 2] << 8);
+          std::memcpy(s.rec, d + at + 3, kMaxRec);
+          at += 3 + kMaxRec;
+        }
+        return at;
+      };
+      constexpr size_t kSlots = 2 * (3 + kMaxRec), kEgg = 14;
+      if (v == 1) {  // one egg: it moves to the hatchery with its steps
+        if (n < 16 + kSlots) return false;
+        S = State{};
+        S.steps = u32(0), S.walked = u32(4);
+        const uint16_t nat = static_cast<uint16_t>(u32(8));
+        if (nat != 0) S.hatch[0].nat = nat, S.hatch[0].steps = u32(12);
+        slots(16);
+        return true;
       }
+      if (v != 2 || n < 8 + kSlots + (1 + kHatchery) * kEgg) return false;
+      S = State{};
+      S.steps = u32(0), S.walked = u32(4);
+      size_t at = slots(8);
+      const auto egg = [&](Egg& e) {
+        e.nat = static_cast<uint16_t>(d[at] | d[at + 1] << 8);
+        e.steps = u32(at + 2);
+        e.hasIv = (d[at + 6] & 1) != 0, e.shiny = (d[at + 6] & 2) != 0;
+        std::memcpy(e.iv, d + at + 7, 3), std::memcpy(e.val, d + at + 10, 3);
+        at += kEgg;
+      };
+      egg(S.wait);
+      for (Egg& e : S.hatch) egg(e);
       return true;
     };
     h.reset = [] { S = State{}; };
@@ -275,9 +326,42 @@ void Refresh(void* p) {
 
 namespace xd::daycare {
 
+/* a Flame Body or Magma Armor Pokémon in the party: eggs hatch twice as fast (Emerald) */
+bool Warm() {
+  for (int i = 0; i < 6; i++) {
+    void* p = Party(i);
+    if (p == nullptr || (pokemonBiosGetTamagoFlag(p) & 0xFF)) continue;
+    const uint32_t a = pokemonGetTokuseiDataId(p);
+    if (a == 40 || a == 49) return true;
+  }
+  return false;
+}
+int HatchCount() {
+  int n = 0;
+  for (const Egg& e : S.hatch) n += e.nat != 0;
+  return n;
+}
+/* a new egg, with what it takes from the parents settled now: three different stats, each from a parent picked at random,
+   and the shiny roll */
+Egg MakeEgg() {
+  Egg e;
+  e.nat = static_cast<uint16_t>(EggNat());
+  int stat[6] = {0, 1, 2, 3, 4, 5};
+  for (int i = 5; i > 0; i--) std::swap(stat[i], stat[sRng() % (i + 1)]);
+  e.hasIv = true;
+  for (int k = 0; k < 3; k++) {
+    Slot& from = S.slot[sRng() % 2];
+    const uint16_t id = static_cast<uint16_t>(0x93 + stat[k]);
+    e.iv[k] = static_cast<uint8_t>(stat[k]);
+    e.val[k] = from.used ? static_cast<uint8_t>(pokemonGetStatus(Rec(from), 0, id, 0) & 0x1F) : 0;
+  }
+  e.shiny = sRng() % 512 == 0;
+  return e;
+}
+
 /* each frame in the field: steps */
 void Frame() {
-  if (Count() == 0 || fightIsFight() != 0) {
+  if ((Count() == 0 && HatchCount() == 0) || fightIsFight() != 0) {
     sLastRoom = -1;
     return;
   }
@@ -292,17 +376,21 @@ void Frame() {
   sLast = now;
   if (d <= 0.01f || d > 30.f) return;  // standing, or a jump (warp, cutscene)
   S.carry += d / 5.f;
+  static int warmCheck = 0;
+  static bool warm = false;
+  if (warmCheck-- <= 0) warm = Warm(), warmCheck = 120;  // the party doesn't change while walking
   while (S.carry >= 1.f) {
     S.carry -= 1.f;
-    S.walked++;
-    if (S.eggNat != 0) S.eggSteps++;
+    if (Count() > 0) S.walked++;
+    for (Egg& e : S.hatch)
+      if (e.nat != 0) e.steps += warm ? 2 : 1;
+    if (Count() == 0) continue;
     if (++S.steps >= 256) {
       S.steps = 0;
       const int chance = Chance();
-      if (S.eggNat == 0 && chance > 0 && static_cast<int>(sRng() % 100) < chance) {
-        S.eggNat = static_cast<uint16_t>(EggNat());
-        S.eggSteps = 0;
-        std::fprintf(stderr, "[daycare] an egg (No. %u)\n", static_cast<unsigned>(S.eggNat));
+      if (S.wait.nat == 0 && chance > 0 && static_cast<int>(sRng() % 100) < chance) {  // none while the Day Care holds one
+        S.wait = MakeEgg();
+        std::fprintf(stderr, "[daycare] an egg (No. %u)%s: the Day Care holds it for TAKE EGG\n", static_cast<unsigned>(S.wait.nat), S.wait.shiny ? " (shiny)" : "");
       }
     }
   }
@@ -354,39 +442,57 @@ std::string Do(const std::string& cmd, bool safe, bool& ok, bool& done) {
     return Count() ? "One came back; there's no room for the other." : pc ? "They're back (the party was full, so some went to your PC). Save your game to keep it."
                                                                            : "They're back in your party. Save your game to keep it.";
   }
-  if (cmd == "hatch") {
-    if (S.eggNat == 0) return "There's no egg.";
-    const int need = Breed(S.eggNat).cycles * 256;
-    if (static_cast<int>(S.eggSteps) < need) return "The egg isn't ready yet: keep walking.";
-    const int row = PortXD_RowOfNat(S.eggNat);
-    const int32_t r = row > 0 ? PortXD_GiftPokemon(row, 5, 0, 0, 0, 0, 0) : -3;
-    if (r == -2) return "There's no room in your party or your PC. Make some room, then try again.";
-    if (r < -1) return "The game could not make this Pokémon.";
-    /* the baby: in the party (slot r), or the PC's last Lv 5 of its species */
-    void* baby = GiftedMon(r, row, 5);
-    bool shiny = false;
-    if (baby != nullptr) {
-      /* three different stats, each from a parent picked at random */
-      int stat[6] = {0, 1, 2, 3, 4, 5};
-      for (int i = 5; i > 0; i--) std::swap(stat[i], stat[sRng() % (i + 1)]);
-      for (int k = 0; k < 3; k++) {
-        Slot& from = S.slot[sRng() % 2];
-        if (!from.used) continue;
-        const uint16_t id = static_cast<uint16_t>(0x93 + stat[k]);
-        pokemonSetStatus(baby, 0, id, 0, static_cast<uint32_t>(pokemonGetStatus(Rec(from), 0, id, 0) & 0x1F));
+  if (cmd == "egg") {  // 0.5.9.1: the Day Care's egg into the hatchery
+    if (S.wait.nat == 0) return "The Day Care has no egg for you yet.";
+    for (Egg& e : S.hatch)
+      if (e.nat == 0) {
+        e = S.wait, e.steps = 0;
+        S.wait = Egg{};
+        ok = true;
+        std::fprintf(stderr, "[daycare] the egg (No. %u) went to the hatchery (%d there now)\n", static_cast<unsigned>(e.nat), HatchCount());
+        return "The egg is in the hatchery. Walk to hatch it, and save your game to keep it.";
       }
-      if (sRng() % 512 == 0) {
-        MakeShiny(baby);
-        shiny = true;
+    return "The hatchery is full: hatch an egg first.";
+  }
+  if (cmd == "hatch") {  // every ready egg in the hatchery
+    int hatched = 0, toPc = 0, shinies = 0;
+    std::string why;
+    for (Egg& e : S.hatch) {
+      if (e.nat == 0 || static_cast<int>(e.steps) < Breed(e.nat).cycles * 256) continue;
+      const int row = PortXD_RowOfNat(e.nat);
+      const int32_t r = row > 0 ? PortXD_GiftPokemon(row, 5, 0, 0, 0, 0, 0) : -3;
+      if (r == -2) { why = "There's no room in your party or your PC for more. Make some room, then hatch the rest."; break; }
+      if (r < -1) { why = "The game could not make one of them."; continue; }
+      void* baby = GiftedMon(r, row, 5);
+      if (baby != nullptr) {
+        if (e.hasIv) {
+          for (int k = 0; k < 3; k++) pokemonSetStatus(baby, 0, static_cast<uint16_t>(0x93 + e.iv[k]), 0, e.val[k]);
+        } else {  // an egg from an older save: from the parents here now, as before
+          int stat[6] = {0, 1, 2, 3, 4, 5};
+          for (int i = 5; i > 0; i--) std::swap(stat[i], stat[sRng() % (i + 1)]);
+          for (int k = 0; k < 3; k++) {
+            Slot& from = S.slot[sRng() % 2];
+            if (!from.used) continue;
+            const uint16_t id = static_cast<uint16_t>(0x93 + stat[k]);
+            pokemonSetStatus(baby, 0, id, 0, static_cast<uint32_t>(pokemonGetStatus(Rec(from), 0, id, 0) & 0x1F));
+          }
+          e.shiny = sRng() % 512 == 0;
+        }
+        if (e.shiny) MakeShiny(baby), shinies++;
+        Refresh(baby);
+        Mark(baby, 1);
       }
-      Refresh(baby);
-      Mark(baby, 1);
+      std::fprintf(stderr, "[daycare] hatched No. %u%s%s\n", static_cast<unsigned>(e.nat), e.hasIv ? " (IVs from its parents)" : " (an older egg)", e.shiny ? ", shiny!" : "");
+      e = Egg{};
+      hatched++, toPc += r == -1;
     }
-    std::fprintf(stderr, "[daycare] hatched No. %u%s%s\n", static_cast<unsigned>(S.eggNat), baby ? " (IVs from the parents)" : "", shiny ? ", shiny!" : "");
-    S.eggNat = 0, S.eggSteps = 0;
+    if (hatched == 0) return why.empty() ? "No egg is ready yet: keep walking." : why;
     ok = true;
-    const std::string star = shiny ? " A shiny one!" : "";
-    return r == -1 ? "It hatched!" + star + " Your party was full, so it went to your PC. Save your game to keep it." : "It hatched and joined your party!" + star + " Save your game to keep it.";
+    std::string msg = hatched == 1 ? "It hatched" : std::to_string(hatched) + " hatched";
+    msg += shinies ? (shinies == 1 ? "! A shiny one!" : "! " + std::to_string(shinies) + " shiny ones!") : "!";
+    msg += toPc ? (toPc == hatched ? " Your party was full, so they went to your PC." : " Some went to your PC (the party was full).") : " They joined your party.";
+    if (hatched == 1 && !toPc) msg = std::string("It hatched and joined your party!") + (shinies ? " A shiny one!" : "");
+    return msg + (why.empty() ? "" : " " + why) + " Save your game to keep them.";
   }
   return "That request could not be read.";
 }
@@ -402,12 +508,17 @@ std::string Json() {
          ",\"lv\":" + std::to_string(pokemonBiosGetLevel(p)) + ",\"sex\":" + std::to_string(SexOf(p)) + "}";
     first = false;
   }
-  const int need = S.eggNat ? Breed(S.eggNat).cycles * 256 : 0;
   j += "],\"chance\":" + std::to_string(Chance()) + ",\"walked\":" + std::to_string(S.walked) + ",\"egg\":" +
-       (S.eggNat ? "{\"nat\":" + std::to_string(S.eggNat) + ",\"row\":" + std::to_string(PortXD_RowOfNat(S.eggNat)) + ",\"steps\":" + std::to_string(S.eggSteps) +
-                       ",\"need\":" + std::to_string(need) + "}"
-                 : std::string("null")) +
-       "}";
+       (S.wait.nat ? "{\"nat\":" + std::to_string(S.wait.nat) + ",\"row\":" + std::to_string(PortXD_RowOfNat(S.wait.nat)) + "}" : std::string("null")) +
+       ",\"hmax\":" + std::to_string(kHatchery) + ",\"warm\":" + (Warm() ? "1" : "0") + ",\"hatch\":[";
+  bool firstEgg = true;
+  for (const Egg& e : S.hatch) {
+    if (e.nat == 0) continue;
+    j += std::string(firstEgg ? "" : ",") + "{\"nat\":" + std::to_string(e.nat) + ",\"row\":" + std::to_string(PortXD_RowOfNat(e.nat)) + ",\"steps\":" +
+         std::to_string(e.steps) + ",\"need\":" + std::to_string(Breed(e.nat).cycles * 256) + "}";
+    firstEgg = false;
+  }
+  j += "]}";
   return j;
 }
 

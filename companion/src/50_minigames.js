@@ -1,6 +1,8 @@
 function mgShell(){const el=$('pd');let b=$('mgb');
- if(!b){el.innerHTML=`<div class="mg8"><div class="rt8"><button data-mg="home">◀ ALL</button><button data-mg="fish">FISHING</button><button data-mg="con">CONTESTS</button><button data-mg="pal">ORRE WALKER</button><button data-mg="dc">DAY CARE</button></div><div class="mgbody" id="mgb"></div></div>`;b=$('mgb')}
- el.querySelectorAll('[data-mg]').forEach(x=>x.classList.toggle('on',x.dataset.mg===MG));const bar=el.querySelector('.rt8');if(bar)bar.style.display=MG==='home'||(MG==='con'&&typeof CON!=='undefined'&&['live','done'].includes(CON.phase))?'none':'';return b}
+ /* 0.5.9.1: no row of minigame tabs any more (it took a band of the screen): ◀ BACK in the top bar goes back to the cards */
+ if(!b){el.innerHTML=`<div class="mg8"><div class="mgbody" id="mgb"></div></div>`;b=$('mgb')}
+ mgBack();return b}
+function mgBack(){document.body.classList.toggle('mgsub',PAGES[cur]==='pd'&&MG!=='home'&&!(MG==='con'&&typeof CON!=='undefined'&&['live','done'].includes(CON.phase)))}
 function minigames(){if(MG==='dc')daycare();else if(MG==='pal')stepPal();else if(MG==='con')contests();else if(MG==='home')mgHome(mgShell());else fishing()}
 /* Fishing (0.5.9.1: as the Gen 3 games): the spot follows the place you are in (where.js). CAST, wait, and when "Oh! A bite!"
    shows press A on the controller or REEL in time; pressing too early reels in nothing. Magikarp needs one bite hooked,
@@ -78,21 +80,26 @@ function fishing(){const el=mgShell();
  el.innerHTML=`<div class="fi8">${mid}${memo2}${btn}</div>`}
 /* ---- 0.5.8: the Day Care (daycare.js; companion_daycare.txt asks the game) ---- */
 let DC=null,DCN=0,DCSEND=false;
-window.XDDaycare=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DC))return;DC=o;const rb=document.querySelector('#rail [data-go="pd"]');if(rb)rb.classList.toggle('dot',!!(o.egg&&o.egg.steps>=o.egg.need));if(PAGES[cur]==='pd')daycare()};
+window.XDDaycare=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(DC))return;DC=o;const rb=document.querySelector('#rail [data-go="pd"]');if(rb)rb.classList.toggle('dot',!!(o.egg||(o.hatch||[]).some(e=>e.steps>=e.need)));/* an egg to take, or one ready to hatch */if(PAGES[cur]==='pd')daycare()};
 function dcAsk(cmd){DCN=Date.now();try{window.XDNative&&XDNative.daycare&&XDNative.daycare(cmd+','+DCN)}catch(_){}daycare()}
 function daycare(){if(MG!=='dc')return;const el=mgShell();
  if(!DC){el.innerHTML=`<div class="dc8"><div class="memo"><div class="tab tx">DAY CARE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">${SET.daycare===false?'The Day Care is off (⚙ ▸ ENHANCED).':'Waiting for the game…'}</div></div></div>`;return}
  const nm=r=>r?(nameOf(r)||('No.'+r)):'';const P=DC.p||[];
  const par=(m,side)=>m?`<div class="par" style="${side}:31%">${bicon(m.row,false,FD+m.row+'_small.png')}<span>${esc(nm(m.row).toUpperCase())} <span style="color:#ffd84a">Lv${m.lv}</span> ${m.sex===0?'<span class="bl">♂</span>':m.sex===1?'<span class="pk">♀</span>':''}</span></div>`:`<div class="par" style="${side}:31%;opacity:.6"><span style="width:84px;height:84px;border:3px dashed rgba(255,255,255,.5);border-radius:14px;display:block"></span><span>EMPTY</span></div>`;
- const eg=DC.egg,ready=eg&&eg.steps>=eg.need;
+ /* 0.5.9.1: the Day Care holds a new egg (DC.egg) until TAKE EGG; the hatchery (DC.hatch) keeps up to 6, each hatching as you walk */
+ const eg=DC.egg,H=DC.hatch||[],MAXH=DC.hmax||6,ready=H.filter(e=>e.steps>=e.need).length,full=H.length>=MAXH;
+ const slot=k=>{const e=H[k];if(!e)return `<div class="hs8 empty"><i></i><span>EMPTY</span></div>`;const r=e.steps>=e.need,pc=Math.min(100,e.steps/e.need*100);
+  return `<div class="hs8 ${r?'rdy':''}"><div class="egg8s ${r?'ready':''}"></div><b class="tx">${r?'READY!':esc(nm(e.row).toUpperCase())}</b><div class="bar"><i style="width:${pc}%"></i></div><small>${r?'tap HATCH':(e.need-e.steps)+' steps'}</small></div>`};
  const along=P.length<2?'Leave two Pokémon here to see if they get along':DC.chance>=70?'Very well: an egg comes quite often':DC.chance>=50?'Pretty well: an egg every few hundred steps, now and then':DC.chance>=20?'Not very well: an egg only once in a while':'They don\'t get along: no eggs';
  const res=DC.res&&DCN&&DC.res.n===DCN?DC.res:null,busy=DCN&&!res;
  const sendable=data.party.map((m,i)=>({m,i})).filter(o=>!o.m.shadow&&o.m.name!=='EGG');
  el.innerHTML=`<div class="dc8"><div class="rmw" style="flex:1"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#5bbf6a,#1f7a3a)">DAY CARE</span><b class="tx">${P.length?P.map(m=>esc(nm(m.row))).join(' + '):'Nobody yet'}</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.walked|0} steps walked</span></div>
-  <div class="yard"><i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?`<div class="egg8 ${ready?'ready':''}"></div>`:''}</div>
-  <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?`Hatches into <b style="color:#ffd84a">${esc(nm(eg.row).toUpperCase())}</b> · Lv5<div class="bar"><i style="width:${Math.min(100,eg.steps/eg.need*100)}%"></i></div>${ready?'<b style="color:#7ad35a">READY</b>':''}`:'No egg yet: walk around with them here'}</div></div></div>
+  <div class="yard"><i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?'<div class="egg8 ready"></div>':''}</div>
+  <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?(full?'The Day Care has an egg for you, but the hatchery is full: hatch one first.':'The Day Care has an egg for you! <b style="color:#ffd84a">TAKE EGG</b> puts it in the hatchery.'):'No egg yet: walk around with them here'}</div></div></div>
   ${res?`<div class="dcres ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="dcres">${esc(DC.wait||'Sending it to your game…')}</div>`:''}
-  <div class="dcb"><button class="r" data-dc="hatch" ${ready?'':'disabled'}>HATCH ▶</button><button data-dc="take" ${P.length?'':'disabled'}>TAKE BACK</button><button data-dcsend="1" ${P.length<2?'':'disabled'}>${DCSEND?'CLOSE ▴':'SEND ONE…'}</button></div>
+  <div class="rmw hatch8"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#e0a43a,#a8621a)">HATCHERY</span><b class="tx">${H.length} of ${MAXH} eggs</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.warm?'<span style="color:#ff9a4a">Flame Body: twice as fast</span>':'they hatch as you walk'}</span></div>
+   <div class="hrow8">${[0,1,2,3,4,5].slice(0,MAXH).map(slot).join('')}</div></div>
+  <div class="dcb"><button class="r" data-dc="egg" ${eg&&!full?'':'disabled'}>TAKE EGG</button><button class="r" data-dc="hatch" ${ready?'':'disabled'}>HATCH${ready>1?' ×'+ready:''} ▶</button><button data-dc="take" ${P.length?'':'disabled'}>TAKE BACK</button><button data-dcsend="1" ${P.length<2?'':'disabled'}>${DCSEND?'CLOSE ▴':'SEND ONE…'}</button></div>
   ${DCSEND?`<div class="rmw" style="padding:14px"><div class="rmh" style="margin-bottom:10px"><span class="lab8" style="background:linear-gradient(180deg,#3d7fd6,#1d4a8c)">SEND FROM YOUR PARTY</span></div><div class="dcs">${data.party.map((m,i)=>`<button data-dc="send ${i}" ${!m.shadow&&m.name!=='EGG'&&data.party.length>1?'':'disabled'}><span class="f">${bicon(m.row,m.shiny,m.pic)||pic(m)}</span>${esc(m.name)}<small>Lv${m.level}</small></button>`).join('')}</div><div style="font:600 15px var(--f);color:#9aa3b8;margin-top:8px">Shadow Pokémon and eggs can't stay. Keep at least one Pokémon with you.</div></div>`:''}</div>`}
 /* ---- 0.6.0: the MINIGAMES home, ORRE WALKER and CONTESTS ----
    gbaart.js (written by the app when the player picks their Emerald ROM in ⚙ ▸ DATA) says whether the Emerald sprites and
@@ -130,7 +137,7 @@ function mgHome(el){
  const conPv=`<span class="stg8 ${lock?'gray':''} ${rom?'rom':''}"><i class="cw"></i><i class="rl"></i><i class="fl" ${rom&&GART.floor?`style="background:${esc(GART.floor)}"`:''}></i>${rom?'<img class="jd8" src="gbaart/judge.png" alt="">':''}${['cl','cr'].map(c=>`<i class="cu8 ${c}" ${GART&&GART.contest?'style="background-image:url(gbaart/curtain.png)"':''}></i>`).join('')}</span>${lock?`<span class="lk"><svg width="40" height="40" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffd84a"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#ffd84a" stroke-width="2.5"/></svg><b>NEEDS AN EMERALD ROM</b><small>${esc(conLockWhy())}</small></span>`:''}`;
  const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
  const palPv=`<span class="wk8 walk ${wph?'ph':''}">${wpi}<i class="wkh"></i><i class="wkg"></i><i class="wks"></i></span>${walker?`<span class="wkm">${mgSpr(walker.row,walker.sh,140)}</span>`:''}${pal?`<em class="r">${(PAL.steps|0).toLocaleString()} STEPS</em>`:''}`;
- const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?`<em>EGG · ${DC.egg.steps|0} / ${DC.egg.need|0} STEPS</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
+ const P=DC&&DC.p||[],dcPv=`<span class="dcy"></span>${P[0]?`<img class="f1" src="${FD}${P[0].row}_small.png" alt="">`:''}${P[1]?`<img class="f2" src="${FD}${P[1].row}_small.png" alt="">`:''}${DC&&DC.egg?'<i class="eg"></i>':''}${DC&&DC.egg?'<em>AN EGG FOR YOU!</em>':DC&&(DC.hatch||[]).length?`<em>${DC.hatch.length} IN THE HATCHERY</em>`:`<em>${P.length?P.length+' STAYING':'NOBODY HERE YET'}</em>`}`;
  el.innerHTML=`<div class="mgh"><div class="mghd"><span>PICK A MINIGAME</span><small>Played here while you're in the field</small></div><div class="mgg">
   ${card('fish',fishPv,'FISHING','Cast at the water in five places. Hook one and battle it in your game.')}
   ${card('con',conPv,'CONTESTS','Hoenn\'s contests, live on Hoenn TV. Win ribbons that go back to your GBA game.',lock)}
@@ -279,6 +286,7 @@ function contests(){if(MG!=='con')return;const el=mgShell();
  if(!conReady()){el.innerHTML=`<div class="fi8">${memo('CONTESTS',`<div class="cmsg tx">🔒 Contests need your own Pokémon Emerald ROM.<br><small>${esc(conLockWhy())} It is read once for the contest data and pictures, and not kept.</small></div>`)}<div class="dcb"><button class="r" data-con="rom">CHOOSE ROM</button></div></div>`;return}
  if(CON.phase==='live'||CON.phase==='done')conLive(el);else conLobby(el)}
 const fBusy=()=>FST==='sent';
+$('mgbk').onclick=()=>{fStop();MG=SUB.mg='home';subSave();minigames()};
 $('pd').onclick=e=>{const m=e.target.closest('[data-mg]');if(m){if(MG!==m.dataset.mg){fStop();MG=SUB.mg=m.dataset.mg;subSave();minigames()}return}
  const f=e.target.closest('[data-fa]');if(f){if(f.disabled)return;const a=f.dataset.fa;
   if(a==='cast'){if(fBusy())return;FLOG=false;fCast()}

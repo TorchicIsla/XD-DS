@@ -28,7 +28,7 @@ $('stage').addEventListener('click',e=>{if(e.target.closest('[data-shok]'))sheet
 /* ---- controller: Select + the D-pad moves a highlight on the bottom screen, Select + A taps it ---- */
 let KF=null;const KSEL='button:not([disabled]),[data-n],[role=button],[data-slot],[data-go],[data-place],.tipbar,#yah';
 function kscope(){const st=$('stage');return st.querySelector('.sheet')||($('stat').classList.contains('on')?$('stat'):null)||$('p6').querySelector('.bask')||$('p4').querySelector('.cfm')||($('dexs').classList.contains('on')?$('dexs'):null)||st.querySelector('.panel.on')}
-function kitems(){const sc=kscope();if(!sc)return[];const H=[$('bk9'),$('hb'),$('mailb'),$('gear'),$('troph')].filter(x=>x&&!x.classList.contains('off')&&getComputedStyle(x).display!=='none');
+function kitems(){const sc=kscope();if(!sc)return[];const H=[$('bk9'),$('mgbk'),$('hb'),$('mailb'),$('gear'),$('troph')].filter(x=>x&&!x.classList.contains('off')&&getComputedStyle(x).display!=='none');
  const L=[...sc.querySelectorAll(KSEL)].filter(x=>{const r=x.getBoundingClientRect();return r.width>4&&r.height>4&&getComputedStyle(x).visibility!=='hidden'});
  return sc.classList.contains('panel')?L.concat(H.filter(h=>!sc.contains(h))):L}
 function kmove(d){const L=kitems();if(!L.length)return;if(!KF||!L.includes(KF)){kset(L.slice().sort((a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return (p.top-q.top)||(p.left-q.left)})[0]);return}

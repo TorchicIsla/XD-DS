@@ -153,10 +153,10 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_claim.txt", line);
         }
 
-        /** Day Care: "send <party slot 0-5>|take|hatch,nonce" (companion_daycare.txt); done once the player stands in the field. */
+        /** Day Care: "send <party slot 0-5>|take|hatch|egg,nonce" (0.5.9.1: egg moves the Day Care's egg to the hatchery) (companion_daycare.txt); done once the player stands in the field. */
         @JavascriptInterface
         public void daycare(String line) {
-            if (line == null || !line.matches("(send [0-5]|take|hatch),[0-9]{1,15}")) return;
+            if (line == null || !line.matches("(send [0-5]|take|hatch|egg),[0-9]{1,15}")) return;
             writeRequest("companion_daycare.txt", line);
         }
 

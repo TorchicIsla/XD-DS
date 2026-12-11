@@ -115,12 +115,12 @@ function entry(id){
    ${memo('BASE STATS',d.stats.map((v,k)=>`<div class="bs tx"><span>${SN[k]}</span><b>${v}</b><div class="t"><i style="width:${Math.min(100,v/1.6)}%;background:${SC[k]}"></i></div></div>`).join(''),'mstat')}
    ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}" ${x[2]&&x[2]!==entryId?`data-evo="${x[2]}"`:''}>${esc(unk&&x[0]===d.name?'?????':x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>','mevo')}
   </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
- $('dexs').innerHTML=`<button class="back" id="bk"><i>B</i>BACK</button>
+ $('dexs').innerHTML=`<!-- 0.5.9.1: no BACK of its own: the top bar's ◀ BACK (and B) close it -->
  <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${modelBox(id,e)}</div></div>
  <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
  $('dexs').classList.add('on');document.body.classList.add('sum');$('title').textContent='POKéMON DATA';$('hb').classList.add('on');
  $('dexs').querySelectorAll('.dbot .memo.mtabbed').forEach(m=>m.style.height='100%');
- $('bk').onclick=closeDex;
+ 
 }
 $('dexs').addEventListener('click',e=>{const v=e.target.closest('[data-evo]');if(v){entry(+v.dataset.evo);return}const t=e.target.closest('[data-tab]');if(t){entryTab=SUB.et=t.dataset.tab;subSave();entry(entryId);return}const ms=e.target.closest('[data-msub]');if(ms){MSUB=SUB.ms=ms.dataset.msub;subSave();entry(entryId)}});
 /* ---- 3D models: idle loop and turntable strips the game draws into faces/ (models.js says which are ready) ---- */
@@ -157,6 +157,8 @@ function frameDraw(t){
   /* the loop lined up with the still pose: its first frame drawn the size and place the still pose is (no jump) */
   const S=M.still;if(kind==='idle'&&S&&S.length>=8&&meta.length>=8&&meta[6]>0&&meta[7]>0){const ss=Math.min(W/S[2],H/S[3])*0.92,sx=(W-S[2]*ss)/2,sy=(H-S[3]*ss)/2;
    const k2=Math.min(S[6]*ss/meta[6],S[7]*ss/meta[7]);if(k2>0&&isFinite(k2)){sc=k2;x=sx+(S[4]+S[6]/2)*ss-(meta[4]+meta[6]/2)*sc;y=sy+(S[5]+S[7])*ss-(meta[5]+meta[7])*sc}}
+  /* 0.5.9.1: the still pose breathes a little (it looked frozen; costs nothing: no new pictures from the game) */
+  if(kind==='still'){const b=1+0.014*Math.sin(t/650);y+=h*sc*(1-b);sc*=b;x-=w*sc*(b-1)/(2*b)}
   const dw=w*sc,dh=h*sc,ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);
   ctx.globalAlpha=1;ctx.drawImage(im,i*w,0,w,h,x,y,dw,dh);if(a>0.02){ctx.globalAlpha=a;ctx.drawImage(im,k*w,0,w,h,x,y,dw,dh);ctx.globalAlpha=1}
  }

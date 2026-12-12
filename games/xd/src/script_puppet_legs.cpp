@@ -688,7 +688,7 @@ namespace {
 using xd::puppet::legs::Rig;
 constexpr int kMaxRigs = 16;
 Rig* sRigs[kMaxRigs] = {};
-void (*sExtra)(_GSmodel* model) = nullptr;  // 0.5.9.1: SetExtraHook
+void (*sExtra[4])(_GSmodel* model) = {};  // 0.5.9.1: SetExtraHook, by slot (0 fishing, 1 Route 1's shadows)
 #ifdef XD_MODEL_AFTER_ANIM
 void Hook(_GSmodel* model) {
   if (model == nullptr) return;
@@ -699,7 +699,8 @@ void Hook(_GSmodel* model) {
     r->FadeAfter();
     break;
   }
-  if (sExtra != nullptr) sExtra(model);
+  for (auto* fn : sExtra)
+    if (fn != nullptr) fn(model);
 }
 #endif
 void Register(Rig* r, bool on) {
@@ -715,7 +716,8 @@ void Register(Rig* r, bool on) {
   if (on && freeAt >= 0) sRigs[freeAt] = r;
   else if (on && freeAt == -1) std::fprintf(stderr, "[legs] more than %d models with legs at once: this one walks without\n", kMaxRigs);
 #ifdef XD_MODEL_AFTER_ANIM
-  bool any = sExtra != nullptr;
+  bool any = false;
+  for (auto* fn : sExtra) any = any || fn != nullptr;
   for (Rig* x : sRigs) any = any || x != nullptr;
   if (any) PortXD_ModelAfterAnim = &Hook;
   else if (PortXD_ModelAfterAnim == &Hook) PortXD_ModelAfterAnim = nullptr;
@@ -724,8 +726,9 @@ void Register(Rig* r, bool on) {
 }
 
 namespace xd::puppet::legs {
-bool SetExtraHook(void (*fn)(_GSmodel* model)) {
-  sExtra = fn;
+bool SetExtraHook(void (*fn)(_GSmodel* model), int slot) {
+  if (slot < 0 || slot >= 4) return false;
+  sExtra[slot] = fn;
   Register(nullptr, false);  // puts the hook in or takes it out, as the rigs and this one need
 #ifdef XD_MODEL_AFTER_ANIM
   return true;

@@ -656,18 +656,19 @@ int32_t PoseThread() {
 
 /* 0.5.9.1: is he in front of water? As in the main series, a rod is only cast facing water. 1 yes, 0 no, -1 not known (not
    in the field, or no ground under him: the page then lets him cast).
-   The first try (ground ends ahead, nothing at his waist in the way) was the wrong way round on the Thor in Gateon Port:
-   yes in the middle of town, no on the docks. Two reasons: a dock's edge has a railing or the game's own invisible wall at
-   waist height, and the town has holes in its ground wherever a building, a planter or a slope down is. Now:
-   - walking ahead in 1-unit steps, the ground is followed up and down (stairs, slopes) until it ends: the edge;
-   - past the edge there must be open space, no ground at his level 2 and 4 units further (a planter's hole is small; a
-     narrow stream, as in Agate Village, is wider than that);
-   - how far below the water is doesn't matter (raised docks in Gateon Port and Agate Village): only that his ground ends;
-   - nothing tall in the way, above his head (a building), at 14 units up; a railing or a low wall is fine.
-   Each change of the answer goes to the log with why. */
+   Third try. The Thor's report of 12-12 said "ground all the way ahead" on the Gateon pier and the Agate bridge: the water
+   in XD is itself a floor in the room's collision, a little below the dock, and the second try followed the ground down
+   onto it as if it were a slope. What does tell a dock's edge from a slope: the game's own wall along it (what stops him
+   walking off), and a sheer drop. So now, looking ahead (within 16 units):
+   - a wall at his waist, and past it the floor is lower than his by more than 1 unit (or there is none): water;
+   - no wall, but the floor drops more than 1.2 units in one step of 1 unit and stays down past it: water;
+   - a wall with floor at his own height past it (a planter, a fence, a house's wall) or something tall above his head
+     (a building): no.
+   Which way he faces is taken from his model (its forward axis) as well as from the people data, and both go to the log
+   with the heights and the floors' marks, each time the answer changes. */
 extern "C" int PortXD_FishWater(void) {
   static int last = 2;
-  static char why[160] = "";
+  static char why[240] = "";
   auto tell = [&](int v) {
     if (v != last) std::fprintf(stderr, "[fishing] facing water: %s (%s)\n", v == 1 ? "yes" : v == 0 ? "no" : "can't tell", why);
     last = v;
@@ -678,43 +679,86 @@ extern "C" int PortXD_FishWater(void) {
   float pos[3] = {}, rot[3] = {};
   peopleGetPos(0, kHero, pos);
   peopleBiosGetRot(work, rot);
-  const float fx = std::sin(rot[1]), fz = std::cos(rot[1]);
+  float fx = std::sin(rot[1]), fz = std::cos(rot[1]);
+  /* his model's forward axis, when it can be read: the root joint's matrix, its third column */
+  float mfx = 0, mfz = 0;
+  if (void* model = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr) {
+    if (const JObj* root = reinterpret_cast<ModelHead*>(model)->jobj) {
+      mfx = root->mtx[0][2], mfz = root->mtx[2][2];
+      const float l = std::sqrt(mfx * mfx + mfz * mfz);
+      if (l > 0.5f) fx = mfx / l, fz = mfz / l;
+    }
+  }
   FishWalkHit hits[8];
-  /* the ground under a point nearest a height, within reach of it; false: none */
-  auto groundNear = [&](float d, float h, float reach, float* out) {
+  /* the floor under a point nearest a height: false when there is none */
+  auto floorAt = [&](float d, float h, float* out, uint16_t* attr) {
     float p[3] = {pos[0] + fx * d, h + 5.f, pos[2] + fz * d};
     const int n = GScolsys2WalkGetHeight(p, hits);
     float best = 1e9f;
     for (int k = 0; k < n && k < 8; k++)
-      if (std::fabs(hits[k].height - h) < std::fabs(best - h)) best = hits[k].height;
-    if (std::fabs(best - h) > reach) return false;
-    if (out != nullptr) *out = best;
+      if (std::fabs(hits[k].height - h) < std::fabs(best - h)) best = hits[k].height, *attr = hits[k].attrHi;
+    if (best > 1e8f) return false;
+    *out = best;
     return true;
   };
-  float h = pos[1];
-  if (!groundNear(0.f, h, 4.f, &h)) {
+  float h = 0;
+  uint16_t aHere = 0;
+  if (!floorAt(0.f, pos[1], &h, &aHere) || std::fabs(h - pos[1]) > 4.f) {
     std::snprintf(why, sizeof why, "no ground under him at %.0f %.0f %.0f", pos[0], pos[1], pos[2]);
     return tell(-1);
   }
-  for (float d = 1.f; d <= 14.f; d += 1.f) {
-    float next = h;
-    if (groundNear(d, h, 2.5f, &next)) {
-      h = next;
-      continue;
+  const auto tall = [&](float d) {
+    float a[3] = {pos[0], h + 14.f, pos[2]}, b[3] = {pos[0] + fx * d, h + 14.f, pos[2] + fz * d}, hit[3] = {};
+    return GScolsys2HitCollision(a, b, 1.5f, hit);
+  };
+  /* past a point: is the floor lower than his by more than 1 unit, or gone, 2 and 4 units further on? */
+  const auto lowPast = [&](float d, float* seen, uint16_t* attr) {
+    for (const float e : {d + 2.f, d + 4.f}) {
+      float f = 0;
+      if (floorAt(e, h, &f, attr) && f > h - 1.f) {
+        *seen = f;
+        return false;
+      }
+      *seen = f;
     }
-    if (groundNear(d + 2.f, h, 4.f, nullptr) || groundNear(d + 4.f, h, 4.f, nullptr)) {
-      std::snprintf(why, sizeof why, "a small gap %.0f ahead, ground again past it", d);
-      continue;
-    }
-    float a[3] = {pos[0], pos[1] + 14.f, pos[2]}, b[3] = {pos[0] + fx * (d + 4.f), pos[1] + 14.f, pos[2] + fz * (d + 4.f)}, hit[3] = {};
-    if (GScolsys2HitCollision(a, b, 1.5f, hit)) {
-      std::snprintf(why, sizeof why, "the ground ends %.0f ahead but something tall is in the way", d);
+    return true;
+  };
+  char head[96];
+  std::snprintf(head, sizeof head, "at %.0f %.0f %.0f, facing %.2f %.2f (data %.2f), floor %.1f mark 0x%X", pos[0], pos[1], pos[2], fx, fz, rot[1], h, aHere);
+  /* a wall at his waist */
+  float wa[3] = {pos[0], h + 5.f, pos[2]}, wb[3] = {pos[0] + fx * 16.f, h + 5.f, pos[2] + fz * 16.f}, wh[3] = {};
+  if (GScolsys2HitCollision(wa, wb, 0.8f, wh)) {
+    const float dw = std::hypot(wh[0] - pos[0], wh[2] - pos[2]);
+    float seen = 0;
+    uint16_t at = 0;
+    if (!lowPast(dw, &seen, &at)) {
+      std::snprintf(why, sizeof why, "%s; a wall %.0f ahead, floor at his height past it (%.1f, mark 0x%X)", head, dw, seen, at);
       return tell(0);
     }
-    std::snprintf(why, sizeof why, "the ground ends %.0f ahead, open past it; at %.0f %.0f %.0f facing %.2f", d, pos[0], pos[1], pos[2], rot[1]);
+    if (tall(dw + 4.f)) {
+      std::snprintf(why, sizeof why, "%s; a wall %.0f ahead, lower past it, but something tall", head, dw);
+      return tell(0);
+    }
+    std::snprintf(why, sizeof why, "%s; a wall %.0f ahead, the floor past it at %.1f (mark 0x%X)", head, dw, seen, at);
     return tell(1);
   }
-  std::snprintf(why, sizeof why, "ground all the way ahead; at %.0f %.0f %.0f facing %.2f", pos[0], pos[1], pos[2], rot[1]);
+  /* no wall: a sheer drop */
+  float g = h;
+  for (float d = 1.f; d <= 16.f; d += 1.f) {
+    float f = 0;
+    uint16_t at = 0;
+    if (floorAt(d, g, &f, &at) && f > g - 1.2f && f < g + 1.2f) {
+      g = f;
+      continue;
+    }
+    float seen = 0;
+    if (lowPast(d, &seen, &at) && !tall(d + 4.f)) {
+      std::snprintf(why, sizeof why, "%s; a drop %.0f ahead, the floor past it at %.1f (mark 0x%X)", head, d, seen, at);
+      return tell(1);
+    }
+    break;
+  }
+  std::snprintf(why, sizeof why, "%s; no wall and no drop ahead", head);
   return tell(0);
 }
 

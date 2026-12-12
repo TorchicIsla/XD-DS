@@ -16,6 +16,7 @@
    This first version is for testing: the test kit warps in (ROOMS > ROUTE 1) and says where the hero stands, to find the
    place on Gateon's edge where the route will start. */
 #include "xd_routes.h"
+#include "xd_locomotion.h"
 
 #include "xd_added_rows.h"
 #include "xd_user_folder.h"
@@ -49,6 +50,20 @@ int PortXD_PlaceVisited(uint32_t floor);                  // stream_overlay_trav
 uint32_t GSflagGet(uint32_t id);
 extern void* floor_event_list;  // the rooms' event zones (relglobal.h), among them the planes that lead out of a room
 extern uint32_t* floor_event_list_number;
+/* 0.5.9.1: Route 1's shadows */
+struct RtVec { float x, y, z; };
+void* peopleGet(uint32_t group, uint32_t id);
+void* peopleBiosGetModelPtr(void* work);
+void GSmodelIterateList(void (*callback)(struct _GSmodel* model, void* arg), void* arg);
+void* GSmodelGetBound(void* model);
+void GSboundGetMinMax(void* bound, RtVec* min, RtVec* max, bool scale, bool rot, bool trans, bool ignoreRoot);
+void GSmodelSetShadowSurface(struct _GSmodel* model, int32_t count, void* surfaces);
+void* floorDataBiosGetCurrentPtr(void);
+int32_t floorDataBiosGetShadowReciveNum(void* floor);
+uint32_t floorDataBiosGetShadowReciveID(void* floor, uint32_t idx);
+uint32_t floorDataBiosGetShadowLightID(void* floor);
+int32_t GSfloorGetCurrentFloorGroupID(void);
+void* GSresGetResource(uint32_t group, uint32_t id);
 }
 
 namespace {
@@ -239,6 +254,40 @@ void GroundRows(Mesh& m, int from, int to) {
   Grid(m, rows, 5, first);
 }
 
+/* 0.5.9.1: the tall grass's own ground: a darker green patch under each patch of route_grass (the Thor's run: the tufts alone
+   were thin, with bare ground between them, so where the grass began didn't show). A disc with a slightly wavy edge, dark
+   in the middle and fading toward the meadow's own green at its rim, a hand's breadth above the ground (not walked on). */
+std::vector<uint8_t> GrassBedGlb() {
+  Mesh m;
+  m.picture = GrainPng();
+  int n = 0;
+  for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
+    if (g.route != kRoute) continue;
+    for (const xd::orreds::GrassPatch& p : g.patches) {
+      const float z = p.z - kOff, y = Cap(z) + 0.12f, r = p.r + 2.f, seed = static_cast<float>(n++) * 1.7f;
+      const float mid[3] = {0.24f, 0.42f, 0.16f}, rim[3] = {0.33f, 0.52f, 0.22f};
+      const uint16_t c = static_cast<uint16_t>(m.pos.size() / 3);
+      Corner(m, p.x, y, z, mid);
+      constexpr int kRim = 28;
+      for (int i = 0; i < kRim; i++) {
+        const float a = 6.2831853f * static_cast<float>(i) / kRim, w = r * (1.f + 0.09f * std::sin(3.f * a + seed) + 0.05f * std::sin(7.f * a + seed * 2.f));
+        Corner(m, p.x + std::cos(a) * w * 0.55f, y, z + std::sin(a) * w * 0.55f, mid);  // the dark middle reaches half way
+        Corner(m, p.x + std::cos(a) * w, y, z + std::sin(a) * w, rim);
+      }
+      for (int i = 0; i < kRim; i++) {
+        const uint16_t in0 = static_cast<uint16_t>(c + 1 + 2 * i), out0 = static_cast<uint16_t>(in0 + 1), in1 = static_cast<uint16_t>(c + 1 + 2 * ((i + 1) % kRim)), out1 = static_cast<uint16_t>(in1 + 1);
+        m.idx.insert(m.idx.end(), {c, in1, in0, in0, in1, out1, in0, out1, out0});  // facing up
+      }
+    }
+  }
+  if (m.idx.empty()) {  // no grass on this route: one tiny triangle out of sight, so the model is still a model
+    const float g[3] = {0.33f, 0.52f, 0.22f};
+    Corner(m, 0, -50, 0, g), Corner(m, 0, -50, 1, g), Corner(m, 1, -50, 0, g);
+    m.idx.insert(m.idx.end(), {0, 1, 2});
+  }
+  return Glb(m);
+}
+
 /* the walkable ground: sand at the Gateon end, grass towards Agate, a lighter path down the middle (its triangles are the
    room's ground: "collide": "mesh") */
 std::vector<uint8_t> GroundGlb() {
@@ -397,6 +446,7 @@ std::string Recipe() {
   sSeed = 0x1D5E01u;  // the same route on every start
   std::vector<std::string> pieces, patches, walls;
   pieces.push_back(R"({ "gltf": "parts/ground.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "mesh" })");
+  pieces.push_back(R"({ "gltf": "parts/grassbed.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");  // 0.5.9.1
   pieces.push_back(R"({ "gltf": "parts/sea.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");
   pieces.push_back(R"({ "gltf": "parts/land.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");  // 0.5.9.1: the banks round it
   pieces.push_back(R"({ "gltf": "parts/sky.glb", "at": )" + At(0, 0, 0) + R"(, "collide": "none" })");    // 0.5.9.1: the sky round it
@@ -413,7 +463,8 @@ std::string Recipe() {
      green bin is gone, it looked out of place) */
   pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 139, "at": )" + At(PathX(440.f) - 48.f, 0, 440.f) + R"(, "turn": 20, "group": "cargo", "collide": "box" })");
   pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 93, "at": )" + At(PathX(330.f) + 50.f, 0, 330.f) + R"(, "group": "cargo", "collide": "box" })");
-  /* the grass: two kinds of tuft over each patch of route_grass (the patches battled in), from a fixed seed */
+  /* the grass: two kinds of tuft over each patch of route_grass (the patches battled in), from a fixed seed (0.5.9.1: closer
+     together and taller, over a darker bed: the Thor's run showed thin tufts with bare ground between them) */
   int k = 0;
   for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
     if (g.route != kRoute) continue;
@@ -421,7 +472,7 @@ std::string Recipe() {
       for (int t = 0; t < 2; t++, k++)
         patches.push_back(R"({ "from": "M5_out", "hash": ")" + std::string(kLabMap) + R"(", "model": 6, "joint": )" + std::to_string(kTufts[k % 9]) +
                           R"(, "circle": [)" + Num(p.x) + ", " + Num(p.z) + ", " + Num(std::max(4.f, p.r - 2.f)) + R"(], "y": )" + Num(p.y) +
-                          R"(, "spacing": 9, "jitter": 0.4, "scale": 1.6, "scale_jitter": 0.2, "seed": )" + std::to_string(k + 1) + " }");
+                          R"(, "spacing": 6, "jitter": 0.4, "scale": 2.0, "scale_jitter": 0.25, "seed": )" + std::to_string(k + 1) + " }");
   }
   /* walls: both sides (each stops a hero on the route's side), and across both ends just past where the hero leaves */
   const auto wall = [&](float x0, float z0, float x1, float z1) {
@@ -493,6 +544,7 @@ void Prepare(engine::mods::LoadOptions& options) {
   const fs::path room = folder / "rooms" / kRoute;
   const std::string recipe = Recipe();
   if (!WriteIfChanged(room / "room.json", recipe) || !WriteIfChanged(room / "parts" / "ground.glb", GroundGlb()) ||
+      !WriteIfChanged(room / "parts" / "grassbed.glb", GrassBedGlb()) ||
       !WriteIfChanged(room / "parts" / "sea.glb", SeaGlb()) || !WriteIfChanged(room / "parts" / "land.glb", LandGlb()) || !WriteIfChanged(room / "parts" / "sky.glb", SkyGlb())) {
     sWhy = "its files could not be written to the game's data folder";
     std::fprintf(stderr, "[routes] Route 1's files could not be written to %s: no Route 1\n", folder.string().c_str());
@@ -584,14 +636,72 @@ void GateonWayOut(bool toRoute) {
    Only once the hero has stood on the route for a moment: while the room loads, the game still gives the hero's old place or
    (0, 0, 0), which lies far past the south end, and a warp sent then, in the middle of the room's loading, left the game black
    and stuck (Thor, Dec 10). */
+/* 0.5.9.1: shadows on Route 1. The Thor's run showed no shadow under the hero or his Pokemon anywhere on the route, while
+   Gateon Port had them. A character's shadow is drawn onto the model the room's data names as its ground (people.cpp,
+   _peopleUpdateShadows: the floor's "shadow receive" model for the walk layer he stands on). Route 1 is made on a small
+   Agate house, whose data still names the house's own floor model: hidden here, so the shadow fell on nothing. On Route 1
+   each frame, right after the game has chosen it, the hero's and his Pokemon's shadow ground is set to the route's own map
+   (the room's widest model), before the game draws the shadows. What the room's data says goes to the log once a visit. */
+namespace {
+struct _GSmodel* sGround = nullptr;
+void FindGround(struct _GSmodel* m, void* arg) {
+  RtVec mn{}, mx{};
+  GSboundGetMinMax(GSmodelGetBound(m), &mn, &mx, false, false, false, false);
+  const float w = std::max(mx.x - mn.x, mx.z - mn.z);
+  auto* best = static_cast<std::pair<struct _GSmodel*, float>*>(arg);
+  if (w > best->second) *best = {m, w};
+}
+void ShadowHook(struct _GSmodel* model) {
+  if (sGround == nullptr || model == sGround || fightIsFight() != 0) return;
+  for (const uint32_t id : {0x64u, 0x65u, 0x68u, 0x69u}) {  // the hero, then the Pokemon that walk with him
+    void* work = peopleGet(0, id);
+    if (work != nullptr && peopleBiosGetModelPtr(work) == static_cast<void*>(model)) {
+      GSmodelSetShadowSurface(model, 1, &sGround);
+      return;
+    }
+  }
+}
+void ShadowsOn() {
+  std::pair<struct _GSmodel*, float> best{nullptr, 0.f};
+  GSmodelIterateList(&FindGround, &best);
+  if (best.first == nullptr || best.second < 300.f) {
+    std::fprintf(stderr, "[routes] Route 1's shadows: no model as wide as the route (widest %.0f): left as they are\n", static_cast<double>(best.second));
+    return;
+  }
+  sGround = best.first;
+  const bool hooked = xd::puppet::legs::SetExtraHook(&ShadowHook, 1);
+  void* floor = floorDataBiosGetCurrentPtr();
+  const int32_t n = floor != nullptr ? floorDataBiosGetShadowReciveNum(floor) : -1;
+  std::string ids;
+  for (int32_t i = 0; i < n && i < 8; i++) {
+    const uint32_t id = floorDataBiosGetShadowReciveID(floor, static_cast<uint32_t>(i));
+    void* r = GSresGetResource(static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), id);
+    char b[64];
+    std::snprintf(b, sizeof b, " 0x%X%s", static_cast<unsigned>(id), r == static_cast<void*>(sGround) ? " (the route's map)" : r == nullptr ? " (none)" : " (another model)");
+    ids += b;
+  }
+  std::fprintf(stderr, "[routes] Route 1's shadows: onto the route's map (%.0f wide)%s; the room's data: light 0x%X, %d ground model(s):%s\n",
+               static_cast<double>(best.second), hooked ? "" : " (this build has no hook after the animation: not done)",
+               static_cast<unsigned>(floor != nullptr ? floorDataBiosGetShadowLightID(floor) : 0), static_cast<int>(n), ids.c_str());
+}
+void ShadowsOff() {
+  if (sGround == nullptr) return;
+  sGround = nullptr;
+  xd::puppet::legs::SetExtraHook(nullptr, 1);
+}
+}  // namespace
+
 extern "C" void PortXD_RoutesFrame(void) {
   static int steady = 0, tick = 0;
   if (sFloor == 0 || floordata == nullptr) return;
   if (static_cast<uint32_t>(GSfloorGetCurrent()) == kGateon && ++tick % 30 == 1) GateonWayOut(AgateVisited());  // 0.5.9.1
   if (static_cast<uint32_t>(GSfloorGetCurrent()) != sFloor) {
     sLeaving = false, steady = 0;
+    ShadowsOff();
     return;
   }
+  if (fightIsFight() != 0 || GSfloorIsFloorPushed()) ShadowsOff();  // a battle may load the room again: found anew after it
+  else if (sGround == nullptr && steady >= 1) ShadowsOn();
   if (sLeaving || fightIsFight() != 0 || windowGetActiveID() != 0 || GSfloorIsFloorPushed()) return;
   struct { float x, y, z; } p{};
   peopleGetPos(0, 0x64, &p);

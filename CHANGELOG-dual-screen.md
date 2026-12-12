@@ -29,6 +29,8 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
   - Built from the newest game source (decompilation of 2026-12-07).
 
 ### Fixed
+- **Shadows on Route 1:** you and your Pokémon now cast shadows on the route (they used to fall on the hidden floor of the house the route is built on).
+- **Route 1's tall grass is easy to see:** the tufts stand closer together and taller, on a darker green bed, so each patch you can battle in has a clear edge.
 - **The Day Care card shows the Day Care:** its MINIGAMES card now shows the same desert yard as the Day Care itself (it was plain green), and both follow the time of day on your device: morning, day, evening and a starry night with the moon.
 - **Orre Walker's ground looks better:** no more flat bands with scrolling stripes (they shimmered); the ground is smooth with a soft shadow under your pal. For testing, ⚙ ▸ MINIGAMES ▸ Orre Walker ground picks A (the place's picture all the way down) or B (Orre's sandy ground under it).
 - **Unown on walls sit on the wall:** the eight letters stuck up on a wall (H, W, C, Y, Q, N, L and J) could float a little way off it, where the room's floor map ended rather than where the wall is. Each now finds the real wall behind it when it appears and sits against it, facing out.

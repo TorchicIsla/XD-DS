@@ -760,6 +760,6 @@ VERSION 0.14.1
 -- xd: launcher without updater (games/xd/updates.txt is empty)
 -- borealis: Android application properties: /home/runner/work/XD-DS/XD-DS/build/android/arm64/borealis-android.properties
 -- xd: linker aliases for the kept inline constructors: OFF
--- Configuring done (56.1s)
--- Generating done (0.6s)
+-- Configuring done (66.5s)
+-- Generating done (0.7s)
 -- Build files have been written to: /home/runner/work/XD-DS/XD-DS/build/android/arm64

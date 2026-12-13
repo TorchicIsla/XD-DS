@@ -1,12 +1,15 @@
+companion page: index.html matches its parts
 companion page script: ok
 PASS
 native build: exit 0
                total        used        free      shared  buff/cache   available
-Mem:           15983        1145        6844          56        8396       14838
+Mem:           15983        1245        2000          57       13141       14738
 Swap:           3071           0        3071
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/root       145G   52G   93G  36% /
+/dev/root       145G   56G   89G  39% /
 gradle download: exit 0
 gradle unzip: exit 0
-companion page: v0.5.7.1 build 55, 8 lines of notes
+last good build: 54 (2578e76089354f7738948ed11edc12afb532458f), its changelog 451 lines
+companion page: v0.5.9.1 build 55, 4 lines of notes (since build 54)
 gradle: exit 0
+pipeline list: in the APK

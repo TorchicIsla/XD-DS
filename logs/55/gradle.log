@@ -32,36 +32,39 @@ to this project's gradle.properties.
 > Task :app:preBuild
 > Task :app:preReleaseBuild
 > Task :app:mergeReleaseJniLibFolders
+> Task :app:checkReleaseDuplicateClasses
 > Task :app:javaPreCompileRelease
 > Task :app:checkReleaseAarMetadata
 > Task :app:processReleaseNavigationResources
-> Task :app:checkReleaseDuplicateClasses
-> Task :app:generateReleaseResValues
 > Task :app:compileReleaseNavigationResources
+> Task :app:mergeReleaseNativeLibs
+> Task :app:generateReleaseResValues
 > Task :app:mapReleaseSourceSetPaths
 > Task :app:generateReleaseResources
-> Task :app:mergeReleaseResources
-> Task :app:mergeReleaseNativeLibs
 > Task :app:packageReleaseResources
 > Task :app:stripReleaseDebugSymbols
+> Task :app:mergeReleaseResources
 > Task :app:createReleaseCompatibleScreenManifests
 > Task :app:extractDeepLinksRelease
 > Task :app:parseReleaseLocalResources
 
 > Task :app:processReleaseMainManifest
-/home/runner/work/Orre-DS/Orre-DS/android/app/src/main/AndroidManifest.xml:19:9-41 Warning:
+/home/runner/work/XD-DS/XD-DS/android/app/src/main/AndroidManifest.xml:19:9-41 Warning:
 	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
 The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
 
 > Task :app:extractReleaseNativeSymbolTables
 > Task :app:processReleaseManifest
-> Task :app:mergeReleaseArtProfile
 > Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseArtProfile
 > Task :app:extractProguardFiles
 > Task :app:processReleaseJavaRes NO-SOURCE
 > Task :app:mergeReleaseStartupProfile
-> Task :app:processReleaseResources
 > Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseAssets
 > Task :app:mergeReleaseJavaResource
 > Task :app:mergeReleaseNativeDebugMetadata
 
@@ -70,12 +73,9 @@ Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 
 > Task :app:mergeReleaseGeneratedProguardFiles
-> Task :app:compileReleaseShaders NO-SOURCE
-> Task :app:generateReleaseAssets UP-TO-DATE
-> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
 > Task :app:expandReleaseArtProfileWildcards
 > Task :app:compressReleaseAssets
-> Task :app:extractReleaseVersionControlInfo
 > Task :app:generateReleaseLintVitalReportModel
 > Task :app:collectReleaseDependencies
 > Task :app:sdkReleaseDependencyData
@@ -93,13 +93,13 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
 
-[Incubating] Problems report is available at: file:///home/runner/work/Orre-DS/Orre-DS/android/build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: file:///home/runner/work/XD-DS/XD-DS/android/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 57s
+BUILD SUCCESSFUL in 1m 21s
 50 actionable tasks: 50 executed
-total 21064
-drwxr-xr-x 3 runner runner     4096 Dec  2 10:10 .
-drwxr-xr-x 3 runner runner     4096 Dec  2 10:10 ..
--rw-r--r-- 1 runner runner 21550866 Dec  2 10:10 app-arm64-v8a-release.apk
-drwxr-xr-x 4 runner runner     4096 Dec  2 10:10 baselineProfiles
--rw-r--r-- 1 runner runner      855 Dec  2 10:10 output-metadata.json
+total 50264
+drwxr-xr-x 3 runner runner     4096 Dec 13 02:25 .
+drwxr-xr-x 3 runner runner     4096 Dec 13 02:25 ..
+-rw-r--r-- 1 runner runner 51452758 Dec 13 02:25 app-arm64-v8a-release.apk
+drwxr-xr-x 4 runner runner     4096 Dec 13 02:25 baselineProfiles
+-rw-r--r-- 1 runner runner      855 Dec 13 02:25 output-metadata.json

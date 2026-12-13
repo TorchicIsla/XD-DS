@@ -51,6 +51,8 @@ uint32_t GSflagGet(uint32_t id);
 extern void* floor_event_list;  // the rooms' event zones (relglobal.h), among them the planes that lead out of a room
 extern uint32_t* floor_event_list_number;
 /* 0.5.9.1: Route 1's shadows */
+int32_t heroMoveGetLeader(void);
+void heroMoveGetResID(uint32_t* group, uint32_t* id, int32_t member);
 struct RtVec { float x, y, z; };
 void* peopleGet(uint32_t group, uint32_t id);
 void* peopleBiosGetModelPtr(void* work);
@@ -653,8 +655,11 @@ void FindGround(struct _GSmodel* m, void* arg) {
 }
 void ShadowHook(struct _GSmodel* model) {
   if (sGround == nullptr || model == sGround || fightIsFight() != 0) return;
-  for (const uint32_t id : {0x64u, 0x65u, 0x68u, 0x69u}) {  // the hero, then the Pokemon that walk with him
-    void* work = peopleGet(0, id);
+  uint32_t hg = 0, hid = 0;
+  heroMoveGetResID(&hg, &hid, heroMoveGetLeader());  // the person the player walks as (not always 0x64)
+  for (const uint32_t id : {hid, 0x64u, 0x65u, 0x68u, 0x69u}) {  // the hero, then the Pokemon that walk with him
+    if (id == 0) continue;
+    void* work = peopleGet(id == hid ? hg : 0u, id);
     if (work != nullptr && peopleBiosGetModelPtr(work) == static_cast<void*>(model)) {
       GSmodelSetShadowSurface(model, 1, &sGround);
       return;

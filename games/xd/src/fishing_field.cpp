@@ -58,17 +58,36 @@ bool GScolsys2HitCollision(float* start, float* end, float radius, float* hitOut
 
 namespace {
 
-constexpr uint32_t kHero = 0x64;
+constexpr uint32_t kHero = 0x64;  // the hero's usual person; the one walking is asked of the game each time (below)
 bool sMarkBusy = false;
 int32_t sAnim = -1, sAnimBack = -1;
 bool sAnimBusy = false;
 std::chrono::steady_clock::time_point sAnimUntil{};
 
-bool Field() { return floordata != nullptr && GSfloorGetCurrent() != 0 && fightIsFight() == 0 && !GSfloorIsFloorPushed() && peopleGet(0, kHero) != nullptr; }
+}  // namespace
+extern "C" {
+int32_t heroMoveGetLeader(void);
+void heroMoveGetResID(uint32_t* group, uint32_t* id, int32_t member);
+}
+namespace {
+/* 0.5.9.1: the person the player walks as, asked of the game (as the follower does): the Thor's report of 12-12 showed
+   person 0x64 standing at 0 0 0 facing straight ahead in Gateon Port while the hero walked the pier, so the water check
+   looked from the wrong place the wrong way (and the pose may have held the wrong model) */
+uint32_t HeroG() {
+  uint32_t g = 0, id = 0;
+  heroMoveGetResID(&g, &id, heroMoveGetLeader());
+  return id != 0 ? g : 0u;
+}
+uint32_t HeroI() {
+  uint32_t g = 0, id = 0;
+  heroMoveGetResID(&g, &id, heroMoveGetLeader());
+  return id != 0 ? id : kHero;
+}
+bool Field() { return floordata != nullptr && GSfloorGetCurrent() != 0 && fightIsFight() == 0 && !GSfloorIsFloorPushed() && peopleGet(HeroG(), HeroI()) != nullptr; }
 bool Thread(void* entry) { return GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, entry) != nullptr; }
 
 int32_t MarkThread() {
-  if (Field()) peopleDispMark(0, kHero);
+  if (Field()) peopleDispMark(HeroG(), HeroI());
   sMarkBusy = false;
   return 1;
 }
@@ -83,12 +102,12 @@ int32_t AnimThread() {
   heroMoveInitEvent();
   /* and the people code's own choice of motion is switched off meanwhile (the second test build held the hero only: the
      people code still put his standing motion back each frame, so nothing showed) */
-  peopleManualAnimation(0, kHero);
+  peopleManualAnimation(HeroG(), HeroI());
   int32_t playing = -1, frames = 0;
   while (std::chrono::steady_clock::now() < sAnimUntil && GSfloorGetCurrent() == room && Field()) {
-    if (sAnim != playing) playing = sAnim, frames = 0, peopleSetMotion(0, kHero, sAnim, 0, true);
+    if (sAnim != playing) playing = sAnim, frames = 0, peopleSetMotion(HeroG(), HeroI(), sAnim, 0, true);
     if (++frames == 20) {  // what the model really plays a moment later (the log: if this isn't the number asked, something put it back)
-      void* work = peopleGet(0, kHero);
+      void* work = peopleGet(HeroG(), HeroI());
       void* model = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr;
       int32_t index = -1, blend = -1;
       if (model != nullptr) GSmodelGetAnimIndex(model, &index, &blend);
@@ -96,8 +115,8 @@ int32_t AnimThread() {
     }
     GSthreadSwitch();
   }
-  if (Field() && sAnimBack >= 0) peopleSetMotion(0, kHero, sAnimBack, 0, true);
-  peopleAutoAnimation(0, kHero);
+  if (Field() && sAnimBack >= 0) peopleSetMotion(HeroG(), HeroI(), sAnimBack, 0, true);
+  peopleAutoAnimation(HeroG(), HeroI());
   if (GSfloorGetCurrent() == room) heroMoveTermEvent();
   sAnimBusy = false;
   return 1;
@@ -128,18 +147,18 @@ struct ModelHead {
 };
 bool sJointsBusy = false;
 int32_t JointsThread() {
-  void* work = peopleGet(0, kHero);
+  void* work = peopleGet(HeroG(), HeroI());
   const int32_t room = GSfloorGetCurrent();
   heroMoveInitEvent();
-  peopleManualAnimation(0, kHero);
+  peopleManualAnimation(HeroG(), HeroI());
   int32_t back = -1, blend = -1;
   if (void* m = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr) GSmodelGetAnimIndex(m, &back, &blend);
-  peopleSetMotion(0, kHero, 0, 0, true);
+  peopleSetMotion(HeroG(), HeroI(), 0, 0, true);
   for (int i = 0; i < 20; i++) GSthreadSwitch();  // a few frames for the pose to be drawn (the matrices follow it)
-  void* model = Field() && GSfloorGetCurrent() == room && (work = peopleGet(0, kHero)) != nullptr ? peopleBiosGetModelPtr(work) : nullptr;
+  void* model = Field() && GSfloorGetCurrent() == room && (work = peopleGet(HeroG(), HeroI())) != nullptr ? peopleBiosGetModelPtr(work) : nullptr;
   if (model != nullptr) {
     float pos[3] = {}, rot[3] = {};
-    peopleGetPos(0, kHero, pos);
+    peopleGetPos(HeroG(), HeroI(), pos);
     peopleBiosGetRot(work, rot);
     const float a = rot[1], fx = std::sin(a), fz = std::cos(a);  // his forward (sin, cos), as the rooms' angles
     std::vector<std::pair<JObj*, int>> stack;
@@ -161,8 +180,8 @@ int32_t JointsThread() {
     }
     std::fprintf(stderr, "[hero joints] %zu joints\n", order.size());
   }
-  if (Field() && back >= 0) peopleSetMotion(0, kHero, back, 0, true);
-  peopleAutoAnimation(0, kHero);
+  if (Field() && back >= 0) peopleSetMotion(HeroG(), HeroI(), back, 0, true);
+  peopleAutoAnimation(HeroG(), HeroI());
   if (GSfloorGetCurrent() == room) heroMoveTermEvent();
   sJointsBusy = false;
   return 1;
@@ -580,13 +599,13 @@ void DrawRod() {
 /* where the rod goes this frame (the game's thread, from his hand's last drawn place) */
 void Publish() {
   Draw d;
-  void* work = peopleGet(0, kHero);
+  void* work = peopleGet(HeroG(), HeroI());
   if (S.on && work != nullptr) {
     float lift, dip, sway, sink;
     const double now = Now();
     Motion(now, &lift, &dip, &sway, &sink);
     float pos[3] = {}, rot[3] = {};
-    peopleGetPos(0, kHero, pos);
+    peopleGetPos(HeroG(), HeroI(), pos);
     peopleBiosGetRot(work, rot);
     const float fx = std::sin(rot[1]), fz = std::cos(rot[1]);  // forward; his left is (fz, -fx)
     const auto world = [&](V3 v) { return V3{v.x * fz + v.z * fx, v.y, -v.x * fx + v.z * fz}; };
@@ -612,7 +631,7 @@ void Publish() {
   std::lock_guard<std::mutex> l(sDrawLock);
   {
     float bp[3] = {};
-    peopleGetPos(0, kHero, bp);
+    peopleGetPos(HeroG(), HeroI(), bp);
     d.body[0] = bp[0], d.body[1] = bp[1], d.body[2] = bp[2];
   }
   d.until = Now() + 0.12;
@@ -635,7 +654,7 @@ int32_t PoseThread() {
     }
     if (S.phase == 2 && now - S.phaseAt > 0.7) S.on = false;           // the pull done: the battle comes
     if (now - S.lastFx > 15.0) S.on = false;                           // the page stopped telling: let him go
-    void* work = peopleGet(0, kHero);
+    void* work = peopleGet(HeroG(), HeroI());
     void* model = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr;
     if (model != S.model) FindJoints(model);
     Publish();
@@ -668,16 +687,16 @@ int32_t PoseThread() {
    with the heights and the floors' marks, each time the answer changes. */
 extern "C" int PortXD_FishWater(void) {
   static int last = 2;
-  static char why[240] = "";
+  static char why[360] = "";
   auto tell = [&](int v) {
     if (v != last) std::fprintf(stderr, "[fishing] facing water: %s (%s)\n", v == 1 ? "yes" : v == 0 ? "no" : "can't tell", why);
     last = v;
     return v;
   };
   if (!Field()) return last = -1;
-  void* work = peopleGet(0, kHero);
+  void* work = peopleGet(HeroG(), HeroI());
   float pos[3] = {}, rot[3] = {};
-  peopleGetPos(0, kHero, pos);
+  peopleGetPos(HeroG(), HeroI(), pos);
   peopleBiosGetRot(work, rot);
   float fx = std::sin(rot[1]), fz = std::cos(rot[1]);
   /* his model's forward axis, when it can be read: the root joint's matrix, its third column */
@@ -689,6 +708,17 @@ extern "C" int PortXD_FishWater(void) {
       if (l > 0.5f) fx = mfx / l, fz = mfz / l;
     }
   }
+  /* and the way he last walked: he faces where he walks, so the last step's direction is the surest (kept per room) */
+  static float lastPos[3] = {}, walkX = 0, walkZ = 0;
+  static int32_t walkRoom = -1;
+  if (GSfloorGetCurrent() != walkRoom) walkRoom = GSfloorGetCurrent(), walkX = walkZ = 0, std::copy(pos, pos + 3, lastPos);
+  {
+    const float dx = pos[0] - lastPos[0], dz = pos[2] - lastPos[2], l = std::sqrt(dx * dx + dz * dz);
+    if (l > 0.4f && l < 30.f) walkX = dx / l, walkZ = dz / l;
+    if (l > 0.4f) std::copy(pos, pos + 3, lastPos);
+  }
+  const bool walked = walkX != 0.f || walkZ != 0.f;
+  if (walked) fx = walkX, fz = walkZ;
   FishWalkHit hits[8];
   /* the floor under a point nearest a height: false when there is none */
   auto floorAt = [&](float d, float h, float* out, uint16_t* attr) {
@@ -723,8 +753,9 @@ extern "C" int PortXD_FishWater(void) {
     }
     return true;
   };
-  char head[96];
-  std::snprintf(head, sizeof head, "at %.0f %.0f %.0f, facing %.2f %.2f (data %.2f), floor %.1f mark 0x%X", pos[0], pos[1], pos[2], fx, fz, rot[1], h, aHere);
+  char head[200];
+  std::snprintf(head, sizeof head, "person %u:0x%X at %.0f %.0f %.0f, facing %.2f %.2f (%s; data %.2f, model %.2f %.2f), floor %.1f mark 0x%X", HeroG(), HeroI(), pos[0], pos[1], pos[2], fx, fz,
+                walked ? "as he walked" : "from the data", rot[1], mfx, mfz, h, aHere);
   /* a wall at his waist */
   float wa[3] = {pos[0], h + 5.f, pos[2]}, wb[3] = {pos[0] + fx * 16.f, h + 5.f, pos[2] + fz * 16.f}, wh[3] = {};
   if (GScolsys2HitCollision(wa, wb, 0.8f, wh)) {
@@ -815,7 +846,7 @@ extern "C" void PortXD_FishMark(void) {
 /* the test kit's HERO ANIM: "heroanim <n>" */
 extern "C" const char* PortXD_HeroAnimTest(int n) {
   static std::string msg;
-  void* work = peopleGet(0, kHero);
+  void* work = peopleGet(HeroG(), HeroI());
   void* model = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr;
   if (!Field() || model == nullptr) return msg = "Stand in the field first.", msg.c_str();
   const uint32_t count = GSmodelGetMaxAnimIndex(model);

@@ -687,25 +687,37 @@ int32_t PoseThread() {
    with the heights and the floors' marks, each time the answer changes. */
 extern "C" int PortXD_FishWater(void) {
   static int last = 2;
-  static char why[360] = "";
+  static char why[560] = "";
+  /* to the log when the answer changes, and also every 2 seconds while he moves or turns (the Thor's report of 12-12: the
+     answers in between, where it mattered, never showed) */
+  static double toldAt = 0;
+  static float toldPos[3] = {}, toldFx = 0, toldFz = 0;
+  float fx = 0, fz = 0;
+  float pos[3] = {};
   auto tell = [&](int v) {
-    if (v != last) std::fprintf(stderr, "[fishing] facing water: %s (%s)\n", v == 1 ? "yes" : v == 0 ? "no" : "can't tell", why);
+    const double now = pose::Now();
+    const bool moved = std::hypot(pos[0] - toldPos[0], pos[2] - toldPos[2]) > 1.5f || fx * toldFx + fz * toldFz < 0.94f;
+    if (v != last || (moved && now - toldAt > 2.0)) {
+      std::fprintf(stderr, "[fishing] facing water: %s (%s)\n", v == 1 ? "yes" : v == 0 ? "no" : "can't tell", why);
+      toldAt = now, toldFx = fx, toldFz = fz;
+      std::copy(pos, pos + 3, toldPos);
+    }
     last = v;
     return v;
   };
   if (!Field()) return last = -1;
   void* work = peopleGet(HeroG(), HeroI());
-  float pos[3] = {}, rot[3] = {};
+  float rot[3] = {};
   peopleGetPos(HeroG(), HeroI(), pos);
   peopleBiosGetRot(work, rot);
-  float fx = std::sin(rot[1]), fz = std::cos(rot[1]);
+  fx = std::sin(rot[1]), fz = std::cos(rot[1]);
   /* his model's forward axis, when it can be read: the root joint's matrix, its third column */
   float mfx = 0, mfz = 0;
   if (void* model = work != nullptr ? peopleBiosGetModelPtr(work) : nullptr) {
     if (const JObj* root = reinterpret_cast<ModelHead*>(model)->jobj) {
       mfx = root->mtx[0][2], mfz = root->mtx[2][2];
       const float l = std::sqrt(mfx * mfx + mfz * mfz);
-      if (l > 0.5f) fx = mfx / l, fz = mfz / l;
+      if (l > 0.5f) mfx /= l, mfz /= l;  // logged only: the Thor showed his model's axis is not where he faces
     }
   }
   /* and the way he last walked: he faces where he walks, so the last step's direction is the surest (kept per room) */
@@ -742,16 +754,16 @@ extern "C" int PortXD_FishWater(void) {
     return GScolsys2HitCollision(a, b, 1.5f, hit);
   };
   /* past a point: is the floor lower than his by more than 1 unit, or gone, 2 and 4 units further on? */
+  /* water lies flat: 2 and 4 units past the point the floor is lower than his by more than 1 unit and level (within 0.4),
+     or there is none at all. A slope or ramp down keeps falling, so it doesn't count (the Thor: a ramp in Gateon read as
+     water for a moment) */
   const auto lowPast = [&](float d, float* seen, uint16_t* attr) {
-    for (const float e : {d + 2.f, d + 4.f}) {
-      float f = 0;
-      if (floorAt(e, h, &f, attr) && f > h - 1.f) {
-        *seen = f;
-        return false;
-      }
-      *seen = f;
-    }
-    return true;
+    float f2 = 0, f4 = 0;
+    const bool has2 = floorAt(d + 2.f, h, &f2, attr), has4 = floorAt(d + 4.f, h, &f4, attr);
+    *seen = has2 ? f2 : f4;
+    if (!has2 && !has4) return true;
+    if (!has2 || !has4) return (has2 ? f2 : f4) < h - 1.f;
+    return f2 < h - 1.f && f4 < h - 1.f && std::fabs(f2 - f4) < 0.4f;
   };
   char head[200];
   std::snprintf(head, sizeof head, "person %u:0x%X at %.0f %.0f %.0f, facing %.2f %.2f (%s; data %.2f, model %.2f %.2f), floor %.1f mark 0x%X", HeroG(), HeroI(), pos[0], pos[1], pos[2], fx, fz,
@@ -789,7 +801,25 @@ extern "C" int PortXD_FishWater(void) {
     }
     break;
   }
-  std::snprintf(why, sizeof why, "%s; no wall and no drop ahead", head);
+  /* nothing found: the floors ahead go to the log with it (every floor under each point, 2 units apart), so the next report
+     shows what the room's data looks like there */
+  std::string prof;
+  for (float d = 0.f; d <= 16.f; d += 2.f) {
+    float p[3] = {pos[0] + fx * d, h + 5.f, pos[2] + fz * d};
+    const int n = GScolsys2WalkGetHeight(p, hits);
+    char b[48];
+    std::snprintf(b, sizeof b, " %.0f:", d);
+    prof += b;
+    for (int k = 0; k < n && k < 4; k++) {
+      std::snprintf(b, sizeof b, "%s%.1f", k ? "/" : "", hits[k].height);
+      prof += b;
+    }
+    if (n <= 0) prof += "-";
+  }
+  float wa2[3] = {pos[0], h + 2.f, pos[2]}, wb2[3] = {pos[0] + fx * 16.f, h + 2.f, pos[2] + fz * 16.f}, wh2[3] = {};
+  const bool low = GScolsys2HitCollision(wa2, wb2, 0.8f, wh2);
+  std::snprintf(why, sizeof why, "%s; no wall and no drop ahead; floors ahead%s; a low wall (knee height): %s", head, prof.substr(0, 150).c_str(),
+                low ? "yes" : "no");
   return tell(0);
 }
 
@@ -817,10 +847,8 @@ extern "C" void PortXD_FishFx(const char* what) {
     S.phase = 0, S.phaseAt = now;
     return;
   }
-  if (PortXD_FishWater() == 0) {
-    std::fprintf(stderr, "[fishing] cast: not facing water, no pose\n");
-    return;
-  }
+  /* whether he faces water is the page's to judge (it can be turned off there: ⚙ ▸ MINIGAMES ▸ Cast only facing water), so
+     a cast that reaches the game always gets its pose */
   if (sThreadOn || !Field()) {
     std::fprintf(stderr, "[fishing] cast: no pose (%s)\n", sThreadOn ? "the last one is still ending" : "not in the field");
     return;

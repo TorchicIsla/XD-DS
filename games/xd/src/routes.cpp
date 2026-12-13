@@ -66,6 +66,7 @@ uint32_t floorDataBiosGetShadowReciveID(void* floor, uint32_t idx);
 uint32_t floorDataBiosGetShadowLightID(void* floor);
 int32_t GSfloorGetCurrentFloorGroupID(void);
 void* GSresGetResource(uint32_t group, uint32_t id);
+void GSresRegisterResource(void* mem, uint32_t group, uint32_t id, void* freeFunc);
 }
 
 namespace {
@@ -258,7 +259,7 @@ void GroundRows(Mesh& m, int from, int to) {
 
 /* 0.5.9.1: the tall grass's own ground: a darker green patch under each patch of route_grass (the Thor's run: the tufts alone
    were thin, with bare ground between them, so where the grass began didn't show). A disc with a slightly wavy edge, dark
-   in the middle and fading toward the meadow's own green at its rim, a hand's breadth above the ground (not walked on). */
+   in the middle and fading toward the meadow's own green at its rim, a little above the ground (not walked on; the ground's own rows sit a touch higher than the path's curve). */
 std::vector<uint8_t> GrassBedGlb() {
   Mesh m;
   m.picture = GrainPng();
@@ -266,7 +267,7 @@ std::vector<uint8_t> GrassBedGlb() {
   for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
     if (g.route != kRoute) continue;
     for (const xd::orreds::GrassPatch& p : g.patches) {
-      const float z = p.z - kOff, y = Cap(z) + 0.12f, r = p.r + 2.f, seed = static_cast<float>(n++) * 1.7f;
+      const float z = p.z - kOff, y = Cap(z) + 0.45f, r = p.r + 2.f, seed = static_cast<float>(n++) * 1.7f;
       const float mid[3] = {0.24f, 0.42f, 0.16f}, rim[3] = {0.33f, 0.52f, 0.22f};
       const uint16_t c = static_cast<uint16_t>(m.pos.size() / 3);
       Corner(m, p.x, y, z, mid);
@@ -280,6 +281,57 @@ std::vector<uint8_t> GrassBedGlb() {
         const uint16_t in0 = static_cast<uint16_t>(c + 1 + 2 * i), out0 = static_cast<uint16_t>(in0 + 1), in1 = static_cast<uint16_t>(c + 1 + 2 * ((i + 1) % kRim)), out1 = static_cast<uint16_t>(in1 + 1);
         m.idx.insert(m.idx.end(), {c, in1, in0, in0, in1, out1, in0, out1, out0});  // facing up
       }
+    }
+  }
+  /* 0.5.9.1: the tall grass itself, made here (the Thor: the HQ Lab's round tufts read as rows of bushes, "we don't need 50+
+     bushes"): clumps of three blades every 3.5 units over each patch, each blade a thin leaning triangle, dark at its foot
+     and light at its tip, seen from both sides; 4 to 6 units tall (the hero is about 13) */
+  uint32_t rs = 0x2545F491u;
+  const auto rnd = [&rs] { rs = rs * 1664525u + 1013904223u; return static_cast<float>(rs >> 8) / 16777216.f; };
+  const auto blade = [&](float bx, float by, float bz, float ang, float h, float lean, float w, const float* foot, const float* tip) {
+    const uint16_t c = static_cast<uint16_t>(m.pos.size() / 3);
+    const float ca = std::cos(ang), sa = std::sin(ang), lx = std::cos(ang + 1.5708f) * lean, lz = std::sin(ang + 1.5708f) * lean;
+    Corner(m, bx - ca * w, by, bz - sa * w, foot);
+    Corner(m, bx + ca * w, by, bz + sa * w, foot);
+    Corner(m, bx + lx, by + h, bz + lz, tip);
+    m.idx.insert(m.idx.end(), {c, static_cast<uint16_t>(c + 1), static_cast<uint16_t>(c + 2), c, static_cast<uint16_t>(c + 2), static_cast<uint16_t>(c + 1)});
+  };
+  for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
+    if (g.route != kRoute) continue;
+    for (const xd::orreds::GrassPatch& p : g.patches) {
+      const float pz = p.z - kOff, r = p.r;
+      for (float z = pz - r; z <= pz + r; z += 3.5f)
+        for (float x = p.x - r; x <= p.x + r; x += 3.5f) {
+          const float cx = x + (rnd() - 0.5f) * 2.4f, cz = z + (rnd() - 0.5f) * 2.4f;
+          if ((cx - p.x) * (cx - p.x) + (cz - pz) * (cz - pz) > r * r) continue;
+          const float y = Cap(cz) + 0.1f, base = rnd() * 3.1416f;
+          for (int b = 0; b < 3; b++) {
+            const float shade = 0.85f + 0.3f * rnd();
+            const float foot[3] = {0.16f * shade, 0.34f * shade, 0.11f * shade}, tip[3] = {0.50f * shade, 0.72f * shade, 0.28f * shade};
+            blade(cx + (rnd() - 0.5f), y, cz + (rnd() - 0.5f), base + b * 1.05f, 4.f + 2.f * rnd(), (rnd() - 0.5f) * 1.6f, 0.45f + 0.2f * rnd(), foot, tip);
+          }
+        }
+    }
+  }
+  /* and a few flowers in the meadow, off the path and out of the grass: small white, yellow and pink stars in clusters */
+  const float petals[3][3] = {{0.95f, 0.95f, 0.92f}, {0.98f, 0.85f, 0.25f}, {0.95f, 0.55f, 0.70f}};
+  for (int n = 0; n < 36; n++) {
+    const float z = -460.f + 920.f * rnd(), side = rnd() < 0.5f ? -1.f : 1.f, x = PathX(z) + side * (34.f + 28.f * rnd());
+    if (Sandy(z) > 0.3f) continue;
+    bool inGrass = false;
+    for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass)
+      if (g.route == kRoute)
+        for (const xd::orreds::GrassPatch& p : g.patches) inGrass = inGrass || std::hypot(x - p.x, z - (p.z - kOff)) < p.r + 4.f;
+    if (inGrass) continue;
+    const float* col = petals[n % 3];
+    for (int f = 0; f < 5; f++) {
+      const float fx = x + (rnd() - 0.5f) * 7.f, fz = z + (rnd() - 0.5f) * 7.f, fy = Cap(fz) + 1.6f + 0.6f * rnd();
+      const float stem[3] = {0.25f, 0.45f, 0.18f};
+      blade(fx, Cap(fz) + 0.1f, fz, rnd() * 3.14f, fy - Cap(fz), 0.f, 0.15f, stem, stem);
+      const uint16_t c = static_cast<uint16_t>(m.pos.size() / 3);
+      const float s = 0.95f;
+      Corner(m, fx - s, fy, fz, col), Corner(m, fx, fy, fz - s, col), Corner(m, fx + s, fy, fz, col), Corner(m, fx, fy, fz + s, col);
+      m.idx.insert(m.idx.end(), {c, static_cast<uint16_t>(c + 3), static_cast<uint16_t>(c + 2), c, static_cast<uint16_t>(c + 2), static_cast<uint16_t>(c + 1)});
     }
   }
   if (m.idx.empty()) {  // no grass on this route: one tiny triangle out of sight, so the model is still a model
@@ -441,8 +493,6 @@ float Rand01() {
 }
 
 /* the HQ Lab lawn's grass tufts (the wild grass's, randomizer/orre_ds_data.cpp: M5_out model 6) */
-constexpr const char* kLabMap = "8d64621d9c1a8dcefd62ebe33df84250bee09cc1";
-constexpr int kTufts[] = {243, 244, 246, 238, 240, 241, 250, 254, 311};
 
 std::string Recipe() {
   sSeed = 0x1D5E01u;  // the same route on every start
@@ -465,17 +515,7 @@ std::string Recipe() {
      green bin is gone, it looked out of place) */
   pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 139, "at": )" + At(PathX(440.f) - 48.f, 0, 440.f) + R"(, "turn": 20, "group": "cargo", "collide": "box" })");
   pieces.push_back(R"({ "from": "S1_out", "model": 1, "joint": 93, "at": )" + At(PathX(330.f) + 50.f, 0, 330.f) + R"(, "group": "cargo", "collide": "box" })");
-  /* the grass: two kinds of tuft over each patch of route_grass (the patches battled in), from a fixed seed (0.5.9.1: closer
-     together and taller, over a darker bed: the Thor's run showed thin tufts with bare ground between them) */
-  int k = 0;
-  for (const xd::orreds::Grass& g : xd::orreds::Current().routeGrass) {
-    if (g.route != kRoute) continue;
-    for (const xd::orreds::GrassPatch& p : g.patches)
-      for (int t = 0; t < 2; t++, k++)
-        patches.push_back(R"({ "from": "M5_out", "hash": ")" + std::string(kLabMap) + R"(", "model": 6, "joint": )" + std::to_string(kTufts[k % 9]) +
-                          R"(, "circle": [)" + Num(p.x) + ", " + Num(p.z) + ", " + Num(std::max(4.f, p.r - 2.f)) + R"(], "y": )" + Num(p.y) +
-                          R"(, "spacing": 6, "jitter": 0.4, "scale": 2.0, "scale_jitter": 0.25, "seed": )" + std::to_string(k + 1) + " }");
-  }
+  /* the grass: made in GrassBedGlb (0.5.9.1: the HQ Lab's round tufts, 500 of them, read as rows of bushes on the Thor) */
   /* walls: both sides (each stops a hero on the route's side), and across both ends just past where the hero leaves */
   const auto wall = [&](float x0, float z0, float x1, float z1) {
     walls.push_back(R"({ "line": [)" + Num(x0) + ", " + Num(z0 + kOff) + ", " + Num(x1) + ", " + Num(z1 + kOff) + R"(], "y": -2, "height": 40 })");
@@ -646,6 +686,9 @@ void GateonWayOut(bool toRoute) {
    (the room's widest model), before the game draws the shadows. What the room's data says goes to the log once a visit. */
 namespace {
 struct _GSmodel* sGround = nullptr;
+/* the room's shadow ground ids that named nothing, now naming the route's map (taken back when it goes) */
+uint32_t sLent[8] = {}, sLentGroup = 0;
+int sLentN = 0;
 void FindGround(struct _GSmodel* m, void* arg) {
   RtVec mn{}, mx{};
   GSboundGetMinMax(GSmodelGetBound(m), &mn, &mx, false, false, false, false);
@@ -678,8 +721,17 @@ void ShadowsOn() {
   void* floor = floorDataBiosGetCurrentPtr();
   const int32_t n = floor != nullptr ? floorDataBiosGetShadowReciveNum(floor) : -1;
   std::string ids;
+  /* the Thor's report of 12-12: "light 0x0, 1 ground model: 0x1901001 (none)": the house's own floor id names nothing on
+     Route 1, so each frame the game gave the shadows no ground at all (after my hook, it seems). Now the route's map is
+     registered under that id, so the game's own shadow code finds it (the light: with none named, the game uses its own
+     light from above the hero, as in other rooms) */
+  sLentGroup = static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), sLentN = 0;
   for (int32_t i = 0; i < n && i < 8; i++) {
     const uint32_t id = floorDataBiosGetShadowReciveID(floor, static_cast<uint32_t>(i));
+    if (id != 0 && GSresGetResource(sLentGroup, id) == nullptr) {
+      GSresRegisterResource(sGround, sLentGroup, id, nullptr);
+      sLent[sLentN++] = id;
+    }
     void* r = GSresGetResource(static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), id);
     char b[64];
     std::snprintf(b, sizeof b, " 0x%X%s", static_cast<unsigned>(id), r == static_cast<void*>(sGround) ? " (the route's map)" : r == nullptr ? " (none)" : " (another model)");
@@ -691,6 +743,9 @@ void ShadowsOn() {
 }
 void ShadowsOff() {
   if (sGround == nullptr) return;
+  for (int i = 0; i < sLentN; i++)  // taken back (the map may go with a battle or the room)
+    if (GSresGetResource(sLentGroup, sLent[i]) == static_cast<void*>(sGround)) GSresRegisterResource(nullptr, sLentGroup, sLent[i], nullptr);
+  sLentN = 0;
   sGround = nullptr;
   xd::puppet::legs::SetExtraHook(nullptr, 1);
 }

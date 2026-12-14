@@ -1317,7 +1317,7 @@ elseif (APPLE)
 endif ()
 set_property(SOURCE src/dev_menu.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
   "${XD_AURORA_DIR}/include" "${XD_SNAPSHOT_DIR}/include") # (as xd_use_decomp_headers)
-set_property(SOURCE src/script_global_ext.cpp src/script_gifts.cpp src/script_teams.cpp src/script_ext.cpp src/worldmap_places.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
+set_property(SOURCE src/script_global_ext.cpp src/script_gifts.cpp src/script_teams.cpp src/script_ext.cpp src/worldmap_places.cpp src/field_ball.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/platform/compat/include"
   "${XD_AURORA_DIR}/include" "${XD_SNAPSHOT_DIR}/include") # (as xd_use_decomp_headers)
 execute_process(COMMAND git describe --always --dirty --abbrev=10
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" OUTPUT_VARIABLE _xd_port_commit OUTPUT_STRIP_TRAILING_WHITESPACE

@@ -89,6 +89,8 @@ let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);
 $('stat').addEventListener('click',e=>{if(!e.target.closest('[data-rep]'))return;let extra='';try{extra='\n\nsettings: '+JSON.stringify(SET)+'\nachievements: '+Object.keys(AGOT).length+'\nbattle: '+JSON.stringify(BAT||null).slice(0,3000)+'\ngba: '+(GBA?JSON.stringify({game:GBA.game,err:GBA.err||'',res:GBA.res||null}):'none')}catch(x){}
  try{window.XDNative&&XDNative.report?XDNative.report(statusText()+extra):alert('Not available here.')}catch(x){perr('report: '+x.message)}});
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
+/* 1.0: the game's own type and status pills, for the XD MENUS look (made from the disc with the other pieces) */
+const xi=new Image();xi.onload=()=>document.body.classList.add('xdart');xi.src='ui/xdt_fire.png';
 /* text that is wider than its box: shrink it (to 72%), then for value fields wrap to two lines; nothing is cut off */
 const FIT='.val,.slot b,.ent b,.mini2 .nm2 .n,.nx3 b,.cfm .pc b,.pl,.bside .t,.bc .lab,.chs,.g3k b,.g3nm,.g3r>div,.g3save>div,.hd,.evo .e,.bv,.setr>div';
 const over=el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1;

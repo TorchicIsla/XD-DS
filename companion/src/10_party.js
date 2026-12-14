@@ -12,17 +12,17 @@ function partyOne(){
   <span class="fc">${pic(x)}</span><b class="tx">${esc(x.name)}</b><small>Lv${x.level}</small><span class="mini"><i class="fill ${hc(p)}" style="width:${p}%"></i></span></button>`}).join('')
   +Array.from({length:6-P.length},()=>'<div class="empty"></div>').join('');
  const p=pct(m.hp,m.max_hp),st=ST[m.status];
- const types=m.types?m.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'<span style="color:#888">—</span>';
+ const types=m.types?m.types.map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'<span style="color:#888">—</span>';
  const gauge=m.shadow?row('HEART',`<div class="gauge">${bars(m.heart)}</div>`)
   :m.exp>=0?row('EXP',`<div class="xp"><i style="width:${m.exp*100}%"></i></div>`):'';
- const mv=m.moves?m.moves.concat(Array(4).fill(null)).slice(0,4).map(x=>x&&!Array.isArray(x)?[x.name,x.type,x.pp,x.max_pp,x.cat]:x).map(x=>x?`<div class="mv tx"><span>${esc(x[0])}</span><span class="tys"><span class="ty" style="background:${tyc(x[1])||'#555'}">${esc((x[1]||'').toUpperCase())}</span>${catTag(x[4])}</span><span class="pp">${x[2]==null?'--':x[2]+'/'+x[3]}</span></div>`:'<div class="mv" style="color:#555">-----</div>').join('')
+ const mv=m.moves?m.moves.concat(Array(4).fill(null)).slice(0,4).map(x=>x&&!Array.isArray(x)?[x.name,x.type,x.pp,x.max_pp,x.cat]:x).map(x=>x?`<div class="mv tx"><span>${esc(x[0])}</span><span class="tys"><span class="ty" data-t="${tyk(x[1])}" style="background:${tyc(x[1])||'#555'}">${esc((x[1]||'').toUpperCase())}</span>${catTag(x[4])}</span><span class="pp">${x[2]==null?'--':x[2]+'/'+x[3]}</span></div>`:'<div class="mv" style="color:#555">-----</div>').join('')
   :'<div class="mv" style="color:#888">No move data from the game yet.</div>';
  const line=m.nature?`<div class="mv tx" style="border:0"><span><span class="hl">${esc(m.nature.toUpperCase())}</span> nature${m.met?`, <span class="hl">${esc(m.met.toUpperCase())}</span> (met)`:''}.</span></div>`:'';
  $('p0').innerHTML=`<div class="strip">${strip}</div>
  <div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${m.level??''}</span><span>${esc(m.name)}</span>${gen(m.g)}${m.shiny?'<span class="shy">★</span>':''}${capped(m)?`<span class="capc">CAP ${OPTS.cap}</span>`:''}</div><div class="pic">${modelBox(m.row,m)}</div></div>
  <div class="rows">${row('HP',`<div class="hpw"><div class="hpl">HP</div><div class="trk"><div class="fill ${hc(p)}" style="width:${p}%"></div></div><span class="nums">${m.hp}/${m.max_hp}</span></div>`)}
  ${row('TYPE',types)}
- ${row('STATUS',st?`<span class="st" style="background-image:url(ui/st_${st[1]}.png)"></span><span class="ty stt" style="background:${st[2]}">${st[0]}</span>`:'<span style="color:#888">OK</span>')}
+ ${row('STATUS',st?`<span class="st" style="background-image:url(ui/st_${st[1]}.png)"></span><span class="ty stt" data-s="${st[1]}" style="background:${st[2]}">${st[0]}</span>`:'<span style="color:#888">OK</span>')}
  ${m.ab?row('ABILITY',esc(m.ab.toUpperCase())+(m.hid?'<span class="hidc">HIDDEN</span>':'')):''}
  ${row('ITEM',m.item?esc(m.item.toUpperCase()):'<span style="color:#888">NONE</span>')}
  ${gauge}</div></div>

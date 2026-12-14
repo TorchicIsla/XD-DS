@@ -44,7 +44,7 @@ const GTYPES=['NORMAL','FIGHTING','FLYING','POISON','GROUND','ROCK','BUG','GHOST
 const tcase=t=>String(t||'').toLowerCase().replace(/(^|[\s\-.(])([a-zé])/g,(m,a,b)=>a+b.toUpperCase());
 const natNo=id=>DEX&&DEX[id]?DEX[id].n:id;
 function mrow(how,name,type,pow,gba){const T=String(type||'').toUpperCase();
- return `<div class="ml tx"><span class="h">${how}</span><span>${esc(name)}${gba?'<i class="gbat">GBA</i>':''}</span><span class="ty" style="background:${tyc(T)}">${esc(T)}</span><span class="p">${pow>1?pow:'—'}</span></div>`}
+ return `<div class="ml tx"><span class="h">${how}</span><span>${esc(name)}${gba?'<i class="gbat">GBA</i>':''}</span><span class="ty" data-t="${tyk(T)}" style="background:${tyc(T)}">${esc(T)}</span><span class="p">${pow>1?pow:'—'}</span></div>`}
 function gmv(m){const x=ENTX&&ENTX.mv&&ENTX.mv[m];return x?[tcase(x[0]),GTYPES[x[1]]||'',x[2]]:null}
 function movesTab(id,d){const n=natNo(id),eg=ENTX&&ENTX.egg?ENTX.egg[n]||[]:null,tu=ENTX&&ENTX.tut?ENTX.tut[n]||[]:null;
  const segs=[['lv','LEVEL-UP'],['tm','TM / HM'],['egg','EGG',1],['tu','TUTOR',1]];
@@ -117,7 +117,7 @@ function entry(id){
   </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
  $('dexs').innerHTML=`<!-- 0.5.9.1: no BACK of its own: the top bar's ◀ BACK (and B) close it -->
  <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${modelBox(id,e)}</div></div>
- <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
+ <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
  $('dexs').classList.add('on');document.body.classList.add('sum');$('title').textContent='POKéMON DATA';$('hb').classList.add('on');
  $('dexs').querySelectorAll('.dbot .memo.mtabbed').forEach(m=>m.style.height='100%');
  

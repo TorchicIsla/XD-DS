@@ -41,9 +41,9 @@ function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';
  return `<div class="g3i"><div class="t">POKéMON INFO<span>${side==='x'?'YOUR XD GAME':esc((GBA.game||'GBA').toUpperCase())}</span></div><div class="b">
   <div class="g3top2"><span class="g3face">${m.sp?modelBox(m.sp,{name:m.n,pic:`${FD}${m.sp}_small.png`}):''}</span>
   <div style="flex:1"><div class="g3nm">Lv${m.lv} ${esc(m.nick||m.n)}${m.shiny?' <span style="color:#ffd84a">★</span>':''}</div>
-  ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
+  ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
   <div class="g3two"><div>${(m.st||[]).map((v,k)=>`<div class="g3s"><span>${SN2[k]}</span><b>${v}</b><small>IV ${m.iv?m.iv[k]:'?'}</small></div>`).join('')}</div>
-  <div>${(m.mv||[]).map(x=>`<div class="g3m"><b>${esc(x[0])}</b><span class="ty" style="background:${tyc(x[1])}">${esc(String(x[1]).toUpperCase())}</span><span class="pp">${x[2]}/${x[3]}</span></div>`).join('')||'<span style="color:#888">—</span>'}</div></div>
+  <div>${(m.mv||[]).map(x=>`<div class="g3m"><b>${esc(x[0])}</b><span class="ty" data-t="${tyk(x[1])}" style="background:${tyc(x[1])}">${esc(String(x[1]).toUpperCase())}</span><span class="pp">${x[2]}/${x[3]}</span></div>`).join('')||'<span style="color:#888">—</span>'}</div></div>
   ${(()=>{const L=lgOf(m);return L?`<div class="g3k"><span>LEGALITY</span><b class="${LGT[L.lg][1]}t">${LGT[L.lg][0]}</b></div><div class="g3nat" style="margin-top:6px">${esc(L.lw)}. <span class="${LGT[L.lg][1]}t">${LGWHY[L.lg]}</span></div>`:''})()}
   <div class="g3nat"><b style="color:#ff5c5c">${esc((m.nat||'').toUpperCase())}</b> nature.${m.why?` <span style="color:#ffb35c">${esc(m.why)}.</span>`:''}</div>
   ${ribbons(m)}

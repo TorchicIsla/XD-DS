@@ -944,6 +944,36 @@ body.thxd .sw.on,body.thxd .seg3 button.on{background:linear-gradient(180deg,#ff
 body.thxd #rail button{color:#141518;text-shadow:0 1px 0 rgba(255,255,255,.45)}
 body.thxd #rail button svg{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 rgba(255,255,255,.35))}
 body.thxd #rail button.on svg{filter:drop-shadow(0 0 1px #3a2000)}
+
+/* 1.0, XD MENUS: the type and status labels as the game's own pills (ui/xdt_*.png, ui/xds_*.png, from fight_common.fsys);
+   the coloured labels stay until those pictures are made, and in the CLASSIC look */
+body.thxd.xdart .ty[data-t]:not([data-t='']),body.thxd.xdart .stt[data-s]{background-color:transparent!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;color:transparent!important;text-shadow:none;border:0;border-radius:0;padding:0;font-size:0;width:136px;height:34px;min-width:0}
+body.thxd.xdart .fr .ty[data-t]:not([data-t='']){width:112px;height:28px}body.thxd.xdart .bsub .ty[data-t]:not([data-t='']){width:96px;height:24px}body.thxd.xdart .ml .ty[data-t]:not([data-t='']){width:104px;height:26px}
+body.thxd.xdart .stt[data-s]{display:inline-flex;width:122px}body.thxd.xdart .stt[data-s]~.st,body.thxd.xdart .st:has(+.stt[data-s]){display:none}
+body.thxd.xdart .ty[data-t=normal]{background-image:url(ui/xdt_normal.png)!important}
+body.thxd.xdart .ty[data-t=fire]{background-image:url(ui/xdt_fire.png)!important}
+body.thxd.xdart .ty[data-t=water]{background-image:url(ui/xdt_water.png)!important}
+body.thxd.xdart .ty[data-t=grass]{background-image:url(ui/xdt_grass.png)!important}
+body.thxd.xdart .ty[data-t=electric]{background-image:url(ui/xdt_electric.png)!important}
+body.thxd.xdart .ty[data-t=bug]{background-image:url(ui/xdt_bug.png)!important}
+body.thxd.xdart .ty[data-t=dark]{background-image:url(ui/xdt_dark.png)!important}
+body.thxd.xdart .ty[data-t=flying]{background-image:url(ui/xdt_flying.png)!important}
+body.thxd.xdart .ty[data-t=poison]{background-image:url(ui/xdt_poison.png)!important}
+body.thxd.xdart .ty[data-t=psychic]{background-image:url(ui/xdt_psychic.png)!important}
+body.thxd.xdart .ty[data-t=ground]{background-image:url(ui/xdt_ground.png)!important}
+body.thxd.xdart .ty[data-t=ghost]{background-image:url(ui/xdt_ghost.png)!important}
+body.thxd.xdart .ty[data-t=ice]{background-image:url(ui/xdt_ice.png)!important}
+body.thxd.xdart .ty[data-t=fighting]{background-image:url(ui/xdt_fighting.png)!important}
+body.thxd.xdart .ty[data-t=rock]{background-image:url(ui/xdt_rock.png)!important}
+body.thxd.xdart .ty[data-t=steel]{background-image:url(ui/xdt_steel.png)!important}
+body.thxd.xdart .ty[data-t=dragon]{background-image:url(ui/xdt_dragon.png)!important}
+body.thxd.xdart .ty[data-t=unknown]{background-image:url(ui/xdt_unknown.png)!important}
+body.thxd.xdart .stt[data-s=sleep]{background-image:url(ui/xds_sleep.png)!important}
+body.thxd.xdart .stt[data-s=poison]{background-image:url(ui/xds_poison.png)!important}
+body.thxd.xdart .stt[data-s=freeze]{background-image:url(ui/xds_freeze.png)!important}
+body.thxd.xdart .stt[data-s=burn]{background-image:url(ui/xds_burn.png)!important}
+body.thxd.xdart .stt[data-s=paralysis]{background-image:url(ui/xds_paralysis.png)!important}
+body.thxd.xdart .stt[data-s=fainted]{background-image:url(ui/xds_fainted.png)!important}
 </style>
 </head>
 <body>
@@ -1011,6 +1041,9 @@ const PERR=[];const perr=m=>{if(PERR.length<30)PERR.push(new Date().toLocaleTime
 addEventListener('error',e=>perr((e.message||'error')+' @'+(e.lineno||0)));addEventListener('unhandledrejection',e=>perr('promise: '+(e.reason&&e.reason.message||e.reason)));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TY={Normal:'#9a9a70',Fire:'#e8762a',Water:'#4f7fe0',Grass:'#5fb03e',Electric:'#e0b800',Bug:'#8fa018',Dark:'#5a4a40',Flying:'#8a78d8',Poison:'#9a3a9a',Psychic:'#e8487a',Ground:'#c8a850',Ghost:'#6a5a98',Ice:'#5ac8c8',Shadow:'#4a1e88',Fighting:'#b8402e',Rock:'#b8a038',Steel:'#a8a8c0',Dragon:'#6a40e8','???':'#68a090'};
+/* 1.0: a type's key for the XD MENUS look's own type pills (ui/xdt_<key>.png, from the game's battle): '' for none */
+const TYK=new Set(['normal','fire','water','grass','electric','bug','dark','flying','poison','psychic','ground','ghost','ice','fighting','rock','steel','dragon']);
+const tyk=t=>{t=String(t||'').toLowerCase();return TYK.has(t)?t:t==='???'?'unknown':''};
 const tyc=t=>{t=String(t||'').toLowerCase();for(const k in TY)if(k.toLowerCase()===t)return TY[k];return '#555'};
 const ST={psn:['PSN','poison','#9a3fb8'],brn:['BRN','burn','#d9542c'],par:['PAR','paralysis','#c9a414'],slp:['SLP','sleep','#5d6b86'],frz:['FRZ','freeze','#3aa6d8'],fnt:['FNT','fainted','#444']};
 const LONG={poison:'psn',bad_poison:'psn',burn:'brn',paralysis:'par',sleep:'slp',freeze:'frz',fainted:'fnt'};
@@ -1075,17 +1108,17 @@ function partyOne(){
   <span class="fc">${pic(x)}</span><b class="tx">${esc(x.name)}</b><small>Lv${x.level}</small><span class="mini"><i class="fill ${hc(p)}" style="width:${p}%"></i></span></button>`}).join('')
   +Array.from({length:6-P.length},()=>'<div class="empty"></div>').join('');
  const p=pct(m.hp,m.max_hp),st=ST[m.status];
- const types=m.types?m.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'<span style="color:#888">—</span>';
+ const types=m.types?m.types.map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'<span style="color:#888">—</span>';
  const gauge=m.shadow?row('HEART',`<div class="gauge">${bars(m.heart)}</div>`)
   :m.exp>=0?row('EXP',`<div class="xp"><i style="width:${m.exp*100}%"></i></div>`):'';
- const mv=m.moves?m.moves.concat(Array(4).fill(null)).slice(0,4).map(x=>x&&!Array.isArray(x)?[x.name,x.type,x.pp,x.max_pp,x.cat]:x).map(x=>x?`<div class="mv tx"><span>${esc(x[0])}</span><span class="tys"><span class="ty" style="background:${tyc(x[1])||'#555'}">${esc((x[1]||'').toUpperCase())}</span>${catTag(x[4])}</span><span class="pp">${x[2]==null?'--':x[2]+'/'+x[3]}</span></div>`:'<div class="mv" style="color:#555">-----</div>').join('')
+ const mv=m.moves?m.moves.concat(Array(4).fill(null)).slice(0,4).map(x=>x&&!Array.isArray(x)?[x.name,x.type,x.pp,x.max_pp,x.cat]:x).map(x=>x?`<div class="mv tx"><span>${esc(x[0])}</span><span class="tys"><span class="ty" data-t="${tyk(x[1])}" style="background:${tyc(x[1])||'#555'}">${esc((x[1]||'').toUpperCase())}</span>${catTag(x[4])}</span><span class="pp">${x[2]==null?'--':x[2]+'/'+x[3]}</span></div>`:'<div class="mv" style="color:#555">-----</div>').join('')
   :'<div class="mv" style="color:#888">No move data from the game yet.</div>';
  const line=m.nature?`<div class="mv tx" style="border:0"><span><span class="hl">${esc(m.nature.toUpperCase())}</span> nature${m.met?`, <span class="hl">${esc(m.met.toUpperCase())}</span> (met)`:''}.</span></div>`:'';
  $('p0').innerHTML=`<div class="strip">${strip}</div>
  <div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${m.level??''}</span><span>${esc(m.name)}</span>${gen(m.g)}${m.shiny?'<span class="shy">★</span>':''}${capped(m)?`<span class="capc">CAP ${OPTS.cap}</span>`:''}</div><div class="pic">${modelBox(m.row,m)}</div></div>
  <div class="rows">${row('HP',`<div class="hpw"><div class="hpl">HP</div><div class="trk"><div class="fill ${hc(p)}" style="width:${p}%"></div></div><span class="nums">${m.hp}/${m.max_hp}</span></div>`)}
  ${row('TYPE',types)}
- ${row('STATUS',st?`<span class="st" style="background-image:url(ui/st_${st[1]}.png)"></span><span class="ty stt" style="background:${st[2]}">${st[0]}</span>`:'<span style="color:#888">OK</span>')}
+ ${row('STATUS',st?`<span class="st" style="background-image:url(ui/st_${st[1]}.png)"></span><span class="ty stt" data-s="${st[1]}" style="background:${st[2]}">${st[0]}</span>`:'<span style="color:#888">OK</span>')}
  ${m.ab?row('ABILITY',esc(m.ab.toUpperCase())+(m.hid?'<span class="hidc">HIDDEN</span>':'')):''}
  ${row('ITEM',m.item?esc(m.item.toUpperCase()):'<span style="color:#888">NONE</span>')}
  ${gauge}</div></div>
@@ -1378,7 +1411,7 @@ function fReel(){if(FST==='wait'){clearTimeout(FT);FST='lost';FMSG='Not even a n
  try{window.XDNative&&XDNative.fish&&XDNative.fish(FCUR.n+','+FCUR.lv+','+FCUR.si+','+FN)}catch(_){}fishing()}
 function fishing(){const el=mgShell();
  const on=!FISHO||FISHO.on,s=fSpot(),res=fRes();
- const ty=n=>fType(n).map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('');
+ const ty=n=>fType(n).map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('');
  const list=sp=>`<div class="fdl">${fishOf(sp).map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${fLv(f).join('–')}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT HOOKED YET'}</span></div></div></div>`}).join('')}</div>`;
  const found=sp=>fishOf(sp).filter(f=>FLS.got[f[0]]).length;
  const logList=`<div class="fdl">${FSPOTS.map(sp=>`<div class="fr ${s===sp?'here':''}"><span class="fcir" style="--c:64px"><b style="color:#ffd84a">${found(sp)}</b></span><div><div class="nm tx">${esc(sp.name)}</div><div class="sub"><span class="lv tx">${found(sp)} OF ${sp.f.length} FOUND · ${sp.w}</span></div></div></div>`).join('')}</div>`;
@@ -1697,7 +1730,7 @@ const GTYPES=['NORMAL','FIGHTING','FLYING','POISON','GROUND','ROCK','BUG','GHOST
 const tcase=t=>String(t||'').toLowerCase().replace(/(^|[\s\-.(])([a-zé])/g,(m,a,b)=>a+b.toUpperCase());
 const natNo=id=>DEX&&DEX[id]?DEX[id].n:id;
 function mrow(how,name,type,pow,gba){const T=String(type||'').toUpperCase();
- return `<div class="ml tx"><span class="h">${how}</span><span>${esc(name)}${gba?'<i class="gbat">GBA</i>':''}</span><span class="ty" style="background:${tyc(T)}">${esc(T)}</span><span class="p">${pow>1?pow:'—'}</span></div>`}
+ return `<div class="ml tx"><span class="h">${how}</span><span>${esc(name)}${gba?'<i class="gbat">GBA</i>':''}</span><span class="ty" data-t="${tyk(T)}" style="background:${tyc(T)}">${esc(T)}</span><span class="p">${pow>1?pow:'—'}</span></div>`}
 function gmv(m){const x=ENTX&&ENTX.mv&&ENTX.mv[m];return x?[tcase(x[0]),GTYPES[x[1]]||'',x[2]]:null}
 function movesTab(id,d){const n=natNo(id),eg=ENTX&&ENTX.egg?ENTX.egg[n]||[]:null,tu=ENTX&&ENTX.tut?ENTX.tut[n]||[]:null;
  const segs=[['lv','LEVEL-UP'],['tm','TM / HM'],['egg','EGG',1],['tu','TUTOR',1]];
@@ -1770,7 +1803,7 @@ function entry(id){
   </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
  $('dexs').innerHTML=`<!-- 0.5.9.1: no BACK of its own: the top bar's ◀ BACK (and B) close it -->
  <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${modelBox(id,e)}</div></div>
- <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
+ <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
  $('dexs').classList.add('on');document.body.classList.add('sum');$('title').textContent='POKéMON DATA';$('hb').classList.add('on');
  $('dexs').querySelectorAll('.dbot .memo.mtabbed').forEach(m=>m.style.height='100%');
  
@@ -1878,9 +1911,9 @@ function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';
  return `<div class="g3i"><div class="t">POKéMON INFO<span>${side==='x'?'YOUR XD GAME':esc((GBA.game||'GBA').toUpperCase())}</span></div><div class="b">
   <div class="g3top2"><span class="g3face">${m.sp?modelBox(m.sp,{name:m.n,pic:`${FD}${m.sp}_small.png`}):''}</span>
   <div style="flex:1"><div class="g3nm">Lv${m.lv} ${esc(m.nick||m.n)}${m.shiny?' <span style="color:#ffd84a">★</span>':''}</div>
-  ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
+  ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
   <div class="g3two"><div>${(m.st||[]).map((v,k)=>`<div class="g3s"><span>${SN2[k]}</span><b>${v}</b><small>IV ${m.iv?m.iv[k]:'?'}</small></div>`).join('')}</div>
-  <div>${(m.mv||[]).map(x=>`<div class="g3m"><b>${esc(x[0])}</b><span class="ty" style="background:${tyc(x[1])}">${esc(String(x[1]).toUpperCase())}</span><span class="pp">${x[2]}/${x[3]}</span></div>`).join('')||'<span style="color:#888">—</span>'}</div></div>
+  <div>${(m.mv||[]).map(x=>`<div class="g3m"><b>${esc(x[0])}</b><span class="ty" data-t="${tyk(x[1])}" style="background:${tyc(x[1])}">${esc(String(x[1]).toUpperCase())}</span><span class="pp">${x[2]}/${x[3]}</span></div>`).join('')||'<span style="color:#888">—</span>'}</div></div>
   ${(()=>{const L=lgOf(m);return L?`<div class="g3k"><span>LEGALITY</span><b class="${LGT[L.lg][1]}t">${LGT[L.lg][0]}</b></div><div class="g3nat" style="margin-top:6px">${esc(L.lw)}. <span class="${LGT[L.lg][1]}t">${LGWHY[L.lg]}</span></div>`:''})()}
   <div class="g3nat"><b style="color:#ff5c5c">${esc((m.nat||'').toUpperCase())}</b> nature.${m.why?` <span style="color:#ffb35c">${esc(m.why)}.</span>`:''}</div>
   ${ribbons(m)}
@@ -2121,7 +2154,7 @@ function battle(){const el=$('p6');if(!el)return;const o=BAT;
  /* 0.5.8: each Pokémon on the field with its face picture (as on the top screen's HP boxes), types, status; our six as balls */
  const one=mine.length<2&&foes.length<2;
  const brow=(nm,row,lv,tag,hp,max,pct,sub,cls,letter)=>`<div class="bm ${one?'one':''} ${cls||''}">${pface({name:nm,row,letter:letter??-1},'bfc')}<div class="bmi"><div class="t">${esc(nm)} <span class="lv">Lv${lv}</span>${tag}</div>${bhp(hp,max,pct)}<div class="bsub">${sub}</div></div></div>`;
- const tyS=row=>{const t=DEX&&DEX[row]?[...new Set((DEX[row].t||[]).map(String))]:[];return t.map(x=>`<span class="ty" style="background:${tyc(x)}">${esc(String(x).toUpperCase())}</span>`).join('')};
+ const tyS=row=>{const t=DEX&&DEX[row]?[...new Set((DEX[row].t||[]).map(String))]:[];return t.map(x=>`<span class="ty" data-t="${tyk(x)}" style="background:${tyc(x)}">${esc(String(x).toUpperCase())}</span>`).join('')};
  const ourBox=mine.map(m=>brow(m.name,m.row,m.level,m.k===askRow&&mine.length>1?'<span class="tag" style="color:#ffd84a;box-shadow:inset 0 0 0 2px #ffd84a">CHOOSING</span>':'',m.hp,m.max_hp,0,`${tyS(m.row)}${m.status?`<span class="st">${esc(m.status.toUpperCase())}</span>`:''}`,'',m.letter)).join('')||'<div class="bm">—</div>';
  const foeBox=foes.map(f=>brow(bname(f.row),f.row,f.lv,f.shadow?'<span class="tag">SHADOW</span>':'',f.hp,f.max,1,`${tyS(f.row)}${STN[f.st]?`<span class="st">${STN[f.st]}</span>`:''}`,f.shadow?'sh':'',f.letter)).join('')||'<div class="bm">—</div>';
  const balls=`<div class="bballs">${[0,1,2,3,4,5].map(i=>{const m=P[i];return `<i class="${!m?'no':m.hp<=0?'out':m.cant||m.egg?'no':''}"></i>`}).join('')}</div>`;
@@ -2511,6 +2544,8 @@ let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);
 $('stat').addEventListener('click',e=>{if(!e.target.closest('[data-rep]'))return;let extra='';try{extra='\n\nsettings: '+JSON.stringify(SET)+'\nachievements: '+Object.keys(AGOT).length+'\nbattle: '+JSON.stringify(BAT||null).slice(0,3000)+'\ngba: '+(GBA?JSON.stringify({game:GBA.game,err:GBA.err||'',res:GBA.res||null}):'none')}catch(x){}
  try{window.XDNative&&XDNative.report?XDNative.report(statusText()+extra):alert('Not available here.')}catch(x){perr('report: '+x.message)}});
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
+/* 1.0: the game's own type and status pills, for the XD MENUS look (made from the disc with the other pieces) */
+const xi=new Image();xi.onload=()=>document.body.classList.add('xdart');xi.src='ui/xdt_fire.png';
 /* text that is wider than its box: shrink it (to 72%), then for value fields wrap to two lines; nothing is cut off */
 const FIT='.val,.slot b,.ent b,.mini2 .nm2 .n,.nx3 b,.cfm .pc b,.pl,.bside .t,.bc .lab,.chs,.g3k b,.g3nm,.g3r>div,.g3save>div,.hd,.evo .e,.bv,.setr>div';
 const over=el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1;

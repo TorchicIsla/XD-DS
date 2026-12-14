@@ -937,3 +937,33 @@ body.thxd .sw.on,body.thxd .seg3 button.on{background:linear-gradient(180deg,#ff
 body.thxd #rail button{color:#141518;text-shadow:0 1px 0 rgba(255,255,255,.45)}
 body.thxd #rail button svg{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 rgba(255,255,255,.35))}
 body.thxd #rail button.on svg{filter:drop-shadow(0 0 1px #3a2000)}
+
+/* 1.0, XD MENUS: the type and status labels as the game's own pills (ui/xdt_*.png, ui/xds_*.png, from fight_common.fsys);
+   the coloured labels stay until those pictures are made, and in the CLASSIC look */
+body.thxd.xdart .ty[data-t]:not([data-t='']),body.thxd.xdart .stt[data-s]{background-color:transparent!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;color:transparent!important;text-shadow:none;border:0;border-radius:0;padding:0;font-size:0;width:136px;height:34px;min-width:0}
+body.thxd.xdart .fr .ty[data-t]:not([data-t='']){width:112px;height:28px}body.thxd.xdart .bsub .ty[data-t]:not([data-t='']){width:96px;height:24px}body.thxd.xdart .ml .ty[data-t]:not([data-t='']){width:104px;height:26px}
+body.thxd.xdart .stt[data-s]{display:inline-flex;width:122px}body.thxd.xdart .stt[data-s]~.st,body.thxd.xdart .st:has(+.stt[data-s]){display:none}
+body.thxd.xdart .ty[data-t=normal]{background-image:url(ui/xdt_normal.png)!important}
+body.thxd.xdart .ty[data-t=fire]{background-image:url(ui/xdt_fire.png)!important}
+body.thxd.xdart .ty[data-t=water]{background-image:url(ui/xdt_water.png)!important}
+body.thxd.xdart .ty[data-t=grass]{background-image:url(ui/xdt_grass.png)!important}
+body.thxd.xdart .ty[data-t=electric]{background-image:url(ui/xdt_electric.png)!important}
+body.thxd.xdart .ty[data-t=bug]{background-image:url(ui/xdt_bug.png)!important}
+body.thxd.xdart .ty[data-t=dark]{background-image:url(ui/xdt_dark.png)!important}
+body.thxd.xdart .ty[data-t=flying]{background-image:url(ui/xdt_flying.png)!important}
+body.thxd.xdart .ty[data-t=poison]{background-image:url(ui/xdt_poison.png)!important}
+body.thxd.xdart .ty[data-t=psychic]{background-image:url(ui/xdt_psychic.png)!important}
+body.thxd.xdart .ty[data-t=ground]{background-image:url(ui/xdt_ground.png)!important}
+body.thxd.xdart .ty[data-t=ghost]{background-image:url(ui/xdt_ghost.png)!important}
+body.thxd.xdart .ty[data-t=ice]{background-image:url(ui/xdt_ice.png)!important}
+body.thxd.xdart .ty[data-t=fighting]{background-image:url(ui/xdt_fighting.png)!important}
+body.thxd.xdart .ty[data-t=rock]{background-image:url(ui/xdt_rock.png)!important}
+body.thxd.xdart .ty[data-t=steel]{background-image:url(ui/xdt_steel.png)!important}
+body.thxd.xdart .ty[data-t=dragon]{background-image:url(ui/xdt_dragon.png)!important}
+body.thxd.xdart .ty[data-t=unknown]{background-image:url(ui/xdt_unknown.png)!important}
+body.thxd.xdart .stt[data-s=sleep]{background-image:url(ui/xds_sleep.png)!important}
+body.thxd.xdart .stt[data-s=poison]{background-image:url(ui/xds_poison.png)!important}
+body.thxd.xdart .stt[data-s=freeze]{background-image:url(ui/xds_freeze.png)!important}
+body.thxd.xdart .stt[data-s=burn]{background-image:url(ui/xds_burn.png)!important}
+body.thxd.xdart .stt[data-s=paralysis]{background-image:url(ui/xds_paralysis.png)!important}
+body.thxd.xdart .stt[data-s=fainted]{background-image:url(ui/xds_fainted.png)!important}

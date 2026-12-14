@@ -26,7 +26,7 @@ namespace xd::stream::assets {
 namespace {
 namespace fs = std::filesystem;
 
-constexpr int kPiecesVersion = 1;
+constexpr int kPiecesVersion = 2;  // 2 (1.0): the type and status pills for the XD MENUS look
 constexpr int kFontVersion = 1;
 constexpr const char* kPiecesMarker = "xd-overlay-pieces";
 constexpr const char* kFontMarker = "xd-overlay-font";
@@ -235,6 +235,33 @@ const PieceSpec kPieces[] = {
     {"st_burn", 0x1847, 2, 57, 50, 71},
     {"st_paralysis", 0x1847, 2, 71, 50, 85},
     {"st_fainted", 0x1847, 2, 99, 50, 113},
+    /* 1.0: the battle's own type pills (fight_common.fsys 0x16C0, two columns of nine) and status pills (0x1810), for
+       the companion's XD MENUS look (style.css body.thxd.xdart) */
+    {"xdt_grass", 0x16C0, 3, 2, 75, 20},
+    {"xdt_water", 0x16C0, 3, 22, 75, 40},
+    {"xdt_ground", 0x16C0, 3, 42, 75, 60},
+    {"xdt_fire", 0x16C0, 3, 62, 75, 80},
+    {"xdt_fighting", 0x16C0, 3, 82, 75, 100},
+    {"xdt_dark", 0x16C0, 3, 102, 75, 120},
+    {"xdt_normal", 0x16C0, 3, 122, 75, 140},
+    {"xdt_bug", 0x16C0, 3, 142, 75, 160},
+    {"xdt_flying", 0x16C0, 3, 162, 75, 180},
+    {"xdt_psychic", 0x16C0, 78, 2, 150, 20},
+    {"xdt_ghost", 0x16C0, 78, 22, 150, 40},
+    {"xdt_rock", 0x16C0, 78, 42, 150, 60},
+    {"xdt_steel", 0x16C0, 78, 62, 150, 80},
+    {"xdt_electric", 0x16C0, 78, 82, 150, 100},
+    {"xdt_dragon", 0x16C0, 78, 102, 150, 120},
+    {"xdt_ice", 0x16C0, 78, 122, 150, 140},
+    {"xdt_poison", 0x16C0, 78, 142, 150, 160},
+    {"xdt_unknown", 0x16C0, 78, 162, 150, 180},
+    {"xds_sleep", 0x1810, 3, 2, 66, 19},
+    {"xds_pokerus", 0x1810, 3, 21, 66, 38},
+    {"xds_poison", 0x1810, 3, 40, 66, 57},
+    {"xds_freeze", 0x1810, 3, 59, 66, 76},
+    {"xds_burn", 0x1810, 3, 78, 66, 95},
+    {"xds_paralysis", 0x1810, 3, 97, 66, 114},
+    {"xds_fainted", 0x1810, 3, 116, 66, 133},
 };
 
 bool SheetFits(uint32_t tex, const Img& s) {
@@ -244,6 +271,8 @@ bool SheetFits(uint32_t tex, const Img& s) {
     case 0x16CC: return s.w == 244 && s.h == 58;
     case 0x1717: return s.w == 258 && s.h == 20;
     case 0x1847: return s.w == 52 && s.h == 128;
+    case 0x16C0: return s.w == 152 && s.h == 200;
+    case 0x1810: return s.w == 70 && s.h == 154;
     default: return false;
   }
 }
@@ -850,7 +879,7 @@ void Worker() {
     sOrre = Archive{}, sFight = Archive{};
     const long ms = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(C::now() - t0).count());
     std::fprintf(stderr, "[stream overlay] pieces: %d pictures made from the disc in %ld ms\n", made, ms);
-    if (made >= 25) WriteMarker(folder / "ui" / "assets.txt", kPiecesMarker, kPiecesVersion);
+    if (made >= 50) WriteMarker(folder / "ui" / "assets.txt", kPiecesMarker, kPiecesVersion);  // 26 before 1.0, 25 pills more
   }
   if (sNeedFont) {
     const auto t0 = C::now();

@@ -40,7 +40,7 @@ function battle(){const el=$('p6');if(!el)return;const o=BAT;
  /* 0.5.8: each Pokémon on the field with its face picture (as on the top screen's HP boxes), types, status; our six as balls */
  const one=mine.length<2&&foes.length<2;
  const brow=(nm,row,lv,tag,hp,max,pct,sub,cls,letter)=>`<div class="bm ${one?'one':''} ${cls||''}">${pface({name:nm,row,letter:letter??-1},'bfc')}<div class="bmi"><div class="t">${esc(nm)} <span class="lv">Lv${lv}</span>${tag}</div>${bhp(hp,max,pct)}<div class="bsub">${sub}</div></div></div>`;
- const tyS=row=>{const t=DEX&&DEX[row]?[...new Set((DEX[row].t||[]).map(String))]:[];return t.map(x=>`<span class="ty" style="background:${tyc(x)}">${esc(String(x).toUpperCase())}</span>`).join('')};
+ const tyS=row=>{const t=DEX&&DEX[row]?[...new Set((DEX[row].t||[]).map(String))]:[];return t.map(x=>`<span class="ty" data-t="${tyk(x)}" style="background:${tyc(x)}">${esc(String(x).toUpperCase())}</span>`).join('')};
  const ourBox=mine.map(m=>brow(m.name,m.row,m.level,m.k===askRow&&mine.length>1?'<span class="tag" style="color:#ffd84a;box-shadow:inset 0 0 0 2px #ffd84a">CHOOSING</span>':'',m.hp,m.max_hp,0,`${tyS(m.row)}${m.status?`<span class="st">${esc(m.status.toUpperCase())}</span>`:''}`,'',m.letter)).join('')||'<div class="bm">—</div>';
  const foeBox=foes.map(f=>brow(bname(f.row),f.row,f.lv,f.shadow?'<span class="tag">SHADOW</span>':'',f.hp,f.max,1,`${tyS(f.row)}${STN[f.st]?`<span class="st">${STN[f.st]}</span>`:''}`,f.shadow?'sh':'',f.letter)).join('')||'<div class="bm">—</div>';
  const balls=`<div class="bballs">${[0,1,2,3,4,5].map(i=>{const m=P[i];return `<i class="${!m?'no':m.hp<=0?'out':m.cant||m.egg?'no':''}"></i>`}).join('')}</div>`;

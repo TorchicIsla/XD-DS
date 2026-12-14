@@ -55,7 +55,7 @@ function fReel(){if(FST==='wait'){clearTimeout(FT);FST='lost';FMSG='Not even a n
  try{window.XDNative&&XDNative.fish&&XDNative.fish(FCUR.n+','+FCUR.lv+','+FCUR.si+','+FN)}catch(_){}fishing()}
 function fishing(){const el=mgShell();
  const on=!FISHO||FISHO.on,s=fSpot(),res=fRes();
- const ty=n=>fType(n).map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('');
+ const ty=n=>fType(n).map(t=>`<span class="ty" data-t="${tyk(t)}" style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('');
  const list=sp=>`<div class="fdl">${fishOf(sp).map(f=>{const g=FLS.got[f[0]]|0;return g?`<div class="fr">${fc(f[0])}<div><div class="nm tx">${esc(fName(f[0]))}</div><div class="sub">${ty(f[0])}<span class="lv tx"><i>✓</i> Lv ${fLv(f).join('–')}</span></div></div></div>`:`<div class="fr no ${f[3]?'rare':''}">${fc(f[0],1)}<div><div class="nm">${f[3]?'?????':'-----'}</div><div class="sub"><span class="lv">${f[3]?'RARE · SOMETIMES BITES':'NOT HOOKED YET'}</span></div></div></div>`}).join('')}</div>`;
  const found=sp=>fishOf(sp).filter(f=>FLS.got[f[0]]).length;
  const logList=`<div class="fdl">${FSPOTS.map(sp=>`<div class="fr ${s===sp?'here':''}"><span class="fcir" style="--c:64px"><b style="color:#ffd84a">${found(sp)}</b></span><div><div class="nm tx">${esc(sp.name)}</div><div class="sub"><span class="lv tx">${found(sp)} OF ${sp.f.length} FOUND · ${sp.w}</span></div></div></div>`).join('')}</div>`;

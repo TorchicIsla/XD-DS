@@ -1,0 +1,117 @@
+diff --git a/lib/gx/gx.cpp b/lib/gx/gx.cpp
+index 74bb0e9..ae86c70 100644
+--- a/lib/gx/gx.cpp
++++ b/lib/gx/gx.cpp
+@@ -892,6 +892,7 @@ struct InterpRecord {
+   bool unknown = false;
+   bool blend = false;  // drawn half way to `partner` in an in-between picture
+   bool hasVel = false; // found again in the picture before: `vel` is how far it moved since
++  bool texOk = false;  // found again in the picture before and not jumped: its texture matrices may be blended
+   s32 partner = -1;    // the same record in the picture before
+   Mat3x4<float> vel{};
+   InterpTransforms t;
+@@ -1141,7 +1142,10 @@ void interp_draw_done(u16 slots) noexcept {
+   rec.used |= slots;
+ }
+ 
+-const InterpTransforms* interp_for_uniform(float* blend) noexcept {
++const InterpTransforms* interp_for_uniform(float* blend, const InterpTransforms** texFrom) noexcept {
++  if (texFrom != nullptr) {
++    *texFrom = nullptr;
++  }
+   if (s_interpMode == AURORA_INTERP_OFF) {
+     return nullptr;
+   }
+@@ -1154,6 +1158,7 @@ const InterpTransforms* interp_for_uniform(float* blend) noexcept {
+     rec.unknown = true; // until interp_draw_done says what it is
+     rec.t.proj = state.proj;
+     rec.t.pn = state.pnMtx;
++    rec.t.tex = state.texMtxs;
+     s_interpFresh = true;
+     return nullptr;
+   }
+@@ -1184,6 +1189,10 @@ const InterpTransforms* interp_for_uniform(float* blend) noexcept {
+     ++s_interpPlain;
+     return nullptr;
+   }
++  if (texFrom != nullptr && rec.texOk && rec.partner >= 0 && static_cast<size_t>(rec.partner) < s_interpPrevious->records.size()) {
++    *texFrom = &s_interpPrevious->records[rec.partner].t;
++    *blend = s_interpBlend;
++  }
+   if (!rec.blend || rec.partner < 0 || static_cast<size_t>(rec.partner) >= s_interpPrevious->records.size()) {
+     ++s_interpPlain;
+     return nullptr;
+@@ -1232,6 +1241,7 @@ void interp_end_picture() noexcept {
+       ++info.jumped;
+       continue;
+     }
++    rec.texOk = true;
+     if (rec.direct) {
+       // Sprites, text and particles (positions in the commands, placed by their own matrix): many of them look
+       // the same to the decoder, and the game moves them in one step as well as smoothly (a cursor to the next
+diff --git a/lib/gx/gx.hpp b/lib/gx/gx.hpp
+index 0b9d284..b5db4f7 100644
+--- a/lib/gx/gx.hpp
++++ b/lib/gx/gx.hpp
+@@ -638,6 +638,10 @@ extern std::atomic<bool> g_skipDraws;
+ struct InterpTransforms {
+   Mat4x4<float> proj;
+   std::array<PnMtx, MaxPnMtx> pn;
++  // The texture matrices too: the game's shadows are a picture laid onto the ground through one, aimed from above the
++  // one casting it, so without them a shadow moved only with the game's own pictures, under a model moving in
++  // between (a shadow that jittered at 60 a second and not at 30).
++  std::array<Mat3x4<float>, MaxTexMtx> tex;
+ };
+ void interp_set_mode(AuroraInterpMode mode, float blend) noexcept;
+ bool interp_active() noexcept;
+@@ -649,7 +653,9 @@ void interp_set_draw(u64 identity, u64 loose, bool direct) noexcept;
+ void interp_draw_done(u16 slots) noexcept;
+ // A draw's transforms are being sent to the GPU. RECORD: noted (returns nullptr). REPLAY: the previous picture's
+ // transforms for the same draw when it is to be blended (with `blend`: the weight of the current ones), else nullptr.
+-const InterpTransforms* interp_for_uniform(float* blend) noexcept;
++// `texFrom` (may be nullptr): the previous picture's transforms for the same draw whenever it was found there and the
++// picture is no cut, for its texture matrices (blended on their own: a still draw can carry a moving shadow).
++const InterpTransforms* interp_for_uniform(float* blend, const InterpTransforms** texFrom = nullptr) noexcept;
+ // The display copy was decoded: the picture's list is whole.
+ void interp_end_picture() noexcept;
+ void interp_info(AuroraInterpInfo* out) noexcept;
+diff --git a/lib/gx/shader_info.cpp b/lib/gx/shader_info.cpp
+index c61c12e..4e4e91d 100644
+--- a/lib/gx/shader_info.cpp
++++ b/lib/gx/shader_info.cpp
+@@ -533,7 +533,8 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+   }
+   // In-between pictures (AuroraInterpSetMode): the draw's transforms noted, or blended with the previous picture's.
+   float interpBlend = 1.f;
+-  const InterpTransforms* interp = interp_for_uniform(&interpBlend);
++  const InterpTransforms* interpTex = nullptr;
++  const InterpTransforms* interp = interp_for_uniform(&interpBlend, &interpTex);
+   auto proj = g_gxState.proj;
+   if (interp != nullptr) {
+     proj = interp_mix(interp->proj, proj, interpBlend);
+@@ -566,7 +567,24 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+   }
+ 
+   for (int i = 0; i < MaxTexMtx; i++) {
+-    buf.append(g_gxState.texMtxs[i]);
++    // In-between pictures: a texture matrix half way too, when it moved only a little since the picture before (a
++    // shadow following its caster, a slow scroll). One that jumped (a scroll starting over, a matrix used for
++    // something else this time) is sent as it is.
++    const Mat3x4<float>& now = g_gxState.texMtxs[i];
++    if (interpTex != nullptr) {
++      const Mat3x4<float>& before = interpTex->tex[i];
++      const float* p = reinterpret_cast<const float*>(&before);
++      const float* q = reinterpret_cast<const float*>(&now);
++      bool small = std::memcmp(p, q, sizeof now) != 0;
++      for (int k = 0; small && k < 12; ++k) {
++        small = std::fabs(q[k] - p[k]) <= 0.25f * std::max(std::fabs(p[k]), std::fabs(q[k])) + 0.05f;
++      }
++      if (small) {
++        buf.append(interp_mix(before, now, interpBlend));
++        continue;
++      }
++    }
++    buf.append(now);
+   }
+ 
+   for (int i = 0; i < MaxPnMtx; i++) {

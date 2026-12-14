@@ -568,6 +568,9 @@ bool WriteIfChanged(const fs::path& file, const std::vector<uint8_t>& bytes) {
 bool Wanted() {
   if (xd::xg::On()) return false;
   const auto& reg = engine::settings::Global();
+  /* 1.0: Route 1 waits for the first update. Until then it is there only with the developer menu on (the secret unlock),
+     for testing: for everyone else the setting is hidden and Gateon Port's exit leads to the world map as in the game */
+  if (reg.Find("system.dev_menu") == engine::settings::kNoSetting || !reg.Bool("system.dev_menu").Get()) return false;
   return reg.Find("gameplay.routes") != engine::settings::kNoSetting && reg.Bool("gameplay.routes").Get();
 }
 

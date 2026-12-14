@@ -32,7 +32,7 @@ const fType=n=>{const r=fRow(n),t=r&&DEX&&DEX[r]&&DEX[r].t;return Array.isArray(
 const fSpot=()=>{const p=norm(PLACE||data.area||'').normalize('NFD').replace(/[̀-ͯ]/g,'');return FSPOTS.find(s=>p.includes(s.k))||null};
 const fc=(n,sil,px=64)=>{const r=fRow(n);return `<span class="fcir" style="--c:${px}px">${sil||!r?'<b>?</b>':bicon(r,false,FD+r+'_small.png')}</span>`};
 /* 0.5.9.1: as in the main series, a line is only cast facing water (fish.js water: 1 yes, 0 no, -1 can't tell) */
-const fDry=()=>SET.fishwater!=='off'&&!!(FISHO&&FISHO.water===0);  // the rule can be turned off (⚙ ▸ MINIGAMES ▸ Cast only facing water)
+const fDry=()=>SET.fishwater==='on'&&!!(FISHO&&FISHO.water===0);  // off unless turned on (⚙ ▸ MINIGAMES ▸ Cast only facing water): the Thor's report of 12-13 showed XD's ground data running flat on over the water, so the check can't tell water from land yet
 const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 /* the controller's A belongs to the page while a line is out (the app gives it back by itself after a few seconds unless asked again) */
 const fNat=()=>{try{window.XDNative&&XDNative.fishA&&XDNative.fishA(FST==='wait'||FST==='bite')}catch(_){}};
@@ -158,8 +158,8 @@ function mgHome(el){
 window.XDStepPal=o=>{if(!o)return;if(PAL&&o.pid&&o.pid===PAL.pid&&o.steps>PAL.steps){PALWALK=Date.now();clearTimeout(PALWT);PALWT=setTimeout(()=>{if(PAGES[cur]==='pd'&&MG==='pal')stepPal()},2600)}
  const k=JSON.stringify(o);if(k===JSON.stringify(PAL))return;PAL=o;if(PAGES[cur]==='pd'&&(MG==='pal'||MG==='home'))minigames()};
 function palAsk(cmd){PALN=Date.now();try{window.XDNative&&XDNative.steppal&&XDNative.steppal(cmd+','+PALN)}catch(_){}stepPal()}
-/* 0.5.9.1, for testing: the ground under your pal (⚙ ▸ MINIGAMES ▸ Orre Walker ground): A the place's picture, B sand */
-const wkGround=()=>SET.wkground==='b'?'gb':'ga';
+/* 0.5.9.1: the ground under your pal: Orre's sand under the place's picture (B of the two tried) */
+const wkGround=()=>'gb';
 const wkPhoto=ph=>ph?`<i class="wkp"><img src="${ph}" alt="" onerror="const w=this.closest('.wk8');w&&w.classList.remove('ph');this.parentNode.remove()"></i>`:'';
 function stepPal(){if(MG!=='pal')return;const el=mgShell();const wph=photoOf(PLACE||''),wpi=wkPhoto(wph);
  if(!PAL){el.innerHTML=`<div class="fi8">${memo('ORRE WALKER','<div class="cmsg" style="color:#888">Waiting for the game…</div>')}</div>`;return}

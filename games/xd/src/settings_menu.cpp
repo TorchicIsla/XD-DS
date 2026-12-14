@@ -1304,6 +1304,11 @@ bool RowShown(const Row& r) {
     if (m != es::kNoSetting && es::Global().ValueText(m) != "realtime") return false;
   }
   if (std::strcmp(r.id, "gameplay.physical_special_split") == 0) return false;
+  /* 1.0: Routes waits for the first update; shown (and working) only with the developer menu on, for testing */
+  if (std::strcmp(r.id, "gameplay.routes") == 0) {
+    const size_t m = es::Global().Find("system.dev_menu");
+    return m != es::kNoSetting && es::Global().ValueOf(m).i != 0;
+  }
   if (std::strncmp(r.id, "touch.", 6) == 0) {
     if (!PortTouchPad_InUse()) return false;
 #ifndef __ANDROID__

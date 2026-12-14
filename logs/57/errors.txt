@@ -1,0 +1,2 @@
+FAILED: [code=1] games/xd/CMakeFiles/xd.dir/src/field_ball.cpp.o 
+/home/runner/work/XD-DS/XD-DS/games/xd/src/field_ball.cpp:9:10: fatal error: 'game/gcdata.h' file not found

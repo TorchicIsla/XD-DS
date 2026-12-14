@@ -133,6 +133,11 @@ int PortXD_UnownLetterOf(uint32_t rnd);
 uint32_t pokemonBiosGetRnd(void*);
 void PortXD_UnownSetCaughtMask(uint32_t mask);
 int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter);
+void PortXD_UnownGoTo(int i, int newRoom);
+int PortXD_FishWaterNudge(float dy, int clear, int* room, float* y);  // 1.0: the kit's FISHING WATER
+void PortXD_FishWaterSet(int room, float y);
+int PortXD_FishWaterAt(int i, int* room, float* y);
+int PortXD_FishWaterHere(float* y);  // 1.0: the kit's Unown buttons put the player in front of the letter
 int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float* z, float* face);
 int PortXD_UnownNudge(int i, float dy, float ahead, float turn, float* y);
 int PortXD_LegendNudge(float dy, float ahead, float turn, int* row, int* room, float* x, float* y, float* z, float* face);

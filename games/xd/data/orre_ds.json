@@ -148,7 +148,8 @@
     "Walk up and press A for a battle. Caught: gone for the day; beaten or ran from: back the next time you come in. room, field,",
     "story_levels and pokemon as wild_grass; a Pokemon with \"rare\": true only comes in the room's rare slot (about 1 visit in",
     "10), one with \"after_story\": true only after the story (the starters), \"complete\": true only with Complete Pokedex,",
-    "\"night\": true only from 7 pm to 6 am. A file's overworld replaces this whole list."
+    "\"night\": true only from 7 pm to 6 am. With Pokemon walk about, \"wander\" is how far one walks from its spot (4 to 120,",
+    "60 if left out) and \"low_walls\": true makes low rims such as fountains stop it too. A file's overworld replaces this whole list."
   ],
   "overworld": [
     {"place": "Pokemon HQ Lab, outside", "room": "0x8F", "story_levels": [-12, -8], "field": ["HQ Lab"],
@@ -167,6 +168,7 @@
      "spots": [[-42.8, 32.0, -213.8], [69.8, 0.0, 191.2], [189.8, 32.0, -176.2], [-195.2, 32.0, -168.8], [119.8, 0.0, 103.8], [-47.8, 0.0, 136.2]],
      "pokemon": [{"species": "Corsola", "levels": [26, 32], "weight": 50}, {"species": "Barboach", "levels": [26, 32], "weight": 50}, {"species": "Mudkip", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}, {"species": "Jigglypuff", "levels": [26, 32], "weight": 30, "complete": true}, {"species": "Clefairy", "levels": [26, 32], "weight": 25, "complete": true}, {"species": "Azurill", "levels": [26, 32], "weight": 20, "complete": true}]},
     {"place": "Realgam Tower, outside", "room": "0x3A", "story_levels": [-6, -2], "field": ["Realgam"],
+     "low_walls": true,
      "spots": [[96.9, -14.5, 68.6], [-97.1, -14.5, 72.6], [72.9, -14.5, 150.6], [-43.1, -14.5, 126.6], [-103.1, -14.5, 144.6]],
      "pokemon": [{"species": "Girafarig", "levels": [44, 50], "weight": 35}, {"species": "Stantler", "levels": [44, 50], "weight": 35}, {"species": "Smeargle", "levels": [44, 50], "weight": 30}, {"species": "Tropius", "levels": [44, 50], "weight": 1, "rare": true}, {"species": "Wobbuffet", "levels": [44, 50], "weight": 25, "complete": true}, {"species": "Smoochum", "levels": [44, 50], "weight": 25, "complete": true}, {"species": "Wynaut", "levels": [44, 50], "weight": 20, "complete": true}]}
   ]

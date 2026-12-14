@@ -89,7 +89,7 @@ index c61c12e..4e4e91d 100644
    auto proj = g_gxState.proj;
    if (interp != nullptr) {
      proj = interp_mix(interp->proj, proj, interpBlend);
-@@ -566,7 +567,24 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+@@ -566,7 +567,28 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
    }
  
    for (int i = 0; i < MaxTexMtx; i++) {
@@ -104,7 +104,11 @@ index c61c12e..4e4e91d 100644
 +      const float* q = reinterpret_cast<const float*>(&now);
 +      bool small = std::memcmp(p, q, sizeof now) != 0;
 +      for (int k = 0; small && k < 12; ++k) {
-+        small = std::fabs(q[k] - p[k]) <= 0.25f * std::max(std::fabs(p[k]), std::fabs(q[k])) + 0.05f;
++        // The last of each row moves the picture: a shadow under someone walking slides by a good part of its own
++        // width between two pictures (the Thor: at 60 a second the shadows still stepped while walking), while a
++        // scroll starting over jumps by a whole picture. The rest turn and size it, and change only a little.
++        const float d = std::fabs(q[k] - p[k]);
++        small = (k & 3) == 3 ? d <= 0.5f : d <= 0.25f * std::max(std::fabs(p[k]), std::fabs(q[k])) + 0.05f;
 +      }
 +      if (small) {
 +        buf.append(interp_mix(before, now, interpBlend));

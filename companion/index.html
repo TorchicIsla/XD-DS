@@ -71,11 +71,12 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .slot.sh{background:linear-gradient(180deg,#6a3ca8,#341a5c)}
 .slot.ft{filter:grayscale(1) brightness(.6)}
 .slot[aria-selected=true]{box-shadow:inset 0 0 0 3px #111,0 0 0 5px var(--red)}
-.slot .fc{position:absolute;left:8px;top:12px;width:68px;height:68px;border-radius:12px;background:#000;display:grid;place-items:center;font:800 30px var(--f);color:#666;overflow:hidden}
+.slot .fc{position:absolute;left:8px;top:8px;width:56px;height:56px;border-radius:12px;background:#000;display:grid;place-items:center;font:800 30px var(--f);color:#666;overflow:hidden}
 .slot .fc img,.pic img{width:100%;height:100%;object-fit:contain}
-.slot b{display:block;font:800 22px/1.15 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 1.0: the name has the slot's whole width, under the face (beside it, a long name shrank to nothing: "AEROD…") */
+.slot b{position:absolute;left:10px;right:10px;top:68px;display:block;font:800 22px/1.15 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fitw{white-space:normal!important;line-height:1.02!important;text-overflow:clip!important;overflow-wrap:anywhere}
-.slot small{font:700 20px var(--n);color:var(--dim)}
+.slot small{position:absolute;left:72px;top:22px;font:700 20px var(--n);color:var(--dim)}
 .slot .mini{position:absolute;left:10px;right:10px;bottom:12px;height:12px;background:#000;padding:2px}
 .slot .mini i{display:block;height:100%}
 .slot.live::after{content:"";position:absolute;right:10px;top:10px;width:14px;height:14px;border-radius:50%;background:#2dff6a;box-shadow:0 0 10px #2dff6a}
@@ -931,10 +932,10 @@ body.thxd .val{background:repeating-linear-gradient(180deg,rgba(255,255,255,.04)
 body.thxd .lab8,body.thxd .rmh .lab8,body.thxd .memo .tab{background:linear-gradient(180deg,#26282c,#0e0f11)!important;color:#ffd21c!important;text-shadow:none!important;box-shadow:inset 0 0 0 2px #c8323a}
 body.thxd .mtabs button{background:repeating-linear-gradient(180deg,rgba(255,255,255,.1) 0 1px,transparent 1px 3px),linear-gradient(180deg,#8d949c,#4e555d)!important;color:#fff!important}
 body.thxd .mtabs button.on{background:linear-gradient(180deg,#ffe25a,#f2b01c)!important;color:#3a2000!important}
-/* party: silver pills with a round face (the game's party menu) */
-body.thxd .slot,body.thxd .mini2{border-radius:60px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(180deg,#2a2c30,#17181b);box-shadow:0 0 0 4px #8d949c,0 0 0 6px #141518,0 3px 8px rgba(0,0,0,.5)}
+/* party: metal-framed cards (1.0: no longer round pills, which the Thor found too round) */
+body.thxd .slot,body.thxd .mini2{border-radius:14px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(180deg,#2a2c30,#17181b);box-shadow:0 0 0 4px #8d949c,0 0 0 6px #141518,0 3px 8px rgba(0,0,0,.5)}
 body.thxd .slot.sh,body.thxd .mini2.sh{background:linear-gradient(180deg,#4a2a6a,#2c1844);box-shadow:0 0 0 4px #b070ff,0 0 0 6px #141518,0 0 14px rgba(176,112,255,.5)}
-body.thxd .slot .fc,body.thxd .mini2 .fc{border-radius:50%;box-shadow:0 0 0 3px #8d949c}
+body.thxd .slot .fc,body.thxd .mini2 .fc{border-radius:10px;box-shadow:0 0 0 3px #8d949c}
 body.thxd .slot[aria-selected=true]{box-shadow:0 0 0 4px #ffd21c,0 0 0 6px #141518,0 0 16px rgba(255,210,28,.6)}
 body.thxd .slot small,body.thxd .mini2 .lv2{color:#ffd21c}
 body.thxd .sw.on,body.thxd .seg3 button.on{background:linear-gradient(180deg,#ffe25a,#f2b01c)!important;color:#3a2000!important}
@@ -1354,7 +1355,7 @@ const fType=n=>{const r=fRow(n),t=r&&DEX&&DEX[r]&&DEX[r].t;return Array.isArray(
 const fSpot=()=>{const p=norm(PLACE||data.area||'').normalize('NFD').replace(/[̀-ͯ]/g,'');return FSPOTS.find(s=>p.includes(s.k))||null};
 const fc=(n,sil,px=64)=>{const r=fRow(n);return `<span class="fcir" style="--c:${px}px">${sil||!r?'<b>?</b>':bicon(r,false,FD+r+'_small.png')}</span>`};
 /* 0.5.9.1: as in the main series, a line is only cast facing water (fish.js water: 1 yes, 0 no, -1 can't tell) */
-const fDry=()=>SET.fishwater==='on'&&!!(FISHO&&FISHO.water===0);  // off unless turned on (⚙ ▸ MINIGAMES ▸ Cast only facing water): the Thor's report of 12-13 showed XD's ground data running flat on over the water, so the check can't tell water from land yet
+const fDry=()=>SET.fishwater!=='off'&&!!(FISHO&&FISHO.water===0);  // 1.0: on unless turned off (⚙ ▸ MINIGAMES ▸ Cast only facing water): the game now knows each fishing town's water from its map (fishing_water_grids.inc); a room it has none for says it can't tell (-1), and casting is allowed there
 const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 /* the controller's A belongs to the page while a line is out (the app gives it back by itself after a few seconds unless asked again) */
 const fNat=()=>{try{window.XDNative&&XDNative.fishA&&XDNative.fishA(FST==='wait'||FST==='bite')}catch(_){}};
@@ -1952,7 +1953,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${SET.hidebm?row('bsign','Sign on the top screen','“Choose on the bottom screen” while you choose; it slides down after 3 seconds.'):''}
  ${gh('3D MODELS')}${row('premake','Make every Pokémon\'s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
  ${row('autoplay','Play idle animations right away','Models move without tapping ▶ PLAY. Each takes a moment the first time.')}
- ${gh('MINIGAMES')}<div class="setr"><div>Orre Walker pictures<small>How your pal looks while it walks. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD ICONS uses the game's own animated box icons.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD icons are used.</b>'}</small></div><div class="seg3"><button class="${SET.palpic!=='xd'?'on':''}" data-palpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.palpic==='xd'?'on':''}" data-palpic="xd">XD ICONS</button></div></div><div class="setr"><div>Cast only facing water<small>ON (still being tested): CAST waits until you stand facing water, as in the main series. OFF: cast anywhere in a fishing spot.</small></div><div class="seg3"><button class="${SET.fishwater==='on'?'on':''}" data-fishwater="on">ON</button><button class="${SET.fishwater!=='on'?'on':''}" data-fishwater="off">OFF</button></div></div><div class="setr"><div>Day Care pictures<small>How the two at the Day Care look. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD uses the game's own pictures.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD pictures are used.</b>'}</small></div><div class="seg3"><button class="${SET.dcpic!=='xd'?'on':''}" data-dcpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.dcpic==='xd'?'on':''}" data-dcpic="xd">XD</button></div></div>
+ ${gh('MINIGAMES')}<div class="setr"><div>Orre Walker pictures<small>How your pal looks while it walks. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD ICONS uses the game's own animated box icons.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD icons are used.</b>'}</small></div><div class="seg3"><button class="${SET.palpic!=='xd'?'on':''}" data-palpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.palpic==='xd'?'on':''}" data-palpic="xd">XD ICONS</button></div></div><div class="setr"><div>Cast only facing water<small>ON: CAST waits until you stand facing water, as in the main series. OFF: cast anywhere in a fishing spot.</small></div><div class="seg3"><button class="${SET.fishwater!=='off'?'on':''}" data-fishwater="on">ON</button><button class="${SET.fishwater==='off'?'on':''}" data-fishwater="off">OFF</button></div></div><div class="setr"><div>Day Care pictures<small>How the two at the Day Care look. EMERALD uses the animated sprites from your Emerald ROM (⚙ ▸ DATA); XD uses the game's own pictures.${GART&&GART.sprites?'':' <b style="color:#ffd84a">No Emerald ROM yet: XD pictures are used.</b>'}</small></div><div class="seg3"><button class="${SET.dcpic!=='xd'?'on':''}" data-dcpic="emerald" ${GART&&GART.sprites?'':'disabled'}>EMERALD</button><button class="${SET.dcpic==='xd'?'on':''}" data-dcpic="xd">XD</button></div></div>
  <div class="setr"><div>Contests<small>${conReady()?'Ready: your Emerald ROM\'s contest data and pictures are in.':esc(conLockWhy())}</small></div><span style="padding:8px 14px;border-radius:8px;font:900 15px var(--f);letter-spacing:1px;${conReady()?'background:#1a3a20;color:#7ad35a':'background:#3a3020;color:#ffd84a'}">${conReady()?'ROM FOUND':'LOCKED'}</span></div>`;
  const devNext=KIT?!!KIT.next:false,devNow=KIT?!!KIT.on:false;
  const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
@@ -2041,6 +2042,8 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kb">${[10,15,20,25,30,40].map(t=>B(`data-kv="usize ${t}"`,'×'+t/10,'',(KIT.usize||15)===t)).join('')}</div>`:''}
  ${KITTAB==='rooms'?`<div class="kh">ROUTE 1 · test</div><div class="kd" style="margin-bottom:8px">Settings › Routes. Warps to Route 1's south end; walk north for Agate Village, south for Gateon Port. "Where am I?" puts the room and spot you stand on into the report: stand where Route 1 should start on Gateon's edge and tap it.</div>
  <div class="kb">${B('data-kv="route go"','Go to Route 1')}${B('data-kv="route here"','Where am I?','for the report')}</div>
+ <div class="kh">FISHING WATER · ${KIT.fwater!=null?'this room: '+KIT.fwater:'this room: not set'}</div><div class="kd" style="margin-bottom:8px">At each fishing spot, face the water and tap a button: your rod comes out for 15 seconds, so you can move the float until it sits on the water. Each room keeps its own height, and it's in the report.</div>
+ <div class="kb" style="margin-bottom:8px">${B('data-kv="fwater up"','▲ Raise','1 step')}${B('data-kv="fwater down"','▼ Lower','1 step')}${B('data-kv="fwater upf"','▲ A little','¼ step')}${B('data-kv="fwater downf"','▼ A little','¼ step')}${B('data-kv="fwater clear"','Forget this room','')}</div>
  <div class="kh">HERO ANIM · for fishing</div><div class="kd" style="margin-bottom:8px">Plays one of your character's own animations for 3 seconds. Look for one that could pass for holding a fishing rod, and note its number (it's in the report too).</div>
  <div class="kb">${B('data-kha="prev"','◀ Animation','')}${B('data-kha="play"','Play '+KITHA,'hero animation')}${B('data-kha="next"','Animation ▶','')}</div>
  <div class="kb" style="margin-top:8px">${B('data-kv="herojoints"','Skeleton to report','for a fishing pose')}</div>

@@ -100,6 +100,8 @@ struct Overworld {
   int8_t storyLow = 0, storyHigh = 0;
   std::vector<OverworldSpot> spots;
   std::vector<GrassMon> pokemon;   // the rare ones (rare: true) only in the rare slot
+  float wander = 0.f;              // 1.0: how far from its spot one walks about (0: the usual 60)
+  bool lowWalls = false;           // 1.0: low rims (fountains, planters) stop its walks too
 };
 
 struct Data {

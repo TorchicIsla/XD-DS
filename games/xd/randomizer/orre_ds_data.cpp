@@ -429,6 +429,12 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
         return why = o.place + ": a spot is [x, y, z]" + At(p), false;
       o.spots.push_back(sp);
     }
+    if (const json::Value* w = Field(e, "wander"); w != nullptr && (!Decimal(*w, o.wander) || o.wander < 4.f || o.wander > 120.f))
+      return why = o.place + ": wander is how far one walks from its spot, 4 to 120" + At(*w), false;
+    if (const json::Value* lw = Field(e, "low_walls"); lw != nullptr) {
+      if (lw->kind != json::Value::Kind::Bool) return why = o.place + ": low_walls is true or false" + At(*lw), false;
+      o.lowWalls = lw->boolean;
+    }
     if (!ReadWildMons(e, o.place, o.pokemon, why)) return false;
     bool common = false;
     for (const GrassMon& m : o.pokemon) common = common || (!m.rare && !m.afterStory && !m.complete && !m.night);

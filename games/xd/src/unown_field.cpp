@@ -69,6 +69,9 @@ uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
 void PortXD_MarkMade(void* pokemon, int32_t kind);  // day_care.cpp (0.5.9.1)
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, UfVec* out);
 void peopleSetPos(uint32_t groupID, uint32_t peopleID, UfVec* pos);
+void peopleSetRot(uint32_t groupID, uint32_t peopleID, UfVec* rot);  // 1.0: the test kit's Unown buttons face you at it
+void* GScameraGetActiveCamera(void);              // 1.0: an Unown on the floor turns its face to the camera
+void GScameraGetPosition(void* camera, UfVec* position);
 uint32_t peopleGetHumanID(int32_t groupID, int32_t peopleID);
 void* peopleSearchID(void* searchID);
 void peopleBiosGetRot(void* work, UfVec* out);
@@ -86,6 +89,27 @@ int PortXD_IsXG(void);
 uint8_t GSsndPlayNow(uint32_t id);
 uint32_t PortXD_CrySoundOf(uint32_t row);
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
+/* 1.0: town Pokemon's ground under their walks, and their shadows in rooms whose data names no shadow light */
+struct UfWalkHit {
+  float height;
+  uint16_t attrHi, attrLo;
+  uint8_t layer, subLayer;
+};
+int32_t GScolsys2WalkGetHeight(float* pos, UfWalkHit* hits);
+int32_t GScolsys2WalkGetLayer(UfVec* pos, uint8_t* layer, uint8_t* subLayer);
+void* floorDataBiosGetCurrentPtr(void);
+int32_t floorDataBiosGetShadowReciveNum(void* floor);
+uint32_t floorDataBiosGetShadowReciveID(void* floor, uint32_t idx);
+uint32_t floorDataBiosGetShadowLightID(void* floor);
+void* GSresGetResource(uint32_t group, uint32_t id);
+void GSmodelSetShadowFlags(void* model, uint32_t flags);
+void GSmodelSetShadowLight(void* model, void* light);
+void GSmodelSetShadowSurface(void* model, int32_t count, void* surfaces);
+void* GSlightCreate(void);
+void GSlightSetType(void* light, int32_t type);
+void GSlightSetActive(void* light, uint8_t active);
+void GSlightSetPosition(void* light, float* position);
+void GSlightSetTarget(void* light, float* target);
 }
 
 namespace {
@@ -363,6 +387,9 @@ struct OverSlot {
   std::shared_ptr<xd::locomotion::Walker> walker;
   float pace = 0.f;  // its speed now (it speeds up and slows down instead of starting and stopping at once)
   int walked = 0;    // game frames of this walk (for the log)
+  int legs = 0;      // 1.0: legs left of this stroll (it rests when they run out)
+  float lookTo = 0.f;  // 1.0: where it turns to look while it stands
+  bool looking = false;
 };
 struct OverState {
   int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
@@ -685,6 +712,15 @@ bool PlaceFor(int i) {
   }
   if (const Fixed* f = FixedOf(i)) {  // 0.6.0: its own corner or wall of the room
     S.at = UfVec{f->x, f->y, f->z}, S.face = UfVec{0.f, f->face, 0.f};
+    /* 1.0: one standing on the floor faces the camera as it appears, so its letter reads (the Thor showed D in Phenac's
+       Pokemon Center side-on to the camera, a thin black sliver). One hung on a wall keeps facing out from it. */
+    static const char kOnWalls[] = "HWCYQNLJ";
+    void* cam = GScameraGetActiveCamera();
+    if (std::strchr(kOnWalls, f->letter) == nullptr && cam != nullptr) {
+      UfVec c{};
+      GScameraGetPosition(cam, &c);
+      if (std::hypot(c.x - f->x, c.z - f->z) > 1.f) S.face.y = std::atan2(c.x - f->x, c.z - f->z);
+    }
     return true;
   }
   const Spot sp = SpotAt(i);
@@ -695,6 +731,55 @@ bool PlaceFor(int i) {
   S.at = UfVec{pos[0] + fx * sp.ahead + fz * sp.side, pos[1], pos[2] + fz * sp.ahead - fx * sp.side};
   S.face = UfVec{0.f, ang + 3.14159265f, 0.f};  // looking back at the entrance
   return true;
+}
+
+/* 1.0: the test kit's UNOWN AROUND ORRE buttons. The Unown now wait in corners and on walls (0.6.0), no longer a few steps
+   from the room's first entrance, so the warp alone left the player at the door (the Thor, Dec 14). Once the room has
+   loaded, the player is put a few steps in front of the letter, facing it, on walking ground with nothing in between. */
+int sGoTo = -1;
+uint32_t sGoToGen = 0;
+bool sGoToNewRoom = true;
+std::chrono::steady_clock::time_point sGoToAt{};
+bool GoToNow(int i) {
+  const UfVec keepAt = S.at, keepFace = S.face;
+  const bool known = PlaceFor(i);
+  const UfVec at = S.at, face = S.face;
+  S.at = keepAt, S.face = keepFace;
+  if (!known) return false;
+  const float offs[] = {0.f, 0.5f, -0.5f, 1.f, -1.f, 1.6f, -1.6f, 2.4f, -2.4f, 3.14159265f};
+  for (const float dist : {12.f, 9.f, 15.f, 7.f})
+    for (const float off : offs) {
+      const float a = face.y + off, cx = at.x + dist * std::sin(a), cz = at.z + dist * std::cos(a);
+      float p[3] = {cx, at.y + 5.f, cz};
+      UfWalkHit hits[8];
+      const int n = GScolsys2WalkGetHeight(p, hits);
+      float best = 1e9f;
+      for (int k = 0; k < n && k < 8; k++)  // the floor under it: the one nearest its feet, not far above them (it may hang on a wall)
+        if (hits[k].height <= at.y + 3.f && std::fabs(hits[k].height - (at.y - 2.f)) < std::fabs(best - (at.y - 2.f))) best = hits[k].height;
+      if (best > 1e8f || at.y - best > 14.f) continue;
+      UfVec from{at.x, best + 8.5f, at.z}, to{cx, best + 8.5f, cz}, hit{};
+      if (GScolsys2HitCollision(&from, &to, 2.f, &hit)) continue;
+      from = UfVec{at.x, best + 8.5f, at.z}, to = UfVec{cx, best + 8.5f, cz};
+      if (GScolsys2HitNpcCollision(&from, &to, 3.f, &hit)) continue;
+      UfVec stand{cx, best, cz}, turn{0.f, std::atan2(at.x - cx, at.z - cz), 0.f};
+      peopleSetPos(0, 0x64, &stand);
+      peopleSetRot(0, 0x64, &turn);
+      std::fprintf(stderr, "[unown] test kit: put in front of %c at %.1f %.1f %.1f (%.0f units from it)\n", kSpots[i].letter, cx, best, cz, dist);
+      return true;
+    }
+  std::fprintf(stderr, "[unown] test kit: no clear ground in front of %c (at %.1f %.1f %.1f): left at the room's entrance\n", kSpots[i].letter, at.x, at.y, at.z);
+  return true;
+}
+void GoToFrame(int32_t room) {
+  if (sGoTo < 0) return;
+  if (std::chrono::steady_clock::now() - sGoToAt > std::chrono::seconds(20)) {
+    std::fprintf(stderr, "[unown] test kit: the warp to %c's room never came; not moved\n", kSpots[sGoTo].letter);
+    sGoTo = -1;
+    return;
+  }
+  if ((sGoToNewRoom && S.gen == sGoToGen) || room != static_cast<int32_t>(RoomOf(sGoTo)) || S.settled < 20 || GSfloorIsFloorPushed()) return;
+  GoToNow(sGoTo);
+  sGoTo = -1;
 }
 
 bool StoryOver();
@@ -835,17 +920,28 @@ uint8_t WildLevel(bool story, int8_t lo, int8_t hi, const xd::orreds::GrassMon& 
   return static_cast<uint8_t>(a + static_cast<int>(GrassRandom() % static_cast<uint32_t>(b - a + 1)));
 }
 bool StoryOver() { return PortXD_StoryStep(13, nullptr, nullptr) == 1; }
-/* one Pokemon of the list by weight, among those that may come now (rare: only the rare ones; else only the common ones) */
-const xd::orreds::GrassMon* PickWild(const std::vector<xd::orreds::GrassMon>& list, bool rare, bool over) {
+/* one Pokemon of the list by weight, among those that may come now (rare: only the rare ones; else only the common ones).
+   1.0: taken, the rows already standing in the room this visit: each one there already makes that kind a quarter as
+   likely again (the Thor showed three Lotad in Agate, which has two kinds before the Complete Pokedex: a visit with three
+   was all one kind 1 time in 4; now about 1 in 85, and a pair of one kind still happens) */
+const xd::orreds::GrassMon* PickWild(const std::vector<xd::orreds::GrassMon>& list, bool rare, bool over, const std::vector<uint32_t>* taken = nullptr) {
+  auto weightOf = [&](const xd::orreds::GrassMon& m) {
+    uint32_t w = m.weight * 16u;
+    if (taken != nullptr)
+      for (const uint32_t r : *taken)
+        if (r == m.row) w = std::max(1u, w / 4u);
+    return w;
+  };
   uint32_t total = 0;
   for (const auto& m : list)
-    if (m.rare == rare && MayCome(m, over)) total += m.weight;
+    if (m.rare == rare && MayCome(m, over)) total += weightOf(m);
   if (total == 0) return nullptr;
   uint32_t pick = GrassRandom() % total;
   for (const auto& m : list) {
     if (m.rare != rare || !MayCome(m, over)) continue;
-    if (pick < m.weight) return &m;
-    pick -= m.weight;
+    const uint32_t w = weightOf(m);
+    if (pick < w) return &m;
+    pick -= w;
   }
   return nullptr;
 }
@@ -863,14 +959,16 @@ void OverPlan(int32_t room) {
   const int want = std::min(static_cast<int>(free.size()), GrassRandom() % 100 < 40 ? 3 : 2);
   const bool over = StoryOver();
   bool rareDone = GrassRandom() % kOverRareIn != 0;
+  std::vector<uint32_t> taken;  // 1.0: the kinds already placed (fewer repeats)
   for (int k = 0; k < want; k++) {
     const int at = static_cast<int>(GrassRandom() % free.size());
     const int spot = free[static_cast<size_t>(at)];
     free.erase(free.begin() + at);
     const xd::orreds::GrassMon* m = rareDone ? nullptr : PickWild(o.pokemon, true, over);
     rareDone = true;
-    if (m == nullptr) m = PickWild(o.pokemon, false, over);
+    if (m == nullptr) m = PickWild(o.pokemon, false, over, &taken);
     if (m == nullptr) continue;
+    taken.push_back(m->row);
     OverSlot s;
     s.spot = spot;
     s.row = m->row;
@@ -879,6 +977,7 @@ void OverPlan(int32_t room) {
     s.at = UfVec{p.x, p.y, p.z};
     s.face = UfVec{0.f, static_cast<float>(GrassRandom() % 628) / 100.f, 0.f};  // each one looks its own way
     s.home = s.at, s.target = s.at, s.pause = 60 + static_cast<int>(GrassRandom() % 180);  // walking about: not all at once
+    s.legs = 1 + static_cast<int>(GrassRandom() % 3);  // 1.0: off on a stroll soon after the room opens
     O.slots.push_back(s);
     std::fprintf(stderr, "[overworld] %s: row %u (Lv %u%s) at spot %d (%.1f %.1f %.1f)\n", o.place.c_str(), static_cast<unsigned>(s.row), s.level,
                  m->rare ? ", rare" : "", spot, p.x, p.y, p.z);
@@ -887,6 +986,7 @@ void OverPlan(int32_t room) {
   O.field = o.field.empty() ? -1 : xd::challenges::FieldFor(o.field);
 }
 
+bool OnGround(float x, float y, float z);  // (with the walking, below)
 uint32_t sOverGen = 0;
 int32_t OverSpawnThread() {
   const uint32_t mine = sOverGen;
@@ -923,6 +1023,8 @@ int32_t OverSpawnThread() {
   }
   s.loaded = true;
   if (m == nullptr) s.gone = true;  // nothing stands there: no battle with nothing
+  if (m != nullptr && !OnGround(s.at.x, s.at.y, s.at.z))  // 1.0: for the spot lists (a spot off the ground, or in a fountain)
+    std::fprintf(stderr, "[overworld] spot %d (%.1f %.1f %.1f): no walking ground at its height\n", s.spot, s.at.x, s.at.y, s.at.z);
   std::fprintf(stderr, "[overworld] row %u at %.1f %.1f %.1f: %s\n", static_cast<unsigned>(s.row), s.at.x, s.at.y, s.at.z, m != nullptr ? "shown" : "the model did not load");
   O.loading = false;
   return 1;
@@ -946,33 +1048,68 @@ bool OverStart(int32_t (*fn)(), int slot) {
 }
 
 /* ---- 0.5.9.1: walking about (Settings > Pokemon walk about) ----
-   Each one wanders within kWanderR of its spot: it stands a while, picks a place it can walk to in a straight line (no wall,
-   person or other Pokemon in the way, as the game's own collision says), walks there at a stroll and stands again. It waits
-   while the player is in its way. Its ground height stays its spot's (the spots stand on level ground). */
-constexpr float kWanderR = 22.f, kWalkSpeed = 0.4f, kWanderMin = 6.f;
-bool PathClear(const UfVec& from, const UfVec& to) {
+   Each one wanders round its spot: it picks a place it can walk to in a straight line (no wall, person or other Pokemon in
+   the way, as the game's own collision says), walks there at a stroll and stands again. It waits while the player is in its
+   way. Its ground height stays its spot's (the spots stand on level ground).
+   1.0, as the town's own wandering people (the Thor: "walking around, living life akin to wandering npc's"): it goes on
+   strolls of a few legs, each mostly onward from the way it was going, with short stops between, then rests a while and
+   looks about; it roams up to 60 from its spot (a place may set its own reach), heading back toward it when far. The way
+   must stay on ground at its spot's height all along (the Thor showed them wading into Realgam Tower's fountains, whose rims
+   are too low for the waist-high wall test); a place with low_walls also tests for walls just above the ground. Elsewhere a
+   fence may still be walked round now and then (HQ Lab's: kept, it reads as the world's own). */
+constexpr float kWanderR = 60.f, kWalkSpeed = 0.4f, kWanderMin = 8.f;
+bool OnGround(float x, float y, float z) {
+  float p[3] = {x, y + 5.f, z};
+  UfWalkHit hits[8];
+  const int n = GScolsys2WalkGetHeight(p, hits);
+  for (int k = 0; k < n && k < 8; k++)
+    if (std::fabs(hits[k].height - y) < 1.5f) return true;
+  return false;
+}
+bool PathClear(const UfVec& from, const UfVec& to, bool lowWalls) {
   UfVec a{from.x, from.y + 8.5f, from.z}, b{to.x, to.y + 8.5f, to.z}, hit{};
   if (GScolsys2HitCollision(&a, &b, 4.f, &hit)) return false;
+  if (lowWalls) {
+    a = UfVec{from.x, from.y + 2.f, from.z}, b = UfVec{to.x, to.y + 2.f, to.z};
+    if (GScolsys2HitCollision(&a, &b, 2.5f, &hit)) return false;
+  }
   a = UfVec{from.x, from.y + 8.5f, from.z}, b = UfVec{to.x, to.y + 8.5f, to.z};
-  return !GScolsys2HitNpcCollision(&a, &b, 4.f, &hit);
+  if (GScolsys2HitNpcCollision(&a, &b, 4.f, &hit)) return false;
+  const float len = std::hypot(to.x - from.x, to.z - from.z);
+  const int steps = std::max(1, static_cast<int>(len / 3.f));
+  for (int i = 1; i <= steps; i++) {  // every 3 units and the end: ground there, at the spot's height
+    const float t = static_cast<float>(i) / static_cast<float>(steps);
+    if (!OnGround(from.x + (to.x - from.x) * t, from.y, from.z + (to.z - from.z) * t)) return false;
+  }
+  return true;
 }
+float Rand01() { return static_cast<float>(GrassRandom() % 1000) / 1000.f; }
 void NewTarget(OverSlot& s, size_t self) {
-  for (int tries = 0; tries < 6; tries++) {
-    const float ang = static_cast<float>(GrassRandom() % 628) / 100.f, r = kWanderMin + static_cast<float>(GrassRandom() % 100) / 100.f * (kWanderR - kWanderMin);
-    const UfVec c{s.home.x + r * std::sin(ang), s.home.y, s.home.z + r * std::cos(ang)};
-    if (std::hypot(c.x - s.at.x, c.z - s.at.z) < kWanderMin) continue;
+  const Over& place = xd::orreds::Current().overworld[static_cast<size_t>(O.place)];
+  const float reach = place.wander > 0.f ? place.wander : kWanderR, least = std::min(kWanderMin, reach * 0.5f);
+  const float fromHome = std::hypot(s.at.x - s.home.x, s.at.z - s.home.z);
+  for (int tries = 0; tries < 10; tries++) {
+    /* the way: onward from where it faces, turning up to 70 degrees either way (a quarter of the time any way at all);
+       past two thirds of its reach it heads back toward its spot instead */
+    float ang = s.face.y + (Rand01() * 2.f - 1.f) * 1.22f;
+    if (GrassRandom() % 4 == 0 || tries >= 6) ang = Rand01() * 6.2831853f;
+    if (fromHome > reach * 0.66f) ang = std::atan2(s.home.x - s.at.x, s.home.z - s.at.z) + (Rand01() * 2.f - 1.f) * 0.6f;
+    const float len = least + Rand01() * 22.f;
+    const UfVec c{s.at.x + len * std::sin(ang), s.home.y, s.at.z + len * std::cos(ang)};
+    if (std::hypot(c.x - s.home.x, c.z - s.home.z) > reach) continue;
     bool apart = true;
     for (size_t j = 0; j < O.slots.size(); j++) {
       const OverSlot& o = O.slots[j];
       if (j == self || o.gone || o.seq == nullptr) continue;
       apart = apart && std::hypot(c.x - o.at.x, c.z - o.at.z) > 12.f && std::hypot(c.x - o.target.x, c.z - o.target.z) > 12.f;
     }
-    if (apart && PathClear(s.at, c)) {
+    if (apart && PathClear(s.at, c, place.lowWalls)) {
       s.target = c;
       return;
     }
   }
-  s.target = s.at;  // nowhere to go just now: it stands a while longer
+  s.target = s.at, s.legs = 0;  // nowhere to go just now: it rests a while longer
+  std::fprintf(stderr, "[overworld walk] row %u at (%.1f %.1f): no clear way on level ground in 10 tries; it rests\n", static_cast<unsigned>(s.row), s.at.x, s.at.z);
 }
 /* One game frame of walking. Since the first walk-about build this runs on a thread of the room, once per game frame (as the
    follower's keeper), not from the frame hook at present time: the Thor showed them playing their walk in place and then
@@ -989,6 +1126,14 @@ void OverWalk() {
     if (s.pause > 0) {
       s.pause--;
       s.pace = 0.f;
+      /* resting, it looks about now and then */
+      if (s.looking) {
+        const float d = std::remainder(s.lookTo - s.face.y, 6.28318531f);
+        s.face.y += d * 0.06f;
+        if (std::fabs(d) < 0.02f) s.looking = false;
+      } else if (s.legs == 0 && s.pause > 40 && GrassRandom() % 150 == 0) {
+        s.lookTo = s.face.y + (Rand01() * 2.f - 1.f) * 1.6f, s.looking = true;
+      }
     } else {
       const float tx = s.target.x - s.at.x, tz = s.target.z - s.at.z, dist = std::hypot(tx, tz);
       if (dist < 0.3f) {
@@ -998,8 +1143,16 @@ void OverWalk() {
           std::fprintf(stderr, "[overworld walk] row %u arrived at (%.1f %.1f) after %d game frames; its model is at (%.1f %.1f)\n", static_cast<unsigned>(s.row), s.at.x,
                        s.at.z, s.walked, shown.x, shown.z);
         }
-        s.walked = 0, s.pace = 0.f;
-        s.pause = 90 + static_cast<int>(GrassRandom() % 210);  // 1.5 to 5 s
+        s.walked = 0, s.pace = 0.f, s.looking = false;
+        /* on a stroll: a short stop (a third to one second) before the next leg; at its end a rest (3 to 9 s), then a new
+           stroll of 2 to 5 legs (now and then just one, a short wander) */
+        if (s.legs > 0) {
+          s.legs--;
+          s.pause = 20 + static_cast<int>(GrassRandom() % 40);
+        } else {
+          s.pause = 180 + static_cast<int>(GrassRandom() % 360);
+          s.legs = GrassRandom() % 5 == 0 ? 0 : 1 + static_cast<int>(GrassRandom() % 4);
+        }
         NewTarget(s, i);
         if (s.target.x != s.at.x || s.target.z != s.at.z)
           std::fprintf(stderr, "[overworld walk] row %u will walk %.1f units to (%.1f %.1f) after %d game frames\n", static_cast<unsigned>(s.row),
@@ -1048,6 +1201,46 @@ int32_t OverWalkThread() {
   }
 }
 
+/* 1.0: their shadows where the room names no shadow light. A Pokemon the game loads gets a shadow only from the room's own
+   shadow light (modelSequence.cpp); people use a light of their own above them when the room has none, so the Thor showed
+   the hero's shadow in Pyrite Town and none under its Chimecho. Each one here gets a light straight above it, as the
+   game's people have (people.cpp), cast on the room's ground model for the walk layer it stands on. */
+void* sOverLight[3] = {};
+void OverShadows() {
+  void* floor = floorDataBiosGetCurrentPtr();
+  if (floor == nullptr || floorDataBiosGetShadowLightID(floor) != 0) return;  // the room's own light: the game's shadows
+  const int32_t num = floorDataBiosGetShadowReciveNum(floor);
+  const uint32_t group = static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID());
+  static bool told = false;
+  for (size_t i = 0; i < O.slots.size() && i < 3; i++) {
+    OverSlot& s = O.slots[i];
+    if (s.model == nullptr || s.gone || num <= 0) continue;
+    if (sOverLight[i] == nullptr) {
+      sOverLight[i] = GSlightCreate();
+      if (sOverLight[i] == nullptr) continue;
+      GSlightSetType(sOverLight[i], 2);
+      GSlightSetActive(sOverLight[i], 0);
+    }
+    UfVec at{}, ground{};
+    GSmodelGetPosition(s.model, &at);
+    ground = UfVec{at.x, s.at.y + 1.f, at.z};
+    uint8_t layer = 0, sub = 0;
+    if (GScolsys2WalkGetLayer(&ground, &layer, &sub) == 0) layer = sub = 0;
+    if (layer >= num || sub >= num) continue;
+    void* surfaces[2] = {GSresGetResource(group, floorDataBiosGetShadowReciveID(floor, layer)), nullptr};
+    int32_t count = 1;
+    if (sub != layer) surfaces[count++] = GSresGetResource(group, floorDataBiosGetShadowReciveID(floor, sub));
+    if (surfaces[0] == nullptr) continue;
+    float target[3] = {at.x, 0.f, at.z}, from[3] = {at.x, 2500.f, at.z};
+    GSlightSetTarget(sOverLight[i], target);
+    GSlightSetPosition(sOverLight[i], from);
+    GSmodelSetShadowFlags(s.model, 1);
+    GSmodelSetShadowLight(s.model, sOverLight[i]);
+    GSmodelSetShadowSurface(s.model, count, surfaces);
+    if (!told) told = true, std::fprintf(stderr, "[overworld] the room names no shadow light: the town Pokemon get lights of their own (layer %u)\n", layer);
+  }
+}
+
 /* each frame in an overworld room. True when its battle was started (the frame stops there). */
 bool OverFrame(int32_t room) {
   if (O.place < 0 || !OverOn()) return false;
@@ -1085,6 +1278,7 @@ bool OverFrame(int32_t room) {
     if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(&OverWalkThread)) == nullptr)
       std::fprintf(stderr, "[overworld walk] no game thread could be made: they stand still in this room\n");
   }
+  if (!GSfloorIsFloorPushed() && fightIsFight() == 0) OverShadows();
   for (const OverSlot& s : O.slots) {
     if (s.seq == nullptr || s.gone) continue;
     const float dx = hero.x - s.at.x, dz = hero.z - s.at.z, d = std::sqrt(dx * dx + dz * dz);
@@ -1223,6 +1417,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     std::fprintf(stderr, "[unown] a field thread never finished (20 s): given up, the room's Pokemon answers again\n");
     S.loading = false, S.gen++;
   }
+  if (room != 0) GoToFrame(room);
   if (S.loading || room == 0) return;
   if (GrassStep(room)) return;
   if (OverFrame(room)) return;
@@ -1541,6 +1736,11 @@ extern "C" int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter) {
   if (i < 0 || i >= kSpotCount) return 0;
   *room = RoomOf(i), *entrance = sPlaced[i].set || FixedOf(i) != nullptr ? 0 : kSpots[i].entrance, *letter = kSpots[i].letter;
   return 1;
+}
+/* the test kit's buttons: after the warp to letter i's room (or now, already in it), put the player in front of it */
+extern "C" void PortXD_UnownGoTo(int i, int newRoom) {
+  if (i < 0 || i >= kSpotCount) return;
+  sGoTo = i, sGoToGen = S.gen, sGoToNewRoom = newRoom != 0, sGoToAt = std::chrono::steady_clock::now();
 }
 /* PLACE HERE: letter i five steps in front of the player, facing them; returns where (for the file and the log) */
 extern "C" int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float* z, float* face) {

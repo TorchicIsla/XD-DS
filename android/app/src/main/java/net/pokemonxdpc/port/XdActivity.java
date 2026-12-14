@@ -568,7 +568,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
              .append(", Android ").append(android.os.Build.VERSION.RELEASE).append("\n\n");
             b.append("==== companion page ====\n").append(pageText).append("\n\n");
             /* the test kit's MAP UNOWN ROOMS: one line per room (walkable ground, packed) */
-            for (String pn : new String[] {"unown_places.txt", "legend_places.txt"}) {
+            for (String pn : new String[] {"unown_places.txt", "legend_places.txt", "fish_water.txt"}) {
                 File places = new File(folder, pn);
                 if (!places.isFile() || places.length() <= 0 || places.length() >= 65536) continue;
                 try {

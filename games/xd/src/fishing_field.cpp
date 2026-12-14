@@ -54,6 +54,12 @@ struct FishWalkHit {
 };
 int32_t GScolsys2WalkGetHeight(float* pos, FishWalkHit* hits);  // the ground under a point (up to 8 floors)
 bool GScolsys2HitCollision(float* start, float* end, float radius, float* hitOut);
+void* PortXD_FishBallModel(void);  // field_ball.cpp: the game's own Poke Ball, in this room (1.0)
+uint32_t PortXD_FloorMapId(void);  // field_ball.cpp: this room's map model (its resource number's top half)
+void GSmodelSetPosition(void* model, float* position);
+void GSmodelSetRotation(void* model, float* rotation);
+void GSmodelSetScale(void* model, float* scale);
+void GSmodelSetVisibility(void* model, uint8_t visible);
 }
 
 namespace {
@@ -283,6 +289,7 @@ V3 PitchUp(V3 v, float a) {  // turn a direction up (a > 0) about his left-right
 }
 
 constexpr int kJoints = 56, kChest = 18, kShoulderA = 37, kShoulder = 38, kElbow = 39, kHand = 41;
+constexpr int kLShoulderA = 20, kLShoulder = 21, kLElbow = 22, kLHand = 23;  // 1.0: his left arm too (both hands on the rod)
 struct State {
   bool on = false;        // the pose is on (cast .. a moment after the hook)
   int phase = 0;          // 0 waiting, 1 a bite, 2 hooked (the pull)
@@ -290,6 +297,7 @@ struct State {
   void* model = nullptr;  // the hero's model the joints below belong to
   JObj* j[kJoints] = {};
   bool ok = false;        // his skeleton is the one the pose knows
+  bool left = false;      // 1.0: his left arm was found too
 };
 State S;
 std::mutex sDrawLock;
@@ -297,22 +305,47 @@ struct Draw {
   bool on = false;
   float hand[3] = {}, tip[3] = {}, fl[3] = {};  // world: the rod's end in his hand, its tip, the float
   float sag = 0, splash = 0;
+  /* 1.0: the line as it really runs: from the reel along the rod through its guides to the tip (path), then hanging from
+     the tip to the float (rope, its last point the float's top) */
+  float path[6][3] = {};
+  float rope[16][3] = {};
+  int ropeN = 0;
   float body[3] = {};  // his feet: the rod's faces behind his body are left out (the picture is drawn over the game's)
+  bool ball3d = false;  // 1.0: the game's own Poke Ball floats there (the drawn one only when it can't be had)
   double until = 0;  // drawn only until a little after the game last placed it: when the battle's wipe starts, the pose's
                      // thread stops with its room and the rod goes at once (the Thor: it stayed through the transition)
 } sDraw;
 int sDrawSeen = 0;  // the first draws of each cast go to the log: drawn, or why not
 double Now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
-/* this frame's pull, dip and sway (radians up), from the phase */
-void Motion(double now, float* lift, float* dip, float* sway, float* sink) {
+/* this frame's rod, from the phase (radians; back: tilted up and back from where it rests, as the newer games): the cast
+   swings it up over his shoulder and flicks it forward while the float flies out (fly: 0 on the rod's tip .. 1 on the
+   water); a bite dips the tip; the pull flings it up and back past his head and holds it there (the Thor's Sword and
+   Shield reference, Dec 14). sink: how far the float is pulled under. */
+float Ease(float u) {
+  u = std::min(1.f, std::max(0.f, u));
+  return u * u * (3.f - 2.f * u);
+}
+void Motion(double now, float* back, float* dip, float* sway, float* sink, float* fly) {
   const float t = static_cast<float>(now - S.startedAt), k = static_cast<float>(now - S.phaseAt);
-  *lift = 0, *dip = 0, *sink = 0, *sway = 0.04f * std::sin(t * 2.2f);
-  if (S.phase == 1) *dip = 0.22f * std::exp(-3.f * k) * std::fabs(std::sin(k * 14.f)) + 0.10f, *sink = 1.6f + 0.8f * std::sin(k * 20.f);
-  else if (S.phase == 2) {
-    const float u = std::min(1.f, k / 0.35f);
-    *lift = 0.55f * u * (2.f - u);
+  *back = 0, *dip = 0, *sink = 0, *fly = 1.f, *sway = 0.04f * std::sin(t * 2.2f);
+  if (t < 0.75f) {  // the cast
+    if (t < 0.30f) *back = 1.5f * Ease(t / 0.30f);
+    else if (t < 0.45f) *back = 1.5f - 1.75f * Ease((t - 0.30f) / 0.15f);
+    else *back = -0.25f + 0.25f * Ease((t - 0.45f) / 0.30f);
+    *fly = t < 0.40f ? 0.f : std::min(1.f, (t - 0.40f) / 0.35f);
+    *sway = 0.f;
   }
+  if (S.phase == 1) *dip = 0.22f * std::exp(-3.f * k) * std::fabs(std::sin(k * 14.f)) + 0.10f, *sink = 1.6f + 0.8f * std::sin(k * 20.f);
+  else if (S.phase == 2) *back = 1.75f * Ease(k / 0.22f) + (k > 0.22f ? 0.18f * std::sin(std::min(1.f, (k - 0.22f) / 0.25f) * 3.14159265f) : 0.f);
+}
+/* the rod's way in his own frame (x his left, y up, z forward): forward and up a little, tilted back by `back` */
+V3 RodDir(float back, float dip, float sway) { return Norm(PitchUp(V3{-0.05f, 0.62f, 0.78f}, back + sway - dip * 1.6f)); }
+/* where his right hand holds the grip, in his own frame: in front of his belly, rising toward his chin as the rod goes back
+   (Michael's model on the disc: shoulders 9.3 up and 0.9 out, each arm 1.9 + 2.0 long, 12.5 tall) */
+V3 Grip(float back) {
+  const float u = std::min(1.f, std::max(0.f, back / 1.6f));
+  return V3{-0.35f * (1 - u) - 0.45f * u, 6.9f * (1 - u) + 9.3f * u, 2.5f * (1 - u) + 1.5f * u};
 }
 
 bool FindJoints(void* model) {
@@ -333,23 +366,32 @@ bool FindJoints(void* model) {
      (shoulder, upper arm, forearm), the forearm's longest child being the hand. His legs fork one joint sooner, his head
      joints have no chain. */
   const auto len = [](const JObj* j) { return std::sqrt(j->translate[0] * j->translate[0] + j->translate[1] * j->translate[1] + j->translate[2] * j->translate[2]); };
+  bool right = false, left = false;
   for (JObj* c : order) {
-    if (S.ok) break;
+    if (right && left) break;
     JObj* a = c->child;
     JObj* sh = a != nullptr ? a->child : nullptr;
     JObj* el = sh != nullptr ? sh->child : nullptr;
-    if (el == nullptr || c->translate[0] >= -0.05f || a->next != nullptr || sh->next != nullptr || el->next != nullptr) continue;
+    if (el == nullptr || std::fabs(c->translate[0]) <= 0.05f || a->next != nullptr || sh->next != nullptr || el->next != nullptr) continue;
     JObj* hand = nullptr;
     for (JObj* h = el->child; h != nullptr; h = h->next)
       if (hand == nullptr || len(h) > len(hand)) hand = h;
     if (hand == nullptr || len(hand) < 0.5f || len(el) < 0.5f) continue;
-    S.j[0] = root, S.j[kChest] = c->parent, S.j[kShoulderA] = a, S.j[kShoulder] = sh, S.j[kElbow] = el, S.j[kHand] = hand;
-    S.ok = true;
+    if (c->translate[0] < 0.f && !right) {  // his right (the model's x is his left)
+      S.j[0] = root, S.j[kChest] = c->parent, S.j[kShoulderA] = a, S.j[kShoulder] = sh, S.j[kElbow] = el, S.j[kHand] = hand;
+      right = true;
+    } else if (c->translate[0] > 0.f && !left) {  // 1.0: and his left, the same shape mirrored
+      S.j[kLShoulderA] = a, S.j[kLShoulder] = sh, S.j[kLElbow] = el, S.j[kLHand] = hand;
+      left = true;
+    }
   }
+  S.ok = right;
+  S.left = left;
   const auto at = [&](const JObj* j) { return static_cast<int>(std::find(order.begin(), order.end(), j) - order.begin()); };
   if (S.ok)
-    std::fprintf(stderr, "[fishing] the hero's skeleton: %zu joints: his right arm is joints %d %d %d, hand %d\n", order.size(), at(S.j[kShoulderA]), at(S.j[kShoulder]),
-                 at(S.j[kElbow]), at(S.j[kHand]));
+    std::fprintf(stderr, "[fishing] the hero's skeleton: %zu joints: his right arm is joints %d %d %d, hand %d; his left %s %d %d %d, hand %d\n", order.size(),
+                 at(S.j[kShoulderA]), at(S.j[kShoulder]), at(S.j[kElbow]), at(S.j[kHand]), S.left ? "is" : "was not found:", S.left ? at(S.j[kLShoulderA]) : -1,
+                 S.left ? at(S.j[kLShoulder]) : -1, S.left ? at(S.j[kLElbow]) : -1, S.left ? at(S.j[kLHand]) : -1);
   else std::fprintf(stderr, "[fishing] the hero's skeleton: %zu joints: no right arm found: the rod without the pose\n", order.size());
   return S.ok;
 }
@@ -377,15 +419,31 @@ void Hook(_GSmodel* model) {
   sSeen.calls++;
   if (!S.on || model == nullptr || static_cast<void*>(model) != S.model || !S.ok) return;
   sSeen.his++;
-  for (int k = 0; k < 3; k++) sSeen.handBefore[k] = S.j[kHand]->mtx[k][3];
-  float lift, dip, sway, sink;
-  Motion(Now(), &lift, &dip, &sway, &sink);
-  /* the chain's turning from joint 1 down (joint 0 is the model's place and facing): the model's own frame */
-  M3 w = Ident();
-  JObj* p = S.j[kShoulderA];
-  std::vector<JObj*> up;
-  for (JObj* q = p; q != nullptr && q != S.j[0]; q = q->parent) up.push_back(q);
-  for (auto it = up.rbegin(); it != up.rend(); ++it) w = Mul(w, Local(*it));  // the shoulder's parent's world turning
+  /* 1.0: the hand before and after the first pose of the cast (the report of 12-14 compared the last frame's, by then
+     already posed: "from X to X" read as an arm that never moved; the same pose drawn from Michael's model on the disc
+     (rinto_0000) lowers his upper arm and holds his forearm out in front, as meant) */
+  const bool first = sSeen.his == 1;
+  if (first)
+    for (int k = 0; k < 3; k++) sSeen.handBefore[k] = S.j[kHand]->mtx[k][3];
+  float back, dip, sway, sink, fly;
+  Motion(Now(), &back, &dip, &sway, &sink, &fly);
+  /* 1.0: both hands on the rod (the Thor: "both hands are used on the rod"): his right on the grip, his left a little up
+     it, each arm reaching there by its own shoulder and elbow (the elbow bent down and out). Positions in his root joint's
+     frame: the root's world matrix undone. */
+  const JObj* root = S.j[0];
+  M3 rr{};
+  for (int r = 0; r < 3; r++)
+    for (int c = 0; c < 3; c++) rr.m[r][c] = root->mtx[r][c];
+  /* the inverse of the root's turning and size (it may be scaled): its rows' lengths squared undo the size */
+  M3 inv = T(rr);
+  for (int r = 0; r < 3; r++) {
+    const float l2 = rr.m[0][r] * rr.m[0][r] + rr.m[1][r] * rr.m[1][r] + rr.m[2][r] * rr.m[2][r];
+    for (int c = 0; c < 3; c++) inv.m[r][c] /= (l2 > 1e-8f ? l2 : 1.f);
+  }
+  const auto local = [&](const JObj* j) {
+    const V3 d{j->mtx[0][3] - root->mtx[0][3], j->mtx[1][3] - root->mtx[1][3], j->mtx[2][3] - root->mtx[2][3]};
+    return Apply(inv, d);
+  };
   const auto aim = [](JObj* j, const JObj* c, const M3& parent, V3 want) {  // c: the joint at the bone's far end (the elbow, the hand)
     const M3 now = Mul(parent, Local(j));
     const V3 have = Norm(Apply(now, V3{c->translate[0], c->translate[1], c->translate[2]}));
@@ -394,12 +452,31 @@ void Hook(_GSmodel* model) {
     MarkDirty(j);
     return turned;
   };
-  const V3 upper = PitchUp(V3{-0.10f, -0.80f, 0.60f}, lift * 0.8f - dip * 0.5f);   // down and forward (x: his left)
-  const V3 fore = PitchUp(V3{0.15f, 0.18f, 0.97f}, lift + sway - dip);            // forward, a little up and in
-  const M3 shoulder = aim(S.j[kShoulder], S.j[kElbow], w, upper);
-  aim(S.j[kElbow], S.j[kHand], shoulder, fore);
-  Recompute(S.j[kShoulder]);
-  for (int k = 0; k < 3; k++) sSeen.handAfter[k] = S.j[kHand]->mtx[k][3];
+  const auto reach = [&](JObj* a, JObj* sh, JObj* el, JObj* hand, V3 target, V3 pole) {
+    M3 w = Ident();
+    std::vector<JObj*> up;
+    for (JObj* q = a; q != nullptr && q != S.j[0]; q = q->parent) up.push_back(q);
+    for (auto it = up.rbegin(); it != up.rend(); ++it) w = Mul(w, Local(*it));  // the shoulder's parent's turning
+    const V3 s = local(sh);
+    const float la = std::sqrt(Dot(V3{el->translate[0], el->translate[1], el->translate[2]}, V3{el->translate[0], el->translate[1], el->translate[2]}));
+    const float lb = std::sqrt(Dot(V3{hand->translate[0], hand->translate[1], hand->translate[2]}, V3{hand->translate[0], hand->translate[1], hand->translate[2]}));
+    V3 d{target.x - s.x, target.y - s.y, target.z - s.z};
+    float L = std::sqrt(Dot(d, d));
+    const V3 n = Norm(d);
+    L = std::min(std::max(L, std::fabs(la - lb) + 1e-3f), la + lb - 1e-3f);
+    const float ca = (la * la + L * L - lb * lb) / (2.f * la * L), sa = std::sqrt(std::max(0.f, 1.f - ca * ca));
+    const float pn = Dot(pole, n);
+    const V3 p = Norm(V3{pole.x - n.x * pn, pole.y - n.y * pn, pole.z - n.z * pn});
+    const V3 e{s.x + n.x * la * ca + p.x * la * sa, s.y + n.y * la * ca + p.y * la * sa, s.z + n.z * la * ca + p.z * la * sa};
+    const M3 upper = aim(sh, el, w, V3{e.x - s.x, e.y - s.y, e.z - s.z});
+    aim(el, hand, upper, V3{target.x - e.x, target.y - e.y, target.z - e.z});
+    Recompute(sh);
+  };
+  const V3 rd = RodDir(back, dip, sway), g = Grip(back);
+  reach(S.j[kShoulderA], S.j[kShoulder], S.j[kElbow], S.j[kHand], g, V3{-0.7f, -1.f, -0.2f});
+  if (S.left) reach(S.j[kLShoulderA], S.j[kLShoulder], S.j[kLElbow], S.j[kLHand], V3{g.x + rd.x * 1.35f + 0.15f, g.y + rd.y * 1.35f, g.z + rd.z * 1.35f}, V3{0.7f, -1.f, -0.2f});
+  if (first)
+    for (int k = 0; k < 3; k++) sSeen.handAfter[k] = S.j[kHand]->mtx[k][3];
 }
 
 /* the rod, its line and the float, drawn over the picture (the render's own camera) */
@@ -453,19 +530,22 @@ void DrawRod() {
   ImDrawList* dl = port_imgui::Background();
   const float px = p11 * 240.f * sc;  // picture pixels per unit at depth 1
   const auto width = [&](float units, float depth, float lo) { return std::max(lo * sc, units * px / std::max(depth, 1.f)); };
-  /* the line: from the tip, sagging, to the float */
+  /* the line: from the reel along the rod to its tip, then hanging to the float (Publish's Line) */
   if (ToPicture(view, p11, p00, d.fl, x0, y0, sc, &f, &df)) {
-    ImVec2 prev = t;
-    for (int i = 1; i <= 16; i++) {
-      const float u = i / 16.f, w[3] = {d.tip[0] + (d.fl[0] - d.tip[0]) * u, d.tip[1] + (d.fl[1] - d.tip[1]) * u - d.sag * u * (1 - u), d.tip[2] + (d.fl[2] - d.tip[2]) * u};
-      ImVec2 q;
-      if (!ToPicture(view, p11, p00, w, x0, y0, sc, &q, nullptr)) break;
-      dl->AddLine(prev, q, IM_COL32(245, 245, 245, 220), std::max(1.f, 1.2f * sc));
-      prev = q;
-    }
+    ImVec2 prev{}, q{};
+    bool have = false;
+    const auto to = [&](const float* w) {
+      if (!ToPicture(view, p11, p00, w, x0, y0, sc, &q, nullptr)) return void(have = false);
+      if (have) dl->AddLine(prev, q, IM_COL32(245, 245, 245, 220), std::max(1.f, 1.2f * sc));
+      prev = q, have = true;
+    };
+    for (int i = 0; i < 6; i++) to(d.path[i]);
+    for (int i = 1; i < d.ropeN; i++) to(d.rope[i]);
     const float r = width(0.75f, df, 6.f);  // big enough to read on the water (the old flat one was)
     if (d.splash > 0.f) dl->AddCircle(ImVec2(f.x, f.y + r * 0.3f), r * 2.0f, IM_COL32(255, 255, 255, static_cast<int>(200 * d.splash)), 0, 2.f * sc);  // a splash ring
-    /* the float is a Poke Ball (the Thor: "make the bob itself the Poke Ball"), shaded as a ball lit from the upper left */
+    /* the float is a Poke Ball (the Thor: "make the bob itself the Poke Ball"), shaded as a ball lit from the upper left;
+       1.0: only when the game's own ball model could not be had (field_ball.cpp) */
+    if (!d.ball3d) {
     const ImU32 ink = IM_COL32(25, 25, 30, 255);
     dl->AddCircleFilled(f, r * 1.08f, ink);                                   // its outline
     dl->AddCircleFilled(f, r, IM_COL32(200, 200, 206, 255));                  // the white half, in shade
@@ -478,6 +558,7 @@ void DrawRod() {
     dl->AddCircleFilled(f, r * 0.34f, ink);                                   // the button
     dl->AddCircleFilled(f, r * 0.22f, IM_COL32(250, 250, 252, 255));
     dl->AddCircleFilled(ImVec2(f.x - r * 0.42f, f.y - r * 0.5f), std::max(1.f, r * 0.16f), IM_COL32(255, 235, 235, 255));  // a shine
+    }
   }
   /* the rod, modelled (the Thor: the flat drawing "feels drawn in"): a small 3D rod made of tubes, after the newer games'
      rods: a cork grip, a silver reel seat, a glossy yellow rod tapering to a silver tip with line guides under it, and a
@@ -596,14 +677,142 @@ void DrawRod() {
   }
 }
 
+/* 1.0: the water's height where you fish. XD's ground data has no water (it runs flat on over it, the Thor's report of
+   12-13), so the float hung at his feet less 2, against the pier's wall at Gateon, and "Cast only facing water" could not
+   tell. The water is in the towns' own map models: read from the disc (Dec 14) into a grid of where the water lies open
+   and how high (fishing_water_grids.inc), by the room's map model (its resource number's top half, the same in every room
+   using that map). A town can have several waters (Agate's stream and its ponds on three terraces, Phenac's canals and
+   fountains, Gateon's curved sea): the float sits on the one under it, if it is below his feet and no more than 60 below.
+   Elsewhere it still hangs at his feet less 2. The test kit's FISHING WATER buttons can still set one height for a room
+   (fish_water.txt), which wins. */
+struct WaterGrid {
+  uint16_t map;
+  float x0, z0;
+  uint16_t nx, nz;
+  const float* heights;
+  uint16_t nHeights;
+  const uint8_t* runs;
+  uint32_t nRuns;
+};
+#include "fishing_water_grids.inc"
+constexpr float kWaterCell = 4.f;
+/* the grid of this map, its cells unpacked once (0: no water, else 1 + its height's index) */
+const std::vector<uint8_t>* GridOf(uint32_t map, const WaterGrid** g) {
+  static std::vector<std::vector<uint8_t>> cells(sizeof kWaterGrids / sizeof kWaterGrids[0]);
+  static std::mutex lock;
+  for (size_t k = 0; k < sizeof kWaterGrids / sizeof kWaterGrids[0]; k++) {
+    if (kWaterGrids[k].map != map) continue;
+    std::lock_guard<std::mutex> l(lock);
+    std::vector<uint8_t>& c = cells[k];
+    if (c.empty()) {
+      c.reserve(size_t(kWaterGrids[k].nx) * kWaterGrids[k].nz);
+      for (uint32_t r = 0; r < kWaterGrids[k].nRuns; r++) c.insert(c.end(), kWaterGrids[k].runs[2 * r], kWaterGrids[k].runs[2 * r + 1]);
+      c.resize(size_t(kWaterGrids[k].nx) * kWaterGrids[k].nz, 0);
+    }
+    *g = &kWaterGrids[k];
+    return &c;
+  }
+  return nullptr;
+}
+/* the water at a point (true), from this map's grid; has: whether the map has a grid at all */
+bool GridWater(float x, float z, float* y, bool* has) {
+  const WaterGrid* g = nullptr;
+  const std::vector<uint8_t>* c = GridOf(PortXD_FloorMapId(), &g);
+  *has = c != nullptr;
+  if (c == nullptr) return false;
+  const int i = static_cast<int>(std::floor((x - g->x0) / kWaterCell)), j = static_cast<int>(std::floor((z - g->z0) / kWaterCell));
+  if (i < 0 || j < 0 || i >= g->nx || j >= g->nz) return false;
+  const uint8_t v = (*c)[size_t(j) * g->nx + size_t(i)];
+  if (v == 0 || v > g->nHeights) return false;
+  *y = g->heights[v - 1];
+  return true;
+}
+struct Water {
+  uint16_t room;
+  float y;
+};
+std::mutex sWaterLock;
+std::vector<Water> sWaterSet;  // the kit's, which win
+float sLastWater = 0.f;
+bool sHaveLastWater = false;
+bool WaterOf(int32_t room, float x, float z, float feet, float* y) {
+  {
+    std::lock_guard<std::mutex> l(sWaterLock);
+    for (const Water& w : sWaterSet)
+      if (w.room == room) return *y = w.y, true;
+  }
+  float wy = 0.f;
+  bool has = false;
+  if (!GridWater(x, z, &wy, &has) || wy > feet + 0.5f || wy < feet - 60.f) return false;
+  *y = wy;
+  return true;
+}
+
+/* 1.0: the line (the Thor: "the string just stretches and shortens to follow it all"): a real length of line, a chain of
+   points from the rod's tip to the float that falls under its own weight and never stretches, only goes slack. Cast, it
+   pays out behind the flying float; on the water it gets a little slack and the float floats there, its drift dying at
+   once; a bite pulls the float under; hooked, the reel locks and winds in, so the rod's fling drags the float up out of
+   the water toward him. Worked a game frame at a time, in four steps. */
+struct Line {
+  static constexpr int kN = 14;
+  V3 p[kN + 1] = {}, q[kN + 1] = {};
+  float seg = 0.05f;
+  bool started = false, landed = false;
+} sLine;
+V3 Add(V3 a, V3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+V3 Sub(V3 a, V3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+V3 Scale(V3 a, float k) { return {a.x * k, a.y * k, a.z * k}; }
+enum class LineMode { kFly, kWater, kFree };
+void LineStep(V3 tip, float dt, float water, LineMode mode, V3 target, float floatY, float reel) {
+  Line& l = sLine;
+  if (!l.started) {
+    for (int i = 0; i <= Line::kN; i++) l.p[i] = l.q[i] = tip;
+    l.seg = 0.05f, l.started = true, l.landed = false;
+  }
+  l.p[0] = tip;
+  for (int i = 1; i <= Line::kN; i++) {  // falling, a little air drag
+    const V3 v = Scale(Sub(l.p[i], l.q[i]), 0.97f);
+    l.q[i] = l.p[i];
+    l.p[i] = Add(Add(l.p[i], v), V3{0.f, -60.f * dt * dt, 0.f});
+  }
+  if (mode == LineMode::kFly) {  // the float in flight: the line pays out behind it
+    l.p[Line::kN] = l.q[Line::kN] = target;
+    const V3 d = Sub(target, tip);
+    l.seg = std::max(l.seg, std::sqrt(Dot(d, d)) / Line::kN * 1.04f);
+  } else if (mode == LineMode::kWater) {  // floating: held at the water's top, its drift gone at once
+    if (!l.landed) l.landed = true, l.seg *= 1.06f;  // a little slack once it lands
+    V3& e = l.p[Line::kN];
+    const V3 drift = Sub(e, l.q[Line::kN]);
+    e.y = floatY;
+    l.q[Line::kN] = Sub(e, Scale(V3{drift.x, 0.f, drift.z}, 0.15f));
+  }
+  if (reel > 0.f) l.seg = std::max(0.05f, l.seg - reel * dt / Line::kN);
+  for (int it = 0; it < 24; it++) {  // never longer than its length (slack is free)
+    l.p[0] = tip;
+    for (int i = 0; i < Line::kN; i++) {
+      const V3 d = Sub(l.p[i + 1], l.p[i]);
+      const float len = std::sqrt(Dot(d, d));
+      if (len <= l.seg || len < 1e-6f) continue;
+      const V3 c = Scale(d, (len - l.seg) / len);
+      if (i == 0) l.p[1] = Sub(l.p[1], c);
+      else if (i + 1 == Line::kN && mode == LineMode::kFly) l.p[i] = Add(l.p[i], c);
+      else if (i + 1 == Line::kN) l.p[i] = Add(l.p[i], Scale(c, 0.8f)), l.p[i + 1] = Sub(l.p[i + 1], Scale(c, 0.2f));
+      else l.p[i] = Add(l.p[i], Scale(c, 0.5f)), l.p[i + 1] = Sub(l.p[i + 1], Scale(c, 0.5f));
+    }
+    if (mode == LineMode::kWater && l.p[Line::kN].y < floatY) l.p[Line::kN].y = floatY;
+  }
+  for (int i = 1; i < Line::kN; i++)  // the line lies on the water, not under it
+    if (l.p[i].y < water) l.p[i].y = water;
+}
+
 /* where the rod goes this frame (the game's thread, from his hand's last drawn place) */
 void Publish() {
   Draw d;
   void* work = peopleGet(HeroG(), HeroI());
   if (S.on && work != nullptr) {
-    float lift, dip, sway, sink;
+    float back, dip, sway, sink, fly;
     const double now = Now();
-    Motion(now, &lift, &dip, &sway, &sink);
+    Motion(now, &back, &dip, &sway, &sink, &fly);
     float pos[3] = {}, rot[3] = {};
     peopleGetPos(HeroG(), HeroI(), pos);
     peopleBiosGetRot(work, rot);
@@ -618,13 +827,73 @@ void Publish() {
       const V3 h = world(V3{-1.2f, 0, 2.6f});
       d.hand[0] = pos[0] + h.x, d.hand[1] = pos[1] + 6.2f, d.hand[2] = pos[2] + h.z;  // at his waist, a little out in front
     }
-    const V3 rod = world(Norm(PitchUp(V3{-0.05f, 0.62f, 0.78f}, lift * 0.9f + sway - dip * 1.6f)));
+    const V3 rod = world(RodDir(back, dip, sway));
     constexpr float kRod = 14.f;
     d.tip[0] = d.hand[0] + rod.x * kRod, d.tip[1] = d.hand[1] + rod.y * kRod, d.tip[2] = d.hand[2] + rod.z * kRod;
     const V3 out = world(V3{-1.0f, 0, 20.0f});
     const float bob = S.phase == 0 ? 0.25f * std::sin(static_cast<float>(now - S.startedAt) * 5.f) : 0.f, up = S.phase == 2 ? 1.5f * std::min(1.f, static_cast<float>(now - S.phaseAt) / 0.35f) : 0.f;
-    d.fl[0] = d.hand[0] + out.x, d.fl[1] = pos[1] - 2.f + bob - sink * 0.6f + up, d.fl[2] = d.hand[2] + out.z;
-    d.sag = S.phase == 2 ? 1.f : 6.f * (1.f - lift);
+    float water = pos[1] - 2.f;
+    {
+      static int32_t toldRoom = -1;
+      const bool known = WaterOf(GSfloorGetCurrent(), d.hand[0] + out.x, d.hand[2] + out.z, pos[1], &water);
+      if (toldRoom != GSfloorGetCurrent())
+        toldRoom = GSfloorGetCurrent(), std::fprintf(stderr, "[fishing] the water: room 0x%X, map 0x%04X, feet %.1f: %s %.2f\n", static_cast<unsigned>(toldRoom),
+                                                     static_cast<unsigned>(PortXD_FloorMapId()), static_cast<double>(pos[1]), known ? "the water at" : "none known, his feet less 2:",
+                                                     static_cast<double>(water));
+      sLastWater = water, sHaveLastWater = true;
+    }
+    /* 1.0: the float is the line's end (Line above): flying out on the cast, floating, pulled under by a bite, dragged up
+       when hooked */
+    {
+      const V3 tipv{d.tip[0], d.tip[1], d.tip[2]}, land{d.hand[0] + out.x, water, d.hand[2] + out.z};
+      const float t = static_cast<float>(now - S.startedAt);
+      static double last = 0;  // the time since the last step, in four parts (the line moves by the clock, not by frames)
+      const float kDt = static_cast<float>(std::min(0.1, std::max(0.0, now - last))) / 4.f;
+      last = now;
+      for (int step = 0; step < 4; step++) {
+        if (fly < 1.f) {
+          const V3 at = t < 0.40f ? tipv : Add(Add(tipv, Scale(Sub(land, tipv), fly)), V3{0.f, 6.f * std::sin(fly * 3.14159265f), 0.f});
+          LineStep(tipv, kDt, water, LineMode::kFly, at, 0.f, 0.f);
+        } else if (S.phase == 2) {
+          LineStep(tipv, kDt, water, LineMode::kFree, tipv, 0.f, 4.f);
+        } else {
+          LineStep(tipv, kDt, water, LineMode::kWater, tipv, water + bob - sink * 0.6f, 0.f);
+        }
+      }
+      const V3 e = sLine.p[Line::kN];
+      d.fl[0] = e.x, d.fl[1] = e.y, d.fl[2] = e.z;
+      (void)up;
+    }
+    /* 1.0: the game's own Poke Ball as the float, half in the water, its button turned back toward him */
+    if (void* ball = PortXD_FishBallModel(); ball != nullptr) {
+      /* 1.0: its size between the two the Thor compared (1.6 a dot from Gateon's pier, 4 too big): 2.6 */
+      constexpr float kBall = 2.6f;
+      float at[3] = {d.fl[0], d.fl[1] - 0.15f, d.fl[2]}, turn[3] = {0.f, rot[1] + 3.14159265f, 0.f}, size[3] = {kBall, kBall, kBall};
+      GSmodelSetPosition(ball, at);
+      GSmodelSetRotation(ball, turn);
+      GSmodelSetScale(ball, size);
+      GSmodelSetVisibility(ball, 1);
+      d.ball3d = true;
+      d.fl[1] += kBall * 0.45f - 0.15f;  // the line ties on at its top
+    }
+    /* the line's path along the rod (reel, the four guides, the tip) and its hanging part */
+    {
+      const V3 Z = rod;
+      V3 Y{-Z.x * Z.y, 1.f - Z.y * Z.y, -Z.z * Z.y};
+      Y = Norm(std::fabs(Y.y) < 1e-3f ? V3{1, 0, 0} : Y);
+      const auto on = [&](float y, float z) { return V3{d.hand[0] + Y.x * y + Z.x * z, d.hand[1] + Y.y * y + Z.y * z, d.hand[2] + Y.z * y + Z.z * z}; };
+      const float gs[4] = {0.33f, 0.55f, 0.75f, 0.9f};
+      const V3 reel = on(-1.3f, 1.5f);
+      d.path[0][0] = reel.x, d.path[0][1] = reel.y, d.path[0][2] = reel.z;
+      for (int g = 0; g < 4; g++) {
+        const V3 q = on(-0.4f - 0.2f * (1.f - gs[g] * 0.55f), 2.3f + (kRod - 2.4f) * gs[g]);
+        d.path[g + 1][0] = q.x, d.path[g + 1][1] = q.y, d.path[g + 1][2] = q.z;
+      }
+      std::copy(d.tip, d.tip + 3, d.path[5]);
+      d.ropeN = Line::kN + 1;
+      for (int i = 0; i <= Line::kN; i++) d.rope[i][0] = sLine.p[i].x, d.rope[i][1] = sLine.p[i].y, d.rope[i][2] = sLine.p[i].z;
+      std::copy(d.fl, d.fl + 3, d.rope[Line::kN]);  // to the float's top
+    }
     d.splash = sink > 1.2f ? 1.f : 0.f;
     d.on = true;
   }
@@ -649,7 +918,7 @@ int32_t PoseThread() {
     const double now = Now();
     if (!told && now - S.startedAt > 1.0) {
       told = true;
-      std::fprintf(stderr, "[fishing] the arm: the hook ran %d times, %d on his model; his hand moved from %.1f %.1f %.1f to %.1f %.1f %.1f\n", sSeen.calls,
+      std::fprintf(stderr, "[fishing] the arm: the hook ran %d times, %d on his model; his hand at the first pose moved from %.1f %.1f %.1f to %.1f %.1f %.1f\n", sSeen.calls,
                    sSeen.his, sSeen.handBefore[0], sSeen.handBefore[1], sSeen.handBefore[2], sSeen.handAfter[0], sSeen.handAfter[1], sSeen.handAfter[2]);
     }
     if (S.phase == 2 && now - S.phaseAt > 0.7) S.on = false;           // the pull done: the battle comes
@@ -665,6 +934,8 @@ int32_t PoseThread() {
     std::lock_guard<std::mutex> l(sDrawLock);
     sDraw = Draw{};
   }
+  if (GSfloorGetCurrent() == room)  // the ball goes back out of sight (in another room it went with its room)
+    if (void* ball = PortXD_FishBallModel(); ball != nullptr) GSmodelSetVisibility(ball, 0);
   xd::puppet::legs::SetExtraHook(nullptr);
   if (GSfloorGetCurrent() == room) heroMoveTermEvent();
   std::fprintf(stderr, "[fishing] the pose: off\n");
@@ -731,96 +1002,21 @@ extern "C" int PortXD_FishWater(void) {
   }
   const bool walked = walkX != 0.f || walkZ != 0.f;
   if (walked) fx = walkX, fz = walkZ;
-  FishWalkHit hits[8];
-  /* the floor under a point nearest a height: false when there is none */
-  auto floorAt = [&](float d, float h, float* out, uint16_t* attr) {
-    float p[3] = {pos[0] + fx * d, h + 5.f, pos[2] + fz * d};
-    const int n = GScolsys2WalkGetHeight(p, hits);
-    float best = 1e9f;
-    for (int k = 0; k < n && k < 8; k++)
-      if (std::fabs(hits[k].height - h) < std::fabs(best - h)) best = hits[k].height, *attr = hits[k].attrHi;
-    if (best > 1e8f) return false;
-    *out = best;
-    return true;
-  };
-  float h = 0;
-  uint16_t aHere = 0;
-  if (!floorAt(0.f, pos[1], &h, &aHere) || std::fabs(h - pos[1]) > 4.f) {
-    std::snprintf(why, sizeof why, "no ground under him at %.0f %.0f %.0f", pos[0], pos[1], pos[2]);
-    return tell(-1);
-  }
-  const auto tall = [&](float d) {
-    float a[3] = {pos[0], h + 14.f, pos[2]}, b[3] = {pos[0] + fx * d, h + 14.f, pos[2] + fz * d}, hit[3] = {};
-    return GScolsys2HitCollision(a, b, 1.5f, hit);
-  };
-  /* past a point: is the floor lower than his by more than 1 unit, or gone, 2 and 4 units further on? */
-  /* water lies flat: 2 and 4 units past the point the floor is lower than his by more than 1 unit and level (within 0.4),
-     or there is none at all. A slope or ramp down keeps falling, so it doesn't count (the Thor: a ramp in Gateon read as
-     water for a moment) */
-  const auto lowPast = [&](float d, float* seen, uint16_t* attr) {
-    float f2 = 0, f4 = 0;
-    const bool has2 = floorAt(d + 2.f, h, &f2, attr), has4 = floorAt(d + 4.f, h, &f4, attr);
-    *seen = has2 ? f2 : f4;
-    if (!has2 && !has4) return true;
-    if (!has2 || !has4) return (has2 ? f2 : f4) < h - 1.f;
-    return f2 < h - 1.f && f4 < h - 1.f && std::fabs(f2 - f4) < 0.4f;
-  };
-  char head[200];
-  std::snprintf(head, sizeof head, "person %u:0x%X at %.0f %.0f %.0f, facing %.2f %.2f (%s; data %.2f, model %.2f %.2f), floor %.1f mark 0x%X", HeroG(), HeroI(), pos[0], pos[1], pos[2], fx, fz,
-                walked ? "as he walked" : "from the data", rot[1], mfx, mfz, h, aHere);
-  /* a wall at his waist */
-  float wa[3] = {pos[0], h + 5.f, pos[2]}, wb[3] = {pos[0] + fx * 16.f, h + 5.f, pos[2] + fz * 16.f}, wh[3] = {};
-  if (GScolsys2HitCollision(wa, wb, 0.8f, wh)) {
-    const float dw = std::hypot(wh[0] - pos[0], wh[2] - pos[2]);
-    float seen = 0;
-    uint16_t at = 0;
-    if (!lowPast(dw, &seen, &at)) {
-      std::snprintf(why, sizeof why, "%s; a wall %.0f ahead, floor at his height past it (%.1f, mark 0x%X)", head, dw, seen, at);
-      return tell(0);
-    }
-    if (tall(dw + 4.f)) {
-      std::snprintf(why, sizeof why, "%s; a wall %.0f ahead, lower past it, but something tall", head, dw);
-      return tell(0);
-    }
-    std::snprintf(why, sizeof why, "%s; a wall %.0f ahead, the floor past it at %.1f (mark 0x%X)", head, dw, seen, at);
-    return tell(1);
-  }
-  /* no wall: a sheer drop */
-  float g = h;
-  for (float d = 1.f; d <= 16.f; d += 1.f) {
-    float f = 0;
-    uint16_t at = 0;
-    if (floorAt(d, g, &f, &at) && f > g - 1.2f && f < g + 1.2f) {
-      g = f;
-      continue;
-    }
-    float seen = 0;
-    if (lowPast(d, &seen, &at) && !tall(d + 4.f)) {
-      std::snprintf(why, sizeof why, "%s; a drop %.0f ahead, the floor past it at %.1f (mark 0x%X)", head, d, seen, at);
+  /* 1.0: water ahead, from the town's water grid (see WaterOf): the points from 6 to 24 units in front of him, where the
+     float would land; open water there below his feet. A room with no grid can't tell (the page lets him cast). */
+  bool has = false;
+  for (float d = 6.f; d <= 24.f; d += 2.f) {
+    float wy = 0.f;
+    if (pose::GridWater(pos[0] + fx * d, pos[2] + fz * d, &wy, &has) && wy <= pos[1] + 0.5f && wy >= pos[1] - 60.f) {
+      std::snprintf(why, sizeof why, "person %u:0x%X at %.0f %.0f %.0f, facing %.2f %.2f (%s): water at %.1f, %.0f ahead (map 0x%04X)", HeroG(), HeroI(), pos[0], pos[1],
+                    pos[2], fx, fz, walked ? "as he walked" : "from the data", wy, d, static_cast<unsigned>(PortXD_FloorMapId()));
       return tell(1);
     }
-    break;
   }
-  /* nothing found: the floors ahead go to the log with it (every floor under each point, 2 units apart), so the next report
-     shows what the room's data looks like there */
-  std::string prof;
-  for (float d = 0.f; d <= 16.f; d += 2.f) {
-    float p[3] = {pos[0] + fx * d, h + 5.f, pos[2] + fz * d};
-    const int n = GScolsys2WalkGetHeight(p, hits);
-    char b[48];
-    std::snprintf(b, sizeof b, " %.0f:", d);
-    prof += b;
-    for (int k = 0; k < n && k < 4; k++) {
-      std::snprintf(b, sizeof b, "%s%.1f", k ? "/" : "", hits[k].height);
-      prof += b;
-    }
-    if (n <= 0) prof += "-";
-  }
-  float wa2[3] = {pos[0], h + 2.f, pos[2]}, wb2[3] = {pos[0] + fx * 16.f, h + 2.f, pos[2] + fz * 16.f}, wh2[3] = {};
-  const bool low = GScolsys2HitCollision(wa2, wb2, 0.8f, wh2);
-  std::snprintf(why, sizeof why, "%s; no wall and no drop ahead; floors ahead%s; a low wall (knee height): %s", head, prof.substr(0, 150).c_str(),
-                low ? "yes" : "no");
-  return tell(0);
+  std::snprintf(why, sizeof why, "person %u:0x%X at %.0f %.0f %.0f, facing %.2f %.2f (%s; data %.2f, model %.2f %.2f): %s (map 0x%04X)", HeroG(), HeroI(), pos[0], pos[1], pos[2],
+                fx, fz, walked ? "as he walked" : "from the data", rot[1], mfx, mfz, has ? "no open water ahead" : "this room has no water grid",
+                static_cast<unsigned>(PortXD_FloorMapId()));
+  return tell(has ? 0 : -1);
 }
 
 /* the page's fishing, as it goes (companion_fishfx.txt): "cast", "bite", "hook" or "stop" */
@@ -843,8 +1039,8 @@ extern "C" void PortXD_FishFx(const char* what) {
     return;
   }
   if (w != "cast") return;
-  if (S.on) {  // another cast with the line still out
-    S.phase = 0, S.phaseAt = now;
+  if (S.on) {  // another cast with the line still out: cast again (1.0: the swing and the line too)
+    S.phase = 0, S.phaseAt = S.startedAt = now, sLine.started = false;
     return;
   }
   /* whether he faces water is the page's to judge (it can be turned off there: ⚙ ▸ MINIGAMES ▸ Cast only facing water), so
@@ -859,12 +1055,69 @@ extern "C" void PortXD_FishFx(const char* what) {
   if (!xd::puppet::legs::SetExtraHook(&Hook)) std::fprintf(stderr, "[fishing] this build has no after-animation hook: the rod without his arm posed\n");
   std::fprintf(stderr, "[fishing] cast: the pose starts\n");
   sDrawSeen = 0;
-  S.on = true, S.phase = 0, S.phaseAt = S.startedAt = now, S.model = nullptr;
+  S.on = true, S.phase = 0, S.phaseAt = S.startedAt = now, S.model = nullptr, sLine.started = false;
   sThreadOn = Thread(reinterpret_cast<void*>(&PoseThread));
   if (!sThreadOn) S.on = false, xd::puppet::legs::SetExtraHook(nullptr);
 }
 
 /* a bite: the "!" over the hero (stream_overlay_minigames.cpp, from the companion's fishing) */
+/* the test kit's FISHING WATER: this room's water up or down by dy (from his feet less 2 when it has none yet); clear
+   forgets this room's. Returns the room and its height now (has: 0 when it has none). */
+extern "C" int PortXD_FishWaterNudge(float dy, int clear, int* room, float* y) {
+  using namespace pose;
+  const int32_t r = GSfloorGetCurrent();
+  if (floordata == nullptr || r == 0) return 0;
+  *room = r;
+  std::lock_guard<std::mutex> l(sWaterLock);
+  auto it = std::find_if(sWaterSet.begin(), sWaterSet.end(), [&](const Water& w) { return w.room == r; });
+  if (clear) {
+    if (it != sWaterSet.end()) sWaterSet.erase(it);
+    *y = 0.f;
+    return 1;
+  }
+  if (it == sWaterSet.end()) {
+    float base = 0.f, pos[3] = {};
+    if (sHaveLastWater) base = sLastWater;  // where the float last sat
+    else {
+      if (peopleGet(HeroG(), HeroI()) == nullptr) return 0;
+      peopleGetPos(HeroG(), HeroI(), pos);
+      base = pos[1] - 2.f;
+    }
+    sWaterSet.push_back(Water{static_cast<uint16_t>(r), base});
+    it = sWaterSet.end() - 1;
+  }
+  it->y += dy;
+  *y = it->y;
+  std::fprintf(stderr, "[fishing] the water in room 0x%X: %.2f (the test kit)\n", static_cast<unsigned>(r), static_cast<double>(*y));
+  return 1;
+}
+/* from fish_water.txt at start, and for the kit's list (i: 0.. until it returns 0) */
+extern "C" void PortXD_FishWaterSet(int room, float y) {
+  using namespace pose;
+  std::lock_guard<std::mutex> l(sWaterLock);
+  for (Water& w : sWaterSet)
+    if (w.room == room) return void(w.y = y);
+  sWaterSet.push_back(Water{static_cast<uint16_t>(room), y});
+}
+extern "C" int PortXD_FishWaterAt(int i, int* room, float* y) {
+  using namespace pose;
+  std::lock_guard<std::mutex> l(sWaterLock);
+  if (i < 0 || i >= static_cast<int>(sWaterSet.size())) return 0;
+  *room = sWaterSet[static_cast<size_t>(i)].room, *y = sWaterSet[static_cast<size_t>(i)].y;
+  return 1;
+}
+extern "C" int PortXD_FishWaterHere(float* y) {
+  using namespace pose;
+  const int32_t r = GSfloorGetCurrent();
+  if (floordata == nullptr || r == 0) return 0;
+  {
+    std::lock_guard<std::mutex> l(sWaterLock);
+    for (const Water& w : sWaterSet)
+      if (w.room == r) return *y = w.y, 1;
+  }
+  return 0;
+}
+
 extern "C" void PortXD_FishMark(void) {
   if (sMarkBusy || !Field()) return;
   sMarkBusy = Thread(reinterpret_cast<void*>(&MarkThread));

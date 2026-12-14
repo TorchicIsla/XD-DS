@@ -480,10 +480,34 @@ void PlacesLoad() {
   }
 }
 
+/* 1.0: the test kit's FISHING WATER: fish_water.txt in the companion folder, one line per room (room y), sent with reports */
+void WaterSave() {
+  std::string t;
+  int room = 0;
+  float y = 0;
+  for (int i = 0; PortXD_FishWaterAt(i, &room, &y); i++) {
+    char b[48];
+    std::snprintf(b, sizeof b, "0x%X %.2f\n", static_cast<unsigned>(room), static_cast<double>(y));
+    t += b;
+  }
+  std::error_code ec;
+  if (t.empty()) fs::remove(sFolder / "fish_water.txt", ec);
+  else WriteWhole(sFolder / "fish_water.txt", t);
+}
+void WaterLoad() {
+  std::ifstream f(sFolder / "fish_water.txt");
+  std::string line;
+  while (f && std::getline(f, line)) {
+    unsigned room = 0;
+    float y = 0;
+    if (std::sscanf(line.c_str(), "0x%X %f", &room, &y) == 2 && room != 0) PortXD_FishWaterSet(static_cast<int>(room), y);
+  }
+}
+
 std::string sKitResult;
 void KitTick(int tick, bool quiet) {
   static bool placesRead = false;
-  if (!placesRead) placesRead = true, PlacesLoad();
+  if (!placesRead) placesRead = true, PlacesLoad(), WaterLoad();
   SurveyTick(tick);
   MapTick(tick);
   std::error_code ec;
@@ -559,8 +583,15 @@ void KitTick(int tick, bool quiet) {
     } else if (v == "uwarp") {
       int room = 0, entrance = 0;
       char letter = 0;
-      if (!PortXD_UnownSpot(static_cast<int>(std::strtol(a, nullptr, 10)), &room, &entrance, &letter)) msg = "No such Unown spot.";
-      else send("warp " + std::to_string(room) + " " + std::to_string(entrance)), msg = ok ? std::string("Warped to Unown ") + letter + "'s room: it should stand a few steps ahead." : msg;
+      const int i = static_cast<int>(std::strtol(a, nullptr, 10));
+      if (!PortXD_UnownSpot(i, &room, &entrance, &letter)) msg = "No such Unown spot.";
+      else if (GSfloorGetCurrent() == room) {  // 1.0: already in its room: only the steps to it
+        PortXD_UnownGoTo(i, 0);
+        ok = true, msg = std::string("Unown ") + letter + " is in this room: you're put in front of it.";
+      } else {
+        send("warp " + std::to_string(room) + " " + std::to_string(entrance));
+        if (ok) PortXD_UnownGoTo(i, 1), msg = std::string("Warped to Unown ") + letter + "'s room: once it has loaded you're put in front of it.";
+      }
     } else if (v == "rwarp") {  // a mapped room (the kit's ROOMS list), by its id
       const long room = std::strtol(a, nullptr, 10);
       if (room <= 0 || room > 0x1F3) msg = "No such room.";
@@ -652,6 +683,21 @@ void KitTick(int tick, bool quiet) {
         std::snprintf(h, sizeof h, "height %.1f, facing %d°", y, static_cast<int>(std::lround(f * 57.29578f + 360.f)) % 360);
         ok = true, msg = std::string(turn != 0 ? "Turned " : "Moved ") + (dy > 0 ? "up" : dy < 0 ? "down" : ahead > 0 ? "away from you" : ahead < 0 ? "toward you" : turn > 0 ? "left" : "right") +
                          " (" + h + "). Saved for the report.";
+      }
+    } else if (v == "fwater") {
+      /* 1.0: this room's water for the fishing float: up or down a step (1, or 0.25 for the fine ones), or forgotten */
+      const std::string d = a;
+      const float dy = d == "up" ? 1.f : d == "down" ? -1.f : d == "upf" ? 0.25f : d == "downf" ? -0.25f : 0.f;
+      int room = 0;
+      float y = 0;
+      if (!PortXD_FishWaterNudge(dy, d == "clear" ? 1 : 0, &room, &y)) msg = "Stand in the room first.";
+      else {
+        WaterSave();
+        if (d != "clear" && windowGetActiveID() == 0 && !PortMenu_Active()) PortXD_FishFx("cast");  // the rod and float out for 15 s, to see it
+        char h[64];
+        std::snprintf(h, sizeof h, "room 0x%X, water at %.2f", static_cast<unsigned>(room), static_cast<double>(y));
+        ok = true, msg = d == "clear" ? std::string("This room's water is forgotten (the float hangs at your feet again).")
+                                      : std::string("The float's water: ") + h + ". Saved for the report.";
       }
     } else if (v == "unudge") {
       /* 0.5.9: the last placed Unown up, down, closer or farther (Unown on walls) */
@@ -877,7 +923,13 @@ void KitTick(int tick, bool quiet) {
     t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
          ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
          ",\"rumor\":" + JsonString(HomeSlotOf(sKitRumor) >= 0 ? kHomeIds[HomeSlotOf(sKitRumor)] : "") + ",\"last\":" + JsonString(last ? last : "") +
-         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"uplaced\":" + JNum([] {
+         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"fwater\":" + [] {
+           float y = 0;
+           char b[24];
+           if (!PortXD_FishWaterHere(&y)) return std::string("null");
+           std::snprintf(b, sizeof b, "%.2f", static_cast<double>(y));
+           return std::string(b);
+         }() + ",\"uplaced\":" + JNum([] {
            int m = 0, room = 0;
            float x, y, z, f;
            for (int i = 0; i < 26; i++)

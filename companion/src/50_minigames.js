@@ -32,7 +32,7 @@ const fType=n=>{const r=fRow(n),t=r&&DEX&&DEX[r]&&DEX[r].t;return Array.isArray(
 const fSpot=()=>{const p=norm(PLACE||data.area||'').normalize('NFD').replace(/[̀-ͯ]/g,'');return FSPOTS.find(s=>p.includes(s.k))||null};
 const fc=(n,sil,px=64)=>{const r=fRow(n);return `<span class="fcir" style="--c:${px}px">${sil||!r?'<b>?</b>':bicon(r,false,FD+r+'_small.png')}</span>`};
 /* 0.5.9.1: as in the main series, a line is only cast facing water (fish.js water: 1 yes, 0 no, -1 can't tell) */
-const fDry=()=>SET.fishwater==='on'&&!!(FISHO&&FISHO.water===0);  // off unless turned on (⚙ ▸ MINIGAMES ▸ Cast only facing water): the Thor's report of 12-13 showed XD's ground data running flat on over the water, so the check can't tell water from land yet
+const fDry=()=>SET.fishwater!=='off'&&!!(FISHO&&FISHO.water===0);  // 1.0: on unless turned off (⚙ ▸ MINIGAMES ▸ Cast only facing water): the game now knows each fishing town's water from its map (fishing_water_grids.inc); a room it has none for says it can't tell (-1), and casting is allowed there
 const fRes=()=>FISHO&&FISHO.res&&FN&&FISHO.res.n===FN?FISHO.res:null;
 /* the controller's A belongs to the page while a line is out (the app gives it back by itself after a few seconds unless asked again) */
 const fNat=()=>{try{window.XDNative&&XDNative.fishA&&XDNative.fishA(FST==='wait'||FST==='bite')}catch(_){}};

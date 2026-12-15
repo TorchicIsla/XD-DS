@@ -390,6 +390,7 @@ struct OverSlot {
   int legs = 0;      // 1.0: legs left of this stroll (it rests when they run out)
   float lookTo = 0.f;  // 1.0: where it turns to look while it stands
   bool looking = false;
+  float k = 1.f;  // 1.0: its size (TownScale)
 };
 struct OverState {
   int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
@@ -987,6 +988,15 @@ void OverPlan(int32_t room) {
 }
 
 bool OnGround(float x, float y, float z);  // (with the walking, below)
+/* 1.0: a town Pokemon's size. Battle models come in very different sizes (a Minun as tall as a Tentacool), so each is
+   sized from its Pokedex height instead: about as tall next to the hero (12.5, a person of about 1.45 m) as it really is,
+   the small ones a little bigger so they can be seen (4.5 at least), none taller than 18; and never more than twice or
+   less than half its model's own size, in case a model's bounds are odd (the legendary homes keep their own sizes) */
+float TownScale(float modelHeight, unsigned realDm) {
+  if (modelHeight < 0.5f || realDm == 0) return 1.f;
+  const float want = std::clamp(8.6f * std::pow(static_cast<float>(realDm) / 10.f, 0.75f), 4.5f, 18.f);
+  return std::clamp(want / modelHeight, 0.5f, 2.f);
+}
 uint32_t sOverGen = 0;
 int32_t OverSpawnThread() {
   const uint32_t mine = sOverGen;
@@ -1002,7 +1012,14 @@ int32_t OverSpawnThread() {
   OverSlot& s = O.slots[static_cast<size_t>(i)];
   void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
   if (m != nullptr) {
-    UfVec scale{1.f, 1.f, 1.f};
+    UfVec mn{}, mx{};
+    GSboundGetMinMax(GSmodelGetBound(m), &mn, &mx, false, false, false, false);
+    const float height = mx.y - mn.y;
+    const unsigned realDm = static_cast<unsigned>(pokemonGetStatus(nullptr, static_cast<uint16_t>(s.row), 0x5E, 0));
+    s.k = TownScale(height, realDm);
+    std::fprintf(stderr, "[overworld] row %u: model %.1f tall, %.1f m in the Pokedex: size %.2f (%.1f tall; the hero is about 12.5)\n",
+                 static_cast<unsigned>(s.row), height, realDm / 10.f, s.k, height * s.k);
+    UfVec scale{s.k, s.k, s.k};
     GSmodelSetRenderCamera(m, nullptr);
     GSmodelSetBoundCheck(m, 0);
     GSmodelSetPosition(m, &s.at);
@@ -1013,12 +1030,9 @@ int32_t OverSpawnThread() {
     s.seq = seq;
     s.model = m;
     if (WalkOn()) {  // 0.5.9.1: legs for walking about (its size and shape as the port's field Pokemon measure theirs)
-      UfVec mn{}, mx{};
-      GSboundGetMinMax(GSmodelGetBound(m), &mn, &mx, false, false, false, false);
-      const float height = mx.y - mn.y;
       const bool hover = height > 0.001f && mn.y > 0.15f * height, upright = height > 1.15f * (mx.z - mn.z);
       s.walker = std::make_shared<xd::locomotion::Walker>();
-      s.walker->Attach(static_cast<_GSmodel*>(m), static_cast<int>(s.row), 0, 1.f, height, 17.f, upright, hover, "town pokemon");
+      s.walker->Attach(static_cast<_GSmodel*>(m), static_cast<int>(s.row), 0, s.k, height * s.k, 17.f, upright, hover, "town pokemon");
     }
   }
   s.loaded = true;
@@ -1192,7 +1206,7 @@ void OverWalk() {
         }
       }
     }
-    xd::locomotion::Vec3 p{s.at.x, s.at.y, s.at.z}, r{0.f, s.face.y, 0.f}, k{1.f, 1.f, 1.f};
+    xd::locomotion::Vec3 p{s.at.x, s.at.y, s.at.z}, r{0.f, s.face.y, 0.f}, k{s.k, s.k, s.k};
     s.walker->Step(moved, p, r, k);
     UfVec pp{p.x, p.y, p.z}, rr{r.x, r.y, r.z}, kk{k.x, k.y, k.z};
     GSmodelSetPosition(s.model, &pp);

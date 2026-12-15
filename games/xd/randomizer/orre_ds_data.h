@@ -102,6 +102,10 @@ struct Overworld {
   std::vector<GrassMon> pokemon;   // the rare ones (rare: true) only in the rare slot
   float wander = 0.f;              // 1.0: how far from its spot one walks about (0: the usual 60)
   bool lowWalls = false;           // 1.0: low rims (fountains, planters) stop its walks too
+  /* 1.0: places its walks keep out of, for parts of the town's model the collision does not block (the HQ Lab's round
+     building and dome): a circle {x, z, r, 0} or a box {x0, z0, x1, z1, 1} */
+  struct KeepOut { float a = 0.f, b = 0.f, c = 0.f, d = 0.f; bool box = false; };
+  std::vector<KeepOut> keepOut;
 };
 
 struct Data {

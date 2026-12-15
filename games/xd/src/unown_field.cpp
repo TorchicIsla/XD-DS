@@ -1083,6 +1083,20 @@ bool PathClear(const UfVec& from, const UfVec& to, bool lowWalls) {
   }
   return true;
 }
+/* 1.0: does the way from a to b cross one of the place's keep_out circles or boxes (parts of the model with no walls) */
+bool KeptOut(const Over& place, const UfVec& a, const UfVec& b) {
+  if (place.keepOut.empty()) return false;
+  const float len = std::hypot(b.x - a.x, b.z - a.z);
+  const int steps = std::max(1, static_cast<int>(len / 2.f));
+  for (int i = 0; i <= steps; i++) {
+    const float t = static_cast<float>(i) / static_cast<float>(steps), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+    for (const auto& k : place.keepOut)
+      if (k.box ? (x >= k.a - kOverSolid && x <= k.c + kOverSolid && z >= k.b - kOverSolid && z <= k.d + kOverSolid)
+                : std::hypot(x - k.a, z - k.b) < k.c + kOverSolid)
+        return true;
+  }
+  return false;
+}
 float Rand01() { return static_cast<float>(GrassRandom() % 1000) / 1000.f; }
 void NewTarget(OverSlot& s, size_t self) {
   const Over& place = xd::orreds::Current().overworld[static_cast<size_t>(O.place)];
@@ -1103,7 +1117,7 @@ void NewTarget(OverSlot& s, size_t self) {
       if (j == self || o.gone || o.seq == nullptr) continue;
       apart = apart && std::hypot(c.x - o.at.x, c.z - o.at.z) > 12.f && std::hypot(c.x - o.target.x, c.z - o.target.z) > 12.f;
     }
-    if (apart && PathClear(s.at, c, place.lowWalls)) {
+    if (apart && !KeptOut(place, s.at, c) && PathClear(s.at, c, place.lowWalls)) {
       s.target = c;
       return;
     }

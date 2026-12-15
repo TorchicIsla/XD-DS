@@ -435,6 +435,18 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
       if (lw->kind != json::Value::Kind::Bool) return why = o.place + ": low_walls is true or false" + At(*lw), false;
       o.lowWalls = lw->boolean;
     }
+    if (const json::Value* ko = Field(e, "keep_out"); ko != nullptr) {
+      if (ko->kind != json::Value::Kind::Array || ko->items.size() > 16) return why = o.place + ": keep_out is a list of at most 16 places" + At(*ko), false;
+      for (const json::Value& k : ko->items) {
+        Overworld::KeepOut q;
+        const bool circle = k.kind == json::Value::Kind::Array && k.items.size() == 3, box = k.kind == json::Value::Kind::Array && k.items.size() == 4;
+        if ((!circle && !box) || !Decimal(k.items[0], q.a) || !Decimal(k.items[1], q.b) || !Decimal(k.items[2], q.c) || (box && !Decimal(k.items[3], q.d)) ||
+            (circle && q.c <= 0.f) || (box && (q.c <= q.a || q.d <= q.b)))
+          return why = o.place + ": a keep_out place is a circle [x, z, r] or a box [x0, z0, x1, z1]" + At(k), false;
+        q.box = box;
+        o.keepOut.push_back(q);
+      }
+    }
     if (!ReadWildMons(e, o.place, o.pokemon, why)) return false;
     bool common = false;
     for (const GrassMon& m : o.pokemon) common = common || (!m.rare && !m.afterStory && !m.complete && !m.night);

@@ -6,6 +6,7 @@
 #ifndef XD_ORRE_DS_DATA_H
 #define XD_ORRE_DS_DATA_H
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -112,10 +113,17 @@ struct Overworld {
   struct Scenery {
     int nat = 0;
     uint32_t row = 0;
-    bool surface = false;
+    enum class Kind { kCircle, kSurface, kDrift, kPerch, kLeap } kind = Kind::kCircle;
+    bool surface = false;  // (kind == kSurface)
     float x = 0.f, y = 0.f, z = 0.f, radius = 30.f, height = 15.f, speed = 0.5f, rise = 40.f, size = 1.f;
+    float dirX = 0.f, dirZ = 1.f, span = 14.f, every = 3.f;  // leap: its way, how far, how often (s)
+    std::vector<std::array<float, 4>> perches;               // perch: x, y, z, the way it faces (one per count)
     int count = 1;
     bool day = false, night = false;  // only by day (6 am to 7 pm) / only at night
+    /* 1.0: in reach, a battle: "lands" (a circling bird now and then lands on a free spot of the place) or "hover" (a low
+       one stops by the player); levels as the place's Pokemon, never under min_level (an evolved one) */
+    bool lands = false, hover = false;
+    uint8_t low = 5, high = 5, minLevel = 1;
   };
   std::vector<Scenery> scenery;
 };

@@ -378,7 +378,8 @@ bool sFishing = false;  // 0.5.9.1: this grass battle is a hooked fish (the comp
    the place (a rare one about 1 visit in 10). Models load one at a time, in a thread of the room, like the Unown's. */
 using Over = xd::orreds::Overworld;
 struct OverSlot {
-  int spot = -1;  // index in the place's spots
+  int spot = -1;  // index in the place's spots (1.0: 100 + n for a scenery Pokemon's own slot)
+  int deco = -1;  // 1.0: this slot is scenery Pokemon n's while it is in reach (landed, or hovering by the player)
   uint32_t row = 0;
   uint8_t level = 0;
   void* seq = nullptr;
@@ -407,6 +408,13 @@ struct DecoSlot {
   int state = 0;  // surfacing: 0 under, waiting; 1 coming up; 2 up; 3 going down
   double stateAt = 0, nextAt = 0;
   bool spouted = false;
+  /* 1.0, reach: its own slot among the town Pokemon (-1: none, it never comes in reach), the landing (0 circling, 1 gliding
+     down, 2 landed, 3 rising back), where it went down from and to, hovering by the player, gone (caught or beaten) */
+  int slot = -1, land = 0, landSpot = -1;
+  UfVec from{}, to{};
+  bool hovering = false, gone = false;
+  double hoverAt = 0, lost = 0;  // when it stopped to hover; the circling time it lost meanwhile
+  int leapNo = -1;
 };
 struct OverState {
   int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
@@ -1042,6 +1050,15 @@ void OverPlan(int32_t room) {
     for (int k = 0; k < sc.count; k++) {
       DecoSlot d;
       d.q = q, d.k = k, d.phase = static_cast<float>(k) * 2.1f + static_cast<float>(GrassRandom() % 628) / 100.f;
+      if (sc.lands || sc.hover) {  // its own town Pokemon slot, empty (no model) until it comes in reach
+        OverSlot t;
+        t.spot = 100 + static_cast<int>(O.deco.size()), t.deco = static_cast<int>(O.deco.size()), t.row = sc.row, t.loaded = true;
+        xd::orreds::GrassMon m;
+        m.low = sc.low, m.high = sc.high;
+        t.level = std::max(sc.minLevel, WildLevel(o.story, o.storyLow, o.storyHigh, m));
+        d.slot = static_cast<int>(O.slots.size());
+        O.slots.push_back(t);
+      }
       O.deco.push_back(d);
     }
   }
@@ -1145,56 +1162,181 @@ int32_t DecoSpawnThread() {
     GSmodelSetPosition(m, &at);
     GSmodelSetRotation(m, &face);
     GSmodelSetScale(m, &scale);
-    Sequence_SetVisibility(seq, !q.surface);
+    Sequence_SetVisibility(seq, !q.surface && q.kind != xd::orreds::Overworld::Scenery::Kind::kLeap);
     Sequence_DoAnimation(seq, 0);
     d.seq = seq, d.model = m;
     d.state = 0, d.stateAt = DecoNow(), d.nextAt = d.stateAt + 8.0 + static_cast<double>(GrassRandom() % 12);
   }
   d.loaded = true;
-  std::fprintf(stderr, "[scenery] row %u (%s): %s\n", static_cast<unsigned>(q.row), q.surface ? "comes up out of the water now and then" : "circles", m != nullptr ? "shown" : "the model did not load");
+  static const char* const kKind[] = {"circles", "comes up out of the water now and then", "floats on the water", "perches", "leaps out of the water"};
+  std::fprintf(stderr, "[scenery] row %u %s%s: %s\n", static_cast<unsigned>(q.row), kKind[static_cast<int>(q.kind)], q.lands ? " (lands now and then: a battle)" : q.hover ? " (stops by you: a battle)" : "", m != nullptr ? "shown" : "the model did not load");
   O.loading = false;
   return 1;
 }
-/* one game frame of the scenery: birds round their circle, the big one up and down */
+/* 1.0: a scenery Pokemon comes in reach: its model in its own town Pokemon slot (A next to it: its battle, as the town's) */
+void DecoLink(DecoSlot& d, const UfVec& ground, float face) {
+  if (d.slot < 0 || d.slot >= static_cast<int>(O.slots.size())) return;
+  OverSlot& t = O.slots[static_cast<size_t>(d.slot)];
+  if (t.gone) return;
+  t.seq = d.seq, t.model = d.model, t.at = ground, t.home = ground, t.target = ground, t.face = UfVec{0.f, face, 0.f};
+  std::fprintf(stderr, "[scenery] row %u is in reach at (%.1f %.1f %.1f): A for a battle\n", static_cast<unsigned>(t.row), ground.x, ground.y, ground.z);
+}
+void DecoUnlink(DecoSlot& d) {
+  if (d.slot < 0 || d.slot >= static_cast<int>(O.slots.size())) return;
+  OverSlot& t = O.slots[static_cast<size_t>(d.slot)];
+  if (!t.gone) t.seq = nullptr, t.model = nullptr;
+}
+/* a free spot of the place to land on: no town Pokemon there or on its way, not right by the player, the nearest to where
+   it circles (-1: none) */
+int DecoFreeSpot(const xd::orreds::Overworld& place, float x, float z, const UfVec& hero) {
+  int best = -1;
+  float bestD = 1e9f;
+  for (int i = 0; i < static_cast<int>(place.spots.size()); i++) {
+    const auto& p = place.spots[static_cast<size_t>(i)];
+    if (std::hypot(p.x - hero.x, p.z - hero.z) < 25.f) continue;
+    bool taken = false;
+    for (const OverSlot& o : O.slots)
+      if (o.seq != nullptr && !o.gone && (std::hypot(o.at.x - p.x, o.at.z - p.z) < 15.f || std::hypot(o.target.x - p.x, o.target.z - p.z) < 15.f)) taken = true;
+    for (const DecoSlot& d : O.deco)
+      if (d.landSpot == i && d.land != 0) taken = true;
+    const float dd = std::hypot(p.x - x, p.z - z);
+    if (!taken && dd < bestD && dd < 260.f) best = i, bestD = dd;
+  }
+  return best;
+}
+/* one game frame of the scenery: birds round their circle (landing now and then, or stopping by the player), floaters on
+   the water, perchers, leapers, the big one up and down */
 void DecoStep() {
-  if (O.place < 0 || O.fought || fightIsFight() != 0 || GSfloorIsFloorPushed()) return;
+  if (O.place < 0 || O.fought || fightIsFight() != 0 || GSfloorIsFloorPushed() || O.crySlot >= 0) return;
   const auto& place = xd::orreds::Current().overworld[static_cast<size_t>(O.place)];
   const double now = DecoNow();
-  for (DecoSlot& d : O.deco) {
-    if (d.model == nullptr || d.q >= static_cast<int>(place.scenery.size())) continue;
+  UfVec hero{};
+  peopleGetPos(0, 0x64, &hero);
+  using K = xd::orreds::Overworld::Scenery::Kind;
+  for (int di = 0; di < static_cast<int>(O.deco.size()); di++) {
+    DecoSlot& d = O.deco[static_cast<size_t>(di)];
+    if (d.model == nullptr || d.gone || d.q >= static_cast<int>(place.scenery.size())) continue;
     const auto& q = place.scenery[static_cast<size_t>(d.q)];
-    if (!q.surface) {
-      /* each of a flock on its own circle: a little smaller and higher than the last, every other one the other way round */
-      const float r = q.radius * (1.f - 0.22f * static_cast<float>(d.k)), w = q.speed * (d.k % 2 == 0 ? 1.f : -1.15f);
-      const float t = static_cast<float>(std::fmod(now, 10000.0)), a = d.phase + w * t;
-      UfVec at{q.x + r * std::cos(a), q.y + q.height + 8.f * static_cast<float>(d.k) + 3.f * std::sin(t * 1.3f + d.phase), q.z + r * std::sin(a)};
-      UfVec face{0.f, std::atan2(-std::sin(a) * w, std::cos(a) * w), 0.f};  // the way it flies
-      GSmodelSetPosition(d.model, &at);
-      GSmodelSetRotation(d.model, &face);
+    if (d.slot >= 0 && d.slot < static_cast<int>(O.slots.size()) && O.slots[static_cast<size_t>(d.slot)].gone) {
+      d.gone = true, d.model = nullptr, d.seq = nullptr;  // caught or beaten: its slot hides it; gone this visit
       continue;
     }
-    /* the big one: under and out of sight, then 2 s coming up (a burst), 6 s up (a spout), 2 s going down (rings) */
-    const float up = q.y - q.height, under = up - q.rise, k = static_cast<float>(now - d.stateAt);
-    const float fx = std::sin(d.yaw), fz = std::cos(d.yaw), big = 8.f * q.size;
-    float y = under;
-    if (d.state == 0 && now >= d.nextAt) {
-      d.state = 1, d.stateAt = now, d.yaw = static_cast<float>(GrassRandom() % 628) / 100.f, d.spouted = false;
-      Sequence_SetVisibility(d.seq, true);
-      PortXD_WorldSplash(q.x, q.y, q.z, 0, big);
-    } else if (d.state == 1) {
-      const float u = std::min(1.f, k / 2.f);
-      y = under + q.rise * u * u * (3.f - 2.f * u);
-      if (k >= 2.f) d.state = 2, d.stateAt = now;
-    } else if (d.state == 2) {
-      y = up;
-      if (!d.spouted && k >= 1.2f) d.spouted = true, PortXD_WorldSplash(q.x + fx * 28.f * q.size, q.y + 14.f * q.size, q.z + fz * 28.f * q.size, 1, 6.f * q.size);  // its blowhole: on top, toward its head
-      if (k >= 6.f) d.state = 3, d.stateAt = now, PortXD_WorldSplash(q.x, q.y, q.z, 2, big * 1.2f);
-    } else if (d.state == 3) {
-      const float u = std::min(1.f, k / 2.f);
-      y = up - q.rise * u * u * (3.f - 2.f * u);
-      if (k >= 2.f) d.state = 0, d.stateAt = now, d.nextAt = now + 45.0 + static_cast<double>(GrassRandom() % 55), Sequence_SetVisibility(d.seq, false);
+    UfVec at{}, face{};
+    if (q.kind == K::kCircle) {
+      /* each of a flock on its own circle: a little smaller and higher than the last, every other one the other way round */
+      const float r = q.radius * (1.f - 0.22f * static_cast<float>(d.k)), w = q.speed * (d.k % 2 == 0 ? 1.f : -1.15f);
+      const auto circle = [&](double tt, UfVec& p, float& yaw) {
+        const float t = static_cast<float>(std::fmod(tt - d.lost, 10000.0)), a = d.phase + w * t;
+        p = UfVec{q.x + r * std::cos(a), q.y + q.height + 8.f * static_cast<float>(d.k) + 3.f * std::sin(t * 1.3f + d.phase), q.z + r * std::sin(a)};
+        yaw = std::atan2(-std::sin(a) * w, std::cos(a) * w);  // the way it flies
+      };
+      float yaw = 0.f;
+      circle(now, at, yaw);
+      /* hover: a low one stops by the player (in reach, a battle) and goes on when the player leaves */
+      if (q.hover && d.land == 0) {
+        const float hd = std::hypot(hero.x - at.x, hero.z - at.z);
+        if (!d.hovering && hd < 18.f && std::fabs(hero.y - q.y) < 12.f) {
+          d.hovering = true, d.hoverAt = now, d.from = at, d.to = UfVec{0.f, yaw, 0.f};
+          DecoLink(d, UfVec{at.x, q.y, at.z}, yaw);
+        }
+        if (d.hovering) {
+          at = d.from, yaw = d.to.y;
+          const UfVec fh{hero.x - at.x, 0.f, hero.z - at.z};
+          yaw = std::atan2(fh.x, fh.z);  // it turns to the player
+          if (hd > 32.f) DecoUnlink(d), d.hovering = false, d.lost += now - d.hoverAt;  // the player left: it flies on
+        }
+      }
+      /* lands: now and then it glides down to a free spot (3 s), stays (in reach, a battle) and rises back to its circle */
+      if (q.lands && !d.hovering) {
+        if (d.nextAt == 0) d.nextAt = now + 20.0 + static_cast<double>(GrassRandom() % 40);
+        const float k = static_cast<float>(now - d.stateAt);
+        if (d.land == 0 && now >= d.nextAt) {
+          const int sp = DecoFreeSpot(place, q.x, q.z, hero);
+          if (sp >= 0) {
+            const auto& p = place.spots[static_cast<size_t>(sp)];
+            d.land = 1, d.stateAt = now, d.landSpot = sp, d.from = at, d.to = UfVec{p.x, p.y, p.z};
+            std::fprintf(stderr, "[scenery] row %u comes down to spot %d\n", static_cast<unsigned>(q.row), sp);
+          } else {
+            d.nextAt = now + 15.0;
+          }
+        }
+        if (d.land == 1) {
+          const float u = std::min(1.f, k / 3.f), e = u * u * (3.f - 2.f * u);
+          at = UfVec{d.from.x + (d.to.x - d.from.x) * e, d.from.y + (d.to.y - d.from.y) * e + 6.f * std::sin(u * 3.14159265f), d.from.z + (d.to.z - d.from.z) * e};
+          yaw = std::atan2(d.to.x - d.from.x, d.to.z - d.from.z);
+          if (u >= 1.f) d.land = 2, d.stateAt = now, d.spouted = false, DecoLink(d, d.to, yaw), d.from.y = yaw;  // (from.y: the way it faces, landed)
+        } else if (d.land == 2) {
+          at = d.to, yaw = d.from.y;
+          /* it stays 25 to 40 s, and while the player is near it waits */
+          const bool near = std::hypot(hero.x - d.to.x, hero.z - d.to.z) < 30.f;
+          if (k > 25.f + static_cast<float>(di % 4) * 5.f && !near) {
+            DecoUnlink(d), d.land = 3, d.stateAt = now, d.from = d.to;
+            std::fprintf(stderr, "[scenery] row %u flies off again\n", static_cast<unsigned>(q.row));
+          }
+        } else if (d.land == 3) {
+          UfVec back{};
+          float by = 0.f;
+          circle(now, back, by);
+          const float u = std::min(1.f, k / 3.f), e = u * u * (3.f - 2.f * u);
+          at = UfVec{d.from.x + (back.x - d.from.x) * e, d.from.y + (back.y - d.from.y) * e, d.from.z + (back.z - d.from.z) * e};
+          yaw = std::atan2(back.x - d.from.x, back.z - d.from.z);
+          if (u >= 1.f) d.land = 0, d.landSpot = -1, d.nextAt = now + 40.0 + static_cast<double>(GrassRandom() % 50);
+        }
+      }
+      face = UfVec{0.f, yaw, 0.f};
+    } else if (q.kind == K::kDrift) {
+      /* floating round a little loop on the water, bobbing; a ripple now and then */
+      const float r = q.radius * (1.f - 0.3f * static_cast<float>(d.k)), w = q.speed * (d.k % 2 == 0 ? 1.f : -1.f);
+      const float t = static_cast<float>(std::fmod(now, 10000.0)), a = d.phase + w * t;
+      at = UfVec{q.x + r * std::cos(a), q.y + q.height + 0.25f * std::sin(t * 2.f + d.phase), q.z + r * std::sin(a)};
+      face = UfVec{0.f, std::atan2(-std::sin(a) * w, std::cos(a) * w), 0.f};
+      if (now >= d.nextAt) d.nextAt = now + 2.2 + static_cast<double>(GrassRandom() % 10) / 10.0, PortXD_WorldSplash(at.x, q.y, at.z, 2, 1.2f * q.size);
+    } else if (q.kind == K::kPerch) {
+      const auto& p = q.perches[static_cast<size_t>(std::min(d.k, static_cast<int>(q.perches.size()) - 1))];
+      at = UfVec{p[0], p[1], p[2]}, face = UfVec{0.f, p[3], 0.f};
+    } else if (q.kind == K::kLeap) {
+      /* out of the water every few seconds: an arc along its way, a splash at each end */
+      const double per = std::max(1.5f, q.every), air = 1.0;
+      const double tt = now + static_cast<double>(d.phase);
+      const int no = static_cast<int>(tt / per);
+      const float u = static_cast<float>((tt - no * per) / air);
+      if (u > 1.f) {
+        Sequence_SetVisibility(d.seq, false);
+        continue;
+      }
+      if (no != d.leapNo) {
+        d.leapNo = no;
+        Sequence_SetVisibility(d.seq, true);
+        PortXD_WorldSplash(q.x - q.dirX * q.span * 0.4f, q.y, q.z - q.dirZ * q.span * 0.4f, 0, 0.8f * q.size);
+        d.spouted = false;
+      }
+      if (u > 0.85f && !d.spouted) d.spouted = true, PortXD_WorldSplash(q.x + q.dirX * q.span * 0.4f, q.y, q.z + q.dirZ * q.span * 0.4f, 0, 0.8f * q.size);
+      at = UfVec{q.x + q.dirX * q.span * (u - 0.5f), q.y - 4.f + q.height * 4.f * u * (1.f - u), q.z + q.dirZ * q.span * (u - 0.5f)};
+      face = UfVec{0.f, std::atan2(q.dirX, q.dirZ), 0.f};
+    } else {
+      /* the big one: under and out of sight, then 2 s coming up (a burst), 6 s up (a spout), 2 s going down (rings) */
+      const float up = q.y - q.height, under = up - q.rise, k = static_cast<float>(now - d.stateAt);
+      const float fx = std::sin(d.yaw), fz = std::cos(d.yaw), big = 8.f * q.size;
+      float y = under;
+      if (d.state == 0 && now >= d.nextAt) {
+        d.state = 1, d.stateAt = now, d.yaw = static_cast<float>(GrassRandom() % 628) / 100.f, d.spouted = false;
+        Sequence_SetVisibility(d.seq, true);
+        PortXD_WorldSplash(q.x, q.y, q.z, 0, big);
+      } else if (d.state == 1) {
+        const float u = std::min(1.f, k / 2.f);
+        y = under + q.rise * u * u * (3.f - 2.f * u);
+        if (k >= 2.f) d.state = 2, d.stateAt = now;
+      } else if (d.state == 2) {
+        y = up;
+        if (!d.spouted && k >= 1.2f) d.spouted = true, PortXD_WorldSplash(q.x + fx * 28.f * q.size, q.y + 14.f * q.size, q.z + fz * 28.f * q.size, 1, 6.f * q.size);  // its blowhole: on top, toward its head
+        if (k >= 6.f) d.state = 3, d.stateAt = now, PortXD_WorldSplash(q.x, q.y, q.z, 2, big * 1.2f);
+      } else if (d.state == 3) {
+        const float u = std::min(1.f, k / 2.f);
+        y = up - q.rise * u * u * (3.f - 2.f * u);
+        if (k >= 2.f) d.state = 0, d.stateAt = now, d.nextAt = now + 45.0 + static_cast<double>(GrassRandom() % 55), Sequence_SetVisibility(d.seq, false);
+      }
+      at = UfVec{q.x, y, q.z}, face = UfVec{0.f, d.yaw, 0.f};
     }
-    UfVec at{q.x, y, q.z}, face{0.f, d.yaw, 0.f};
     GSmodelSetPosition(d.model, &at);
     GSmodelSetRotation(d.model, &face);
   }
@@ -1529,11 +1671,16 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   if (O.fought) {
     O.fought = false;
     for (OverSlot& s : O.slots) {
+      if (s.deco >= 0) {  // 1.0: a scenery Pokemon's slot: empty again (it comes back up in the air, never as a standing one)
+        s.seq = nullptr, s.model = nullptr, s.loaded = true;
+        continue;
+      }
       if (s.seq == nullptr && s.loaded) continue;
       s.seq = nullptr, s.model = nullptr, s.walker.reset(), s.pace = 0.f, s.walked = 0;
       s.loaded = s.gone;  // the gone one is not loaded again
     }
-    for (DecoSlot& d : O.deco) d.seq = nullptr, d.model = nullptr, d.loaded = false, d.state = 0;  // 1.0: the scenery too
+    for (DecoSlot& d : O.deco)  // 1.0: the scenery too (the caught or beaten one stays gone)
+      d.seq = nullptr, d.model = nullptr, d.loaded = d.gone, d.state = 0, d.land = 0, d.landSpot = -1, d.hovering = false, d.nextAt = 0, d.leapNo = -1;
     sRoomThreads++, O.walkThread = false, O.decoThread = false;  // 1.0: their threads start again (an old one left running stops)
     O.loading = false;
     std::fprintf(stderr, "[overworld] after a battle: the room was loaded again, so its Pokemon are loaded again too\n");

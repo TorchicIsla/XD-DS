@@ -454,14 +454,19 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
         if (d.kind != json::Value::Kind::Object) return why = o.place + ": a scenery Pokemon is a {\"species\", \"kind\", \"at\"} block" + At(d), false;
         if (!Species(Field(d, "species"), q.nat, q.row, why)) return why = o.place + ": scenery: " + why, false;
         const json::Value* kind = Field(d, "kind");
-        if (kind == nullptr || kind->kind != json::Value::Kind::String || (kind->text != "circle" && kind->text != "surface"))
-          return why = o.place + ": a scenery Pokemon's kind is \"circle\" or \"surface\"" + At(d), false;
-        q.surface = kind->text == "surface";
+        using K = Overworld::Scenery::Kind;
+        static const std::pair<const char*, K> kinds[] = {{"circle", K::kCircle}, {"surface", K::kSurface}, {"drift", K::kDrift}, {"perch", K::kPerch}, {"leap", K::kLeap}};
+        bool known = false;
+        for (const auto& [name, k] : kinds)
+          if (kind != nullptr && kind->kind == json::Value::Kind::String && kind->text == name) q.kind = k, known = true;
+        if (!known) return why = o.place + ": a scenery Pokemon's kind is circle, surface, drift, perch or leap" + At(d), false;
+        q.surface = q.kind == K::kSurface;
         const json::Value* at = Field(d, "at");
         if (at == nullptr || at->kind != json::Value::Kind::Array || at->items.size() != 3 || !Decimal(at->items[0], q.x) || !Decimal(at->items[1], q.y) ||
             !Decimal(at->items[2], q.z))
           return why = o.place + ": a scenery Pokemon's at is [x, y, z]" + At(d), false;
-        const std::pair<const char*, float*> nums[] = {{"radius", &q.radius}, {"height", &q.height}, {"speed", &q.speed}, {"rise", &q.rise}, {"size", &q.size}};
+        const std::pair<const char*, float*> nums[] = {{"radius", &q.radius}, {"height", &q.height}, {"speed", &q.speed}, {"rise", &q.rise}, {"size", &q.size},
+                                                       {"span", &q.span}, {"every", &q.every}};
         for (const auto& [name, to] : nums)
           if (const json::Value* v = Field(d, name); v != nullptr && (!Decimal(*v, *to) || *to < -500.f || *to > 500.f))
             return why = o.place + ": scenery " + name + " is a number" + At(*v), false;
@@ -471,12 +476,44 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
           if (!Whole(*c, 1, 4, cn)) return why = o.place + ": scenery count is 1 to 4" + At(*c), false;
           q.count = static_cast<int>(cn);
         }
-        const std::pair<const char*, bool*> flags[] = {{"day", &q.day}, {"night", &q.night}};
+        if (const json::Value* dv = Field(d, "dir"); dv != nullptr) {
+          if (dv->kind != json::Value::Kind::Array || dv->items.size() != 2 || !Decimal(dv->items[0], q.dirX) || !Decimal(dv->items[1], q.dirZ))
+            return why = o.place + ": scenery dir is [x, z]" + At(*dv), false;
+          const float l = std::sqrt(q.dirX * q.dirX + q.dirZ * q.dirZ);
+          if (l < 1e-3f) return why = o.place + ": scenery dir has no length" + At(*dv), false;
+          q.dirX /= l, q.dirZ /= l;
+        }
+        if (const json::Value* pv = Field(d, "perches"); pv != nullptr) {
+          if (pv->kind != json::Value::Kind::Array || pv->items.size() > 4) return why = o.place + ": scenery perches is a list of up to 4 [x, y, z, face]" + At(*pv), false;
+          for (const json::Value& e4 : pv->items) {
+            std::array<float, 4> a4{};
+            if (e4.kind != json::Value::Kind::Array || e4.items.size() != 4 || !Decimal(e4.items[0], a4[0]) || !Decimal(e4.items[1], a4[1]) || !Decimal(e4.items[2], a4[2]) ||
+                !Decimal(e4.items[3], a4[3]))
+              return why = o.place + ": a perch is [x, y, z, face]" + At(e4), false;
+            q.perches.push_back(a4);
+          }
+        }
+        if (q.kind == Overworld::Scenery::Kind::kPerch && static_cast<int>(q.perches.size()) < q.count)
+          return why = o.place + ": a perching scenery Pokemon needs a perch for each of its count" + At(d), false;
+        if (const json::Value* lv = Field(d, "levels"); lv != nullptr) {
+          uint32_t lo = 0, hi = 0;
+          if (lv->kind != json::Value::Kind::Array || lv->items.size() != 2 || !Whole(lv->items[0], 1, 100, lo) || !Whole(lv->items[1], 1, 100, hi) || lo > hi)
+            return why = o.place + ": scenery levels is [lowest, highest], 1 to 100" + At(*lv), false;
+          q.low = static_cast<uint8_t>(lo), q.high = static_cast<uint8_t>(hi);
+        }
+        if (const json::Value* mv = Field(d, "min_level"); mv != nullptr) {
+          uint32_t ml = 0;
+          if (!Whole(*mv, 1, 100, ml)) return why = o.place + ": scenery min_level is 1 to 100" + At(*mv), false;
+          q.minLevel = static_cast<uint8_t>(ml);
+        }
+        const std::pair<const char*, bool*> flags[] = {{"day", &q.day}, {"night", &q.night}, {"lands", &q.lands}, {"hover", &q.hover}};
         for (const auto& [flag, to] : flags)
           if (const json::Value* f = Field(d, flag)) {
             if (f->kind != json::Value::Kind::Bool) return why = o.place + ": scenery " + flag + " is true or false" + At(*f), false;
             *to = f->boolean;
           }
+        if ((q.lands || q.hover) && q.kind != Overworld::Scenery::Kind::kCircle)
+          return why = o.place + ": only circling scenery Pokemon can land or hover" + At(d), false;
         o.scenery.push_back(q);
       }
     }

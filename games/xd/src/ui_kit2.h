@@ -30,6 +30,9 @@ std::vector<uint8_t> DiscFile(const char* name);
 bool RawTexture(uint32_t resId, std::vector<uint8_t>& out);
 bool DecodeTexture(const uint8_t* texture, size_t size, std::vector<uint8_t>& rgba, int& w, int& h);
 
+/* 1.0: a picture for the overlay from RGBA pixels (w * h * 4), made once by its caller (the fishing splash) */
+ImTextureID MakeTexture(int w, int h, const uint8_t* rgba);
+
 void Reset();
 int Count();
 

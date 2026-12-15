@@ -8,6 +8,7 @@
      drawing, as the shiny sparkles of field_pokemon.cpp), with a sway while waiting, a dip on each bite and a pull on the hook.
    They run on threads of the room, as the game's own scripts do these things. */
 #include "xd_locomotion.h"
+#include "ui_kit2.h"
 
 #include <imgui.h>
 #include <port_imgui.h>
@@ -16,6 +17,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <string>
 #include <mutex>
@@ -55,6 +57,7 @@ struct FishWalkHit {
 int32_t GScolsys2WalkGetHeight(float* pos, FishWalkHit* hits);  // the ground under a point (up to 8 floors)
 bool GScolsys2HitCollision(float* start, float* end, float radius, float* hitOut);
 void* PortXD_FishBallModel(void);  // field_ball.cpp: the game's own Poke Ball, in this room (1.0)
+const uint8_t* PortXD_FishSplashPicture(int i, int* w, int* h);  // field_ball.cpp: the splash's pictures from the disc (1.0)
 uint32_t PortXD_FloorMapId(void);  // field_ball.cpp: this room's map model (its resource number's top half)
 void GSmodelSetPosition(void* model, float* position);
 void GSmodelSetRotation(void* model, float* rotation);
@@ -312,6 +315,17 @@ struct Draw {
   int ropeN = 0;
   float body[3] = {};  // his feet: the rod's faces behind his body are left out (the picture is drawn over the game's)
   bool ball3d = false;  // 1.0: the game's own Poke Ball floats there (the drawn one only when it can't be had)
+  /* 1.0: the splash, from the game's own water pictures (Splash below): each a picture (0 foam, 1 puff, 2 drop, 3 streak,
+     4 double ring, 5 thin ring) at a place, its size in units and how clear; rings lie flat on the water */
+  struct Sprite {
+    float p[3] = {};
+    float size = 0, alpha = 0;
+    int pic = 0;
+    bool flat = false;
+  };
+  Sprite spr[40];
+  int nSpr = 0;
+  bool splashPics = false;  // the pictures were read (from the game's thread; the drawing makes them into textures)
   double until = 0;  // drawn only until a little after the game last placed it: when the battle's wipe starts, the pose's
                      // thread stops with its room and the rod goes at once (the Thor: it stayed through the transition)
 } sDraw;
@@ -542,7 +556,39 @@ void DrawRod() {
     for (int i = 0; i < 6; i++) to(d.path[i]);
     for (int i = 1; i < d.ropeN; i++) to(d.rope[i]);
     const float r = width(0.75f, df, 6.f);  // big enough to read on the water (the old flat one was)
-    if (d.splash > 0.f) dl->AddCircle(ImVec2(f.x, f.y + r * 0.3f), r * 2.0f, IM_COL32(255, 255, 255, static_cast<int>(200 * d.splash)), 0, 2.f * sc);  // a splash ring
+    /* 1.0: the splash from the game's own pictures (SplashStep); the old drawn ring when they can't be had */
+    static ImTextureID tex[6] = {};
+    static bool made = false;
+    if (d.splashPics && !made) {
+      made = true;
+      for (int i = 0; i < 6; i++) {
+        int w = 0, h = 0;
+        if (const uint8_t* px = PortXD_FishSplashPicture(i, &w, &h)) tex[i] = xd::kit2::MakeTexture(w, h, px);
+      }
+    }
+    if (made && tex[0]) {
+      for (int i = 0; i < d.nSpr; i++) {
+        const Draw::Sprite& s = d.spr[i];
+        const ImU32 col = IM_COL32(235, 245, 255, std::clamp(static_cast<int>(255 * s.alpha), 0, 255));
+        if (!tex[s.pic]) continue;
+        if (s.flat) {  // a ring lying on the water, seen in perspective
+          const float c[4][3] = {{s.p[0] - s.size, s.p[1], s.p[2] - s.size}, {s.p[0] + s.size, s.p[1], s.p[2] - s.size},
+                                 {s.p[0] + s.size, s.p[1], s.p[2] + s.size}, {s.p[0] - s.size, s.p[1], s.p[2] + s.size}};
+          ImVec2 q[4];
+          bool all = true;
+          for (int k = 0; k < 4 && all; k++) all = ToPicture(view, p11, p00, c[k], x0, y0, sc, &q[k], nullptr);
+          if (all) dl->AddImageQuad(tex[s.pic], q[0], q[1], q[2], q[3], ImVec2(0, 0), ImVec2(1, 0), ImVec2(1, 1), ImVec2(0, 1), col);
+        } else {
+          ImVec2 c;
+          float dep = 1;
+          if (!ToPicture(view, p11, p00, s.p, x0, y0, sc, &c, &dep)) continue;
+          const float half = width(s.size, dep, 1.f);
+          dl->AddImage(tex[s.pic], ImVec2(c.x - half, c.y - half), ImVec2(c.x + half, c.y + half), ImVec2(0, 0), ImVec2(1, 1), col);
+        }
+      }
+    } else if (d.splash > 0.f) {
+      dl->AddCircle(ImVec2(f.x, f.y + r * 0.3f), r * 2.0f, IM_COL32(255, 255, 255, static_cast<int>(200 * d.splash)), 0, 2.f * sc);  // a splash ring
+    }
     /* the float is a Poke Ball (the Thor: "make the bob itself the Poke Ball"), shaded as a ball lit from the upper left;
        1.0: only when the game's own ball model could not be had (field_ball.cpp) */
     if (!d.ball3d) {
@@ -805,6 +851,81 @@ void LineStep(V3 tip, float dt, float water, LineMode mode, V3 target, float flo
     if (l.p[i].y < water) l.p[i].y = water;
 }
 
+/* 1.0: the splash (the Thor: "real game splash effects"). Pieces of the game's own Water Gun hit: when the float lands,
+   a foam burst, drops flying up and falling back and two rings spreading; while it waits, a ring now and then; at each
+   tug of a bite a ring and a few drops; on the catch a bigger burst. They move by the clock, like the line. */
+struct SplashBit {
+  V3 at{}, v{};
+  double born = 0;
+  float life = 1, size = 1, grow = 1, alpha = 1;
+  int pic = 0;
+  bool flat = false, falls = false;
+};
+struct SplashState {
+  std::vector<SplashBit> bits;
+  double cast = -1, nextRing = 0, nextTug = 0;
+  bool landed = false;
+  int phase = 0;
+} sSplashSim;
+float Rnd() { return static_cast<float>(std::rand() % 1000) / 1000.f; }
+void SplashBurst(V3 at, float water, double now, float big) {
+  auto& b = sSplashSim.bits;
+  b.push_back({V3{at.x, water + 0.6f * big, at.z}, {}, now, 0.45f, 3.2f * big, 1.7f, 0.95f, 0, false, false});
+  b.push_back({V3{at.x, water + 0.3f, at.z}, {}, now, 0.7f, 4.5f * big, 1.5f, 0.6f, 1, false, false});
+  const int drops = static_cast<int>(5 + 9 * big);
+  for (int i = 0; i < drops; i++) {
+    const float a = Rnd() * 6.2831853f, out = (2.5f + 4.f * Rnd()) * big, up = (9.f + 9.f * Rnd()) * std::sqrt(big);
+    b.push_back({V3{at.x, water + 0.4f, at.z}, V3{std::cos(a) * out, up, std::sin(a) * out}, now + 0.03 * Rnd(), 1.2f, (0.7f + 0.5f * Rnd()) * big, 1.f, 0.9f,
+                 Rnd() < 0.4f ? 3 : 2, false, true});
+  }
+  b.push_back({V3{at.x, water + 0.05f, at.z}, {}, now, 1.1f, 2.0f * big, 4.5f, 0.85f, 4, true, false});
+  b.push_back({V3{at.x, water + 0.05f, at.z}, {}, now + 0.18, 1.2f, 1.5f * big, 5.f, 0.7f, 5, true, false});
+}
+void SplashRing(V3 at, float water, double now, float big, float alpha) {
+  sSplashSim.bits.push_back({V3{at.x, water + 0.05f, at.z}, {}, now, 1.3f, 1.2f * big, 4.5f, alpha, 5, true, false});
+}
+void SplashDrops(V3 at, float water, double now, int n) {
+  for (int i = 0; i < n; i++) {
+    const float a = Rnd() * 6.2831853f, out = 1.5f + 2.f * Rnd();
+    sSplashSim.bits.push_back({V3{at.x, water + 0.3f, at.z}, V3{std::cos(a) * out, 6.f + 5.f * Rnd(), std::sin(a) * out}, now, 1.f, 0.6f + 0.3f * Rnd(), 1.f, 0.85f, 2, false, true});
+  }
+}
+/* this frame's splash: new pieces from what the float did, the old ones moved on; out to the drawing */
+void SplashStep(double now, V3 fl, float water, Draw& d) {
+  SplashState& z = sSplashSim;
+  if (z.cast != S.startedAt) z = SplashState{}, z.cast = S.startedAt;
+  const V3 at{fl.x, water, fl.z};
+  if (sLine.landed && !z.landed) SplashBurst(at, water, now, 0.75f), z.nextRing = now + 1.4;
+  z.landed = sLine.landed;
+  if (S.phase != z.phase) {
+    if (S.phase == 1) SplashBurst(at, water, now, 0.5f), z.nextTug = now + 0.3;
+    if (S.phase == 2) SplashBurst(at, water, now, 1.25f);
+    z.phase = S.phase;
+  }
+  if (S.phase == 0 && z.landed && now >= z.nextRing) SplashRing(at, water, now, 0.9f, 0.55f), z.nextRing = now + 1.5 + 0.6 * Rnd();
+  if (S.phase == 1 && now >= z.nextTug) SplashRing(at, water, now, 1.1f, 0.75f), SplashDrops(at, water, now, 2 + std::rand() % 3), z.nextTug = now + 0.28 + 0.12 * Rnd();
+  d.nSpr = 0;
+  std::vector<SplashBit> keep;
+  for (const SplashBit& b : z.bits) {
+    const float t = static_cast<float>(now - b.born);
+    if (t > b.life) continue;
+    V3 p = b.at;
+    if (b.falls) {
+      p = V3{b.at.x + b.v.x * t, b.at.y + b.v.y * t - 30.f * t * t, b.at.z + b.v.z * t};
+      if (p.y < water && b.v.y - 60.f * t < 0.f) continue;  // back in the water
+    }
+    keep.push_back(b);
+    if (t < 0.f || d.nSpr >= 40) continue;
+    const float k = t / b.life;
+    Draw::Sprite& s = d.spr[d.nSpr++];
+    s.p[0] = p.x, s.p[1] = p.y, s.p[2] = p.z;
+    s.size = b.size * (1.f + (b.grow - 1.f) * (1.f - (1.f - k) * (1.f - k)));
+    s.alpha = b.alpha * (k < 0.1f ? k / 0.1f : 1.f) * (1.f - k * k);
+    s.pic = b.pic, s.flat = b.flat;
+  }
+  z.bits.swap(keep);
+}
+
 /* where the rod goes this frame (the game's thread, from his hand's last drawn place) */
 void Publish() {
   Draw d;
@@ -863,6 +984,9 @@ void Publish() {
       const V3 e = sLine.p[Line::kN];
       d.fl[0] = e.x, d.fl[1] = e.y, d.fl[2] = e.z;
       (void)up;
+      int pw = 0, ph = 0;
+      d.splashPics = PortXD_FishSplashPicture(0, &pw, &ph) != nullptr;  // (read once, here on the game's thread)
+      if (d.splashPics) SplashStep(now, e, water, d);
     }
     /* 1.0: the game's own Poke Ball as the float, half in the water, its button turned back toward him */
     if (void* ball = PortXD_FishBallModel(); ball != nullptr) {

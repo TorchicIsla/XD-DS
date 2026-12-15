@@ -128,6 +128,8 @@ bool RawTexture(uint32_t resId, std::vector<uint8_t>& out) {
 
 bool DecodeTexture(const uint8_t* texture, size_t size, std::vector<uint8_t>& rgba, int& w, int& h) { return DecodeToRgba(texture, size, rgba, w, h); }
 
+ImTextureID MakeTexture(int w, int h, const uint8_t* rgba) { return aurora_imgui_add_texture(uint32_t(w), uint32_t(h), rgba); }
+
 const Image& Texture(uint32_t resId) {
   const auto it = sImages.find(resId);
   if (it != sImages.end()) return it->second;

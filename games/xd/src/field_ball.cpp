@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 extern "C" {
 void* HSD_ArchiveGetPublicAddress(void* archive, const char* symbol);
@@ -91,6 +92,69 @@ void ReadBall() {
   if (sSet == nullptr) std::fprintf(stderr, "[fishing] the Poke Ball: none of %d model archives had a mesh; the drawn float instead\n", seen);
 }
 
+/* 1.0: the splash's pictures, from Water Gun's hit (wzx_mizudeppou_damage.fsys): its particle file's textures ("GPT1",
+   its texture block: a count of groups, each a count, a GX format, 0, width, height, 0 and that many pictures). Six of
+   its 8-bit pictures (I8): a foam cloud and a soft puff, a drop and a streak, a double ripple ring and a thin one. Read
+   from the player's own disc once; nothing of it is shipped. */
+struct SplashPicture {
+  int w = 0, h = 0;
+  std::vector<uint8_t> rgba;  // white, the picture's brightness as its alpha
+};
+constexpr int kSplashGroup[6] = {0, 0, 0, 0, 1, 1}, kSplashFrame[6] = {6, 0, 13, 14, 9, 3};
+SplashPicture sSplash[6];
+bool sSplashTried = false, sSplashOk = false;
+
+void ReadSplash() {
+  sSplashTried = true;
+  size_t size = 0;
+  uint8_t* file = PortDisc_ReadOriginalFile("wzx_mizudeppou_damage.fsys", &size);
+  if (file == nullptr) {
+    std::fprintf(stderr, "[fishing] the splash: wzx_mizudeppou_damage.fsys not on the disc; a drawn ring instead\n");
+    return;
+  }
+  FsysArchive fsys{};
+  uint32_t n = 0;
+  uint8_t* wzx = Fsys_Open(file, size, &fsys) && fsys.count > 0 ? Fsys_Extract(&fsys, 0, &n) : nullptr;
+  std::free(file);
+  if (wzx == nullptr) {
+    std::fprintf(stderr, "[fishing] the splash: its effect file could not be read; a drawn ring instead\n");
+    return;
+  }
+  const uint8_t* g = nullptr;
+  for (uint32_t o = 0; o + 16 <= n; o += 4)
+    if (std::memcmp(wzx + o, "GPT1", 4) == 0) {
+      g = wzx + o;
+      break;
+    }
+  bool ok = g != nullptr;
+  const u64 left = g != nullptr ? u64(wzx + n - g) : 0;
+  const u32 tex = ok ? gc_rd32(g + 8) : 0, texSize = ok ? gc_rd32(g + 12) : 0;
+  ok = ok && u64(tex) + texSize <= left && texSize >= 8;
+  const uint8_t* t = ok ? g + tex : nullptr;
+  const u32 groups = ok ? gc_rd32(t) : 0;
+  for (int i = 0; i < 6 && ok; i++) {
+    ok = static_cast<u32>(kSplashGroup[i]) < groups && u64(4 + 4 * groups) <= texSize;
+    const u32 go = ok ? gc_rd32(t + 4 + 4 * kSplashGroup[i]) : 0;
+    ok = ok && u64(go) + 24 <= texSize;
+    const u32 count = ok ? gc_rd32(t + go) : 0, fmt = ok ? gc_rd32(t + go + 4) : 0, w = ok ? gc_rd32(t + go + 12) : 0, h = ok ? gc_rd32(t + go + 16) : 0;
+    ok = ok && fmt == 1 && static_cast<u32>(kSplashFrame[i]) < count && u64(go) + 24 + 4 * u64(count) <= texSize && w >= 8 && h >= 4 && w <= 256 && h <= 256 &&
+         w % 8 == 0 && h % 4 == 0;
+    const u32 at = ok ? gc_rd32(t + go + 24 + 4 * kSplashFrame[i]) : 0;
+    ok = ok && u64(at) + u64(w) * h <= texSize;
+    if (!ok) break;
+    SplashPicture& p = sSplash[i];
+    p.w = static_cast<int>(w), p.h = static_cast<int>(h), p.rgba.assign(size_t(w) * h * 4, 255);
+    const uint8_t* src = t + at;
+    for (u32 by = 0; by < h; by += 4)  // I8: blocks of 8 by 4
+      for (u32 bx = 0; bx < w; bx += 8)
+        for (u32 y = 0; y < 4; y++)
+          for (u32 x = 0; x < 8; x++) p.rgba[(size_t(by + y) * w + bx + x) * 4 + 3] = *src++;
+  }
+  std::free(wzx);
+  sSplashOk = ok;
+  std::fprintf(stderr, ok ? "[fishing] the splash: six pictures from Water Gun's hit\n" : "[fishing] the splash: its pictures were not where they should be; a drawn ring instead\n");
+}
+
 u8 Unload(void* model, u32, u32) {
   if (model == sModel) sModel = nullptr;
   GSmodelFree(model);
@@ -123,4 +187,12 @@ extern "C" void* PortXD_FishBallModel(void) {
   GSmodelSetVisibility(sModel, 0);
   std::fprintf(stderr, "[fishing] the Poke Ball: made in this room\n");
   return sModel;
+}
+
+/* 1.0: the splash's pictures (above), read on the first call; nullptr while they can't be had */
+extern "C" const uint8_t* PortXD_FishSplashPicture(int i, int* w, int* h) {
+  if (!sSplashTried) ReadSplash();
+  if (!sSplashOk || i < 0 || i >= 6) return nullptr;
+  *w = sSplash[i].w, *h = sSplash[i].h;
+  return sSplash[i].rgba.data();
 }

@@ -151,7 +151,10 @@
     "\"night\": true only from 7 pm to 6 am. With Pokemon walk about, \"wander\" is how far one walks from its spot (4 to 120,",
     "60 if left out), \"low_walls\": true makes low rims such as fountains stop it too, and \"keep_out\" lists places it never walks",
     "into, each a circle [x, z, r] or a box [x0, z0, x1, z1] (parts of the town with no walls, such as the HQ Lab's round",
-    "building). A file's overworld replaces this whole list."
+    "building). \"scenery\" lists Pokemon there only to be seen: \"kind\": \"circle\" (birds round \"at\": \"radius\",",
+    "\"height\" over it, \"speed\" in turns a second, \"count\" 1 to 4) or \"surface\" (a big one now and then coming up out of the",
+    "water at \"at\" (its y the water's), \"rise\" units, to \"height\" under the water), \"size\", \"day\" or \"night\" only.",
+    "A file's overworld replaces this whole list."
   ],
   "overworld": [
     {"place": "Pokemon HQ Lab, outside", "room": "0x8F", "story_levels": [-12, -8], "field": ["HQ Lab"],
@@ -160,6 +163,8 @@
      "pokemon": [{"species": "Pichu", "levels": [8, 12], "weight": 40}, {"species": "Minun", "levels": [8, 12], "weight": 30}, {"species": "Abra", "levels": [8, 12], "weight": 30}]},
     {"place": "Gateon Port", "room": "0x99", "story_levels": [-12, -8], "field": ["Gateon"],
      "spots": [[31.5, 1.0, -243.5], [106.5, 1.0, 158.5], [190.5, -1.0, 8.5], [168.5, -1.0, -34.5], [168.5, -1.0, -82.5], [168.5, -1.0, -130.5], [84.5, -1.0, -238.5], [144.5, -1.0, 7.5]],
+     "scenery": [{"species": "Wingull", "kind": "circle", "at": [5, 0, 310], "radius": 34, "height": 8, "speed": 0.6, "count": 3},
+                 {"species": "Wailord", "kind": "surface", "at": [70, -41.5, 500], "height": 58, "rise": 47}],
      "pokemon": [{"species": "Wingull", "levels": [10, 14], "weight": 55}, {"species": "Tentacool", "levels": [10, 14], "weight": 45}, {"species": "Squirtle", "levels": [30, 30], "weight": 1, "rare": true, "after_story": true}]},
     {"place": "Agate Village", "room": "0x84", "story_levels": [-10, -6], "field": ["Agate", "Eagun"],
      "spots": [[-61.5, 120.0, -79.4], [-85.5, 40.0, 96.6], [-13.5, -6.0, 112.6], [-122.5, 40.0, 69.6], [63.5, 40.0, 105.6], [-164.5, 40.0, 51.6]],

@@ -516,6 +516,42 @@ bool ToPicture(const float v[3][4], float p11, float p00, const float* w, float 
   if (depth != nullptr) *depth = -vz;
   return true;
 }
+/* 1.0: the splash pictures as overlay textures, made once (on the drawing's thread) */
+ImTextureID sSplashTex[6] = {};
+bool SplashTextures() {
+  static bool made = false, ok = false;
+  if (!made) {
+    made = true;
+    for (int i = 0; i < 6; i++) {
+      int w = 0, h = 0;
+      if (const uint8_t* px = PortXD_FishSplashPicture(i, &w, &h)) sSplashTex[i] = xd::kit2::MakeTexture(w, h, px);
+    }
+    ok = static_cast<bool>(sSplashTex[0]);
+  }
+  return ok;
+}
+void DrawSprites(ImDrawList* dl, const float view[3][4], float p11, float p00, float x0, float y0, float sc, const Draw::Sprite* spr, int n) {
+  const float px = p11 * 240.f * sc;
+  for (int i = 0; i < n; i++) {
+    const Draw::Sprite& s = spr[i];
+    const ImU32 col = IM_COL32(235, 245, 255, std::clamp(static_cast<int>(255 * s.alpha), 0, 255));
+    if (!sSplashTex[s.pic]) continue;
+    if (s.flat) {  // a ring lying on the water, seen in perspective
+      const float c[4][3] = {{s.p[0] - s.size, s.p[1], s.p[2] - s.size}, {s.p[0] + s.size, s.p[1], s.p[2] - s.size},
+                             {s.p[0] + s.size, s.p[1], s.p[2] + s.size}, {s.p[0] - s.size, s.p[1], s.p[2] + s.size}};
+      ImVec2 q[4];
+      bool all = true;
+      for (int k = 0; k < 4 && all; k++) all = ToPicture(view, p11, p00, c[k], x0, y0, sc, &q[k], nullptr);
+      if (all) dl->AddImageQuad(sSplashTex[s.pic], q[0], q[1], q[2], q[3], ImVec2(0, 0), ImVec2(1, 0), ImVec2(1, 1), ImVec2(0, 1), col);
+    } else {
+      ImVec2 c;
+      float dep = 1;
+      if (!ToPicture(view, p11, p00, s.p, x0, y0, sc, &c, &dep)) continue;
+      const float half = std::max(1.f * sc, s.size * px / std::max(dep, 1.f));
+      dl->AddImage(sSplashTex[s.pic], ImVec2(c.x - half, c.y - half), ImVec2(c.x + half, c.y + half), ImVec2(0, 0), ImVec2(1, 1), col);
+    }
+  }
+}
 void DrawRod() {
   Draw d;
   {
@@ -557,35 +593,8 @@ void DrawRod() {
     for (int i = 1; i < d.ropeN; i++) to(d.rope[i]);
     const float r = width(0.75f, df, 6.f);  // big enough to read on the water (the old flat one was)
     /* 1.0: the splash from the game's own pictures (SplashStep); the old drawn ring when they can't be had */
-    static ImTextureID tex[6] = {};
-    static bool made = false;
-    if (d.splashPics && !made) {
-      made = true;
-      for (int i = 0; i < 6; i++) {
-        int w = 0, h = 0;
-        if (const uint8_t* px = PortXD_FishSplashPicture(i, &w, &h)) tex[i] = xd::kit2::MakeTexture(w, h, px);
-      }
-    }
-    if (made && tex[0]) {
-      for (int i = 0; i < d.nSpr; i++) {
-        const Draw::Sprite& s = d.spr[i];
-        const ImU32 col = IM_COL32(235, 245, 255, std::clamp(static_cast<int>(255 * s.alpha), 0, 255));
-        if (!tex[s.pic]) continue;
-        if (s.flat) {  // a ring lying on the water, seen in perspective
-          const float c[4][3] = {{s.p[0] - s.size, s.p[1], s.p[2] - s.size}, {s.p[0] + s.size, s.p[1], s.p[2] - s.size},
-                                 {s.p[0] + s.size, s.p[1], s.p[2] + s.size}, {s.p[0] - s.size, s.p[1], s.p[2] + s.size}};
-          ImVec2 q[4];
-          bool all = true;
-          for (int k = 0; k < 4 && all; k++) all = ToPicture(view, p11, p00, c[k], x0, y0, sc, &q[k], nullptr);
-          if (all) dl->AddImageQuad(tex[s.pic], q[0], q[1], q[2], q[3], ImVec2(0, 0), ImVec2(1, 0), ImVec2(1, 1), ImVec2(0, 1), col);
-        } else {
-          ImVec2 c;
-          float dep = 1;
-          if (!ToPicture(view, p11, p00, s.p, x0, y0, sc, &c, &dep)) continue;
-          const float half = width(s.size, dep, 1.f);
-          dl->AddImage(tex[s.pic], ImVec2(c.x - half, c.y - half), ImVec2(c.x + half, c.y + half), ImVec2(0, 0), ImVec2(1, 1), col);
-        }
-      }
+    if (d.splashPics && SplashTextures()) {
+      DrawSprites(dl, view, p11, p00, x0, y0, sc, d.spr, d.nSpr);
     } else if (d.splash > 0.f) {
       dl->AddCircle(ImVec2(f.x, f.y + r * 0.3f), r * 2.0f, IM_COL32(255, 255, 255, static_cast<int>(200 * d.splash)), 0, 2.f * sc);  // a splash ring
     }
@@ -868,8 +877,7 @@ struct SplashState {
   int phase = 0;
 } sSplashSim;
 float Rnd() { return static_cast<float>(std::rand() % 1000) / 1000.f; }
-void SplashBurst(V3 at, float water, double now, float big) {
-  auto& b = sSplashSim.bits;
+void SplashBurst(std::vector<SplashBit>& b, V3 at, float water, double now, float big) {
   b.push_back({V3{at.x, water + 0.6f * big, at.z}, {}, now, 0.45f, 3.2f * big, 1.7f, 0.95f, 0, false, false});
   b.push_back({V3{at.x, water + 0.3f, at.z}, {}, now, 0.7f, 4.5f * big, 1.5f, 0.6f, 1, false, false});
   const int drops = static_cast<int>(5 + 9 * big);
@@ -881,49 +889,54 @@ void SplashBurst(V3 at, float water, double now, float big) {
   b.push_back({V3{at.x, water + 0.05f, at.z}, {}, now, 1.1f, 2.0f * big, 4.5f, 0.85f, 4, true, false});
   b.push_back({V3{at.x, water + 0.05f, at.z}, {}, now + 0.18, 1.2f, 1.5f * big, 5.f, 0.7f, 5, true, false});
 }
-void SplashRing(V3 at, float water, double now, float big, float alpha) {
-  sSplashSim.bits.push_back({V3{at.x, water + 0.05f, at.z}, {}, now, 1.3f, 1.2f * big, 4.5f, alpha, 5, true, false});
+void SplashRing(std::vector<SplashBit>& b, V3 at, float water, double now, float big, float alpha) {
+  b.push_back({V3{at.x, water + 0.05f, at.z}, {}, now, 1.3f, 1.2f * big, 4.5f, alpha, 5, true, false});
 }
-void SplashDrops(V3 at, float water, double now, int n) {
+void SplashDrops(std::vector<SplashBit>& b, V3 at, float water, double now, int n) {
   for (int i = 0; i < n; i++) {
     const float a = Rnd() * 6.2831853f, out = 1.5f + 2.f * Rnd();
-    sSplashSim.bits.push_back({V3{at.x, water + 0.3f, at.z}, V3{std::cos(a) * out, 6.f + 5.f * Rnd(), std::sin(a) * out}, now, 1.f, 0.6f + 0.3f * Rnd(), 1.f, 0.85f, 2, false, true});
+    b.push_back({V3{at.x, water + 0.3f, at.z}, V3{std::cos(a) * out, 6.f + 5.f * Rnd(), std::sin(a) * out}, now, 1.f, 0.6f + 0.3f * Rnd(), 1.f, 0.85f, 2, false, true});
   }
+}
+/* the pieces as they are now (the gone ones dropped), for the drawing */
+int SpritesOf(std::vector<SplashBit>& bits, double now, Draw::Sprite* out, int most) {
+  int n = 0;
+  std::vector<SplashBit> keep;
+  for (const SplashBit& b : bits) {
+    const float t = static_cast<float>(now - b.born);
+    if (t > b.life) continue;
+    V3 p = b.at;
+    if (b.falls) {
+      p = V3{b.at.x + b.v.x * t, b.at.y + b.v.y * t - 30.f * t * t, b.at.z + b.v.z * t};
+      if (p.y < b.at.y - 0.5f && b.v.y - 60.f * t < 0.f) continue;  // back in the water
+    }
+    keep.push_back(b);
+    if (t < 0.f || n >= most) continue;
+    const float k = t / b.life;
+    Draw::Sprite& s = out[n++];
+    s.p[0] = p.x, s.p[1] = p.y, s.p[2] = p.z;
+    s.size = b.size * (1.f + (b.grow - 1.f) * (1.f - (1.f - k) * (1.f - k)));
+    s.alpha = b.alpha * (k < 0.1f ? k / 0.1f : 1.f) * (1.f - k * k);
+    s.pic = b.pic, s.flat = b.flat;
+  }
+  bits.swap(keep);
+  return n;
 }
 /* this frame's splash: new pieces from what the float did, the old ones moved on; out to the drawing */
 void SplashStep(double now, V3 fl, float water, Draw& d) {
   SplashState& z = sSplashSim;
   if (z.cast != S.startedAt) z = SplashState{}, z.cast = S.startedAt;
   const V3 at{fl.x, water, fl.z};
-  if (sLine.landed && !z.landed) SplashBurst(at, water, now, 0.75f), z.nextRing = now + 1.4;
+  if (sLine.landed && !z.landed) SplashBurst(z.bits, at, water, now, 0.75f), z.nextRing = now + 1.4;
   z.landed = sLine.landed;
   if (S.phase != z.phase) {
-    if (S.phase == 1) SplashBurst(at, water, now, 0.5f), z.nextTug = now + 0.3;
-    if (S.phase == 2) SplashBurst(at, water, now, 1.25f);
+    if (S.phase == 1) SplashBurst(z.bits, at, water, now, 0.5f), z.nextTug = now + 0.3;
+    if (S.phase == 2) SplashBurst(z.bits, at, water, now, 1.25f);
     z.phase = S.phase;
   }
-  if (S.phase == 0 && z.landed && now >= z.nextRing) SplashRing(at, water, now, 0.9f, 0.55f), z.nextRing = now + 1.5 + 0.6 * Rnd();
-  if (S.phase == 1 && now >= z.nextTug) SplashRing(at, water, now, 1.1f, 0.75f), SplashDrops(at, water, now, 2 + std::rand() % 3), z.nextTug = now + 0.28 + 0.12 * Rnd();
-  d.nSpr = 0;
-  std::vector<SplashBit> keep;
-  for (const SplashBit& b : z.bits) {
-    const float t = static_cast<float>(now - b.born);
-    if (t > b.life) continue;
-    V3 p = b.at;
-    if (b.falls) {
-      p = V3{b.at.x + b.v.x * t, b.at.y + b.v.y * t - 30.f * t * t, b.at.z + b.v.z * t};
-      if (p.y < water && b.v.y - 60.f * t < 0.f) continue;  // back in the water
-    }
-    keep.push_back(b);
-    if (t < 0.f || d.nSpr >= 40) continue;
-    const float k = t / b.life;
-    Draw::Sprite& s = d.spr[d.nSpr++];
-    s.p[0] = p.x, s.p[1] = p.y, s.p[2] = p.z;
-    s.size = b.size * (1.f + (b.grow - 1.f) * (1.f - (1.f - k) * (1.f - k)));
-    s.alpha = b.alpha * (k < 0.1f ? k / 0.1f : 1.f) * (1.f - k * k);
-    s.pic = b.pic, s.flat = b.flat;
-  }
-  z.bits.swap(keep);
+  if (S.phase == 0 && z.landed && now >= z.nextRing) SplashRing(z.bits, at, water, now, 0.9f, 0.55f), z.nextRing = now + 1.5 + 0.6 * Rnd();
+  if (S.phase == 1 && now >= z.nextTug) SplashRing(z.bits, at, water, now, 1.1f, 0.75f), SplashDrops(z.bits, at, water, now, 2 + std::rand() % 3), z.nextTug = now + 0.28 + 0.12 * Rnd();
+  d.nSpr = SpritesOf(z.bits, now, d.spr, 40);
 }
 
 /* where the rod goes this frame (the game's thread, from his hand's last drawn place) */
@@ -1269,4 +1282,48 @@ extern "C" const char* PortXD_HeroAnimTest(int n) {
   std::fprintf(stderr, "[fishing] test kit: hero animation %d of %u (he was on %d)%s\n", n, count, now, sAnimBusy ? "" : ": no game thread could be made");
   msg = sAnimBusy ? "Animation " + std::to_string(n) + " (of 0 to " + std::to_string(count - 1) + ") for 3 seconds (you can't move meanwhile). Note what it looks like." : "No game thread could be made.";
   return msg.c_str();
+}
+
+/* 1.0: splashes anywhere in a room (the town decorations: Wailord rising, blowing and going down), with the fishing splash's
+   own pictures, drawn over the picture by their own drawer. kind 0: a big burst and rings (something comes up through the
+   water), 1: a spout rising (y is where it starts), 2: rings spreading (something goes down). big: how big (1 the float's). */
+namespace pose {
+std::mutex sWorldLock;
+std::vector<SplashBit> sWorldBits;
+void DrawWorldSplash() {
+  Draw::Sprite spr[64];
+  int n = 0;
+  {
+    std::lock_guard<std::mutex> l(sWorldLock);
+    if (sWorldBits.empty()) return;
+    n = SpritesOf(sWorldBits, Now(), spr, 64);
+  }
+  if (n == 0 || fightIsFight() != 0 || GSfloorIsFloorPushed() || !SplashTextures()) return;
+  float view[3][4], p11 = 0, p00 = 0;
+  if (!Camera(view, &p11, &p00)) return;
+  float x0 = 0, y0 = 0, sc = 1;
+  PortMenu_PictureRect(&x0, &y0, &sc);
+  DrawSprites(port_imgui::Background(), view, p11, p00, x0, y0, sc, spr, n);
+}
+}  // namespace pose
+
+extern "C" void PortXD_WorldSplash(float x, float y, float z, int kind, float big) {
+  using namespace pose;
+  int w = 0, h = 0;
+  if (PortXD_FishSplashPicture(0, &w, &h) == nullptr) return;  // (read once, on the caller's thread: the game's)
+  static bool drawer = false;
+  if (!drawer) drawer = true, PortVideo_SetFrameDrawer(&DrawWorldSplash);
+  const double now = Now();
+  const V3 at{x, y, z};
+  std::lock_guard<std::mutex> l(sWorldLock);
+  if (sWorldBits.size() > 200) return;
+  if (kind == 0) {
+    SplashBurst(sWorldBits, at, y, now, big);
+  } else if (kind == 1) {
+    for (int k = 0; k < 14; k++)
+      sWorldBits.push_back({V3{x + (Rnd() - 0.5f) * big * 0.4f, y + k * big * 0.5f, z}, {}, now + 0.04 * k, 1.1f, big * (1.f + 0.15f * k), 1.6f, 0.85f, 1, false, false});
+  } else {
+    SplashRing(sWorldBits, at, y, now, big, 0.8f);
+    SplashRing(sWorldBits, at, y, now + 0.3, big * 0.7f, 0.6f);
+  }
 }

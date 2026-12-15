@@ -106,6 +106,18 @@ struct Overworld {
      building and dome): a circle {x, z, r, 0} or a box {x0, z0, x1, z1, 1} */
   struct KeepOut { float a = 0.f, b = 0.f, c = 0.f, d = 0.f; bool box = false; };
   std::vector<KeepOut> keepOut;
+  /* 1.0: Pokemon there only to be seen (no battle, nothing to say): birds circling ("circle": round "at", "radius" across,
+     "height" over it, "speed" turns a second, "count" of them) or a big one coming up out of the water now and then
+     ("surface": "at" on the water, coming up "rise" units, back under after a while) */
+  struct Scenery {
+    int nat = 0;
+    uint32_t row = 0;
+    bool surface = false;
+    float x = 0.f, y = 0.f, z = 0.f, radius = 30.f, height = 15.f, speed = 0.5f, rise = 40.f, size = 1.f;
+    int count = 1;
+    bool day = false, night = false;  // only by day (6 am to 7 pm) / only at night
+  };
+  std::vector<Scenery> scenery;
 };
 
 struct Data {

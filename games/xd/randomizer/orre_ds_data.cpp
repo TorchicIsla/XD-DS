@@ -447,6 +447,39 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
         o.keepOut.push_back(q);
       }
     }
+    if (const json::Value* sl = Field(e, "scenery"); sl != nullptr) {
+      if (sl->kind != json::Value::Kind::Array || sl->items.size() > 8) return why = o.place + ": scenery is a list of at most 8" + At(*sl), false;
+      for (const json::Value& d : sl->items) {
+        Overworld::Scenery q;
+        if (d.kind != json::Value::Kind::Object) return why = o.place + ": a scenery Pokemon is a {\"species\", \"kind\", \"at\"} block" + At(d), false;
+        if (!Species(Field(d, "species"), q.nat, q.row, why)) return why = o.place + ": scenery: " + why, false;
+        const json::Value* kind = Field(d, "kind");
+        if (kind == nullptr || kind->kind != json::Value::Kind::String || (kind->text != "circle" && kind->text != "surface"))
+          return why = o.place + ": a scenery Pokemon's kind is \"circle\" or \"surface\"" + At(d), false;
+        q.surface = kind->text == "surface";
+        const json::Value* at = Field(d, "at");
+        if (at == nullptr || at->kind != json::Value::Kind::Array || at->items.size() != 3 || !Decimal(at->items[0], q.x) || !Decimal(at->items[1], q.y) ||
+            !Decimal(at->items[2], q.z))
+          return why = o.place + ": a scenery Pokemon's at is [x, y, z]" + At(d), false;
+        const std::pair<const char*, float*> nums[] = {{"radius", &q.radius}, {"height", &q.height}, {"speed", &q.speed}, {"rise", &q.rise}, {"size", &q.size}};
+        for (const auto& [name, to] : nums)
+          if (const json::Value* v = Field(d, name); v != nullptr && (!Decimal(*v, *to) || *to < -500.f || *to > 500.f))
+            return why = o.place + ": scenery " + name + " is a number" + At(*v), false;
+        if (q.size <= 0.f || q.size > 10.f) return why = o.place + ": scenery size is above 0, up to 10" + At(d), false;
+        if (const json::Value* c = Field(d, "count")) {
+          uint32_t cn = 0;
+          if (!Whole(*c, 1, 4, cn)) return why = o.place + ": scenery count is 1 to 4" + At(*c), false;
+          q.count = static_cast<int>(cn);
+        }
+        const std::pair<const char*, bool*> flags[] = {{"day", &q.day}, {"night", &q.night}};
+        for (const auto& [flag, to] : flags)
+          if (const json::Value* f = Field(d, flag)) {
+            if (f->kind != json::Value::Kind::Bool) return why = o.place + ": scenery " + flag + " is true or false" + At(*f), false;
+            *to = f->boolean;
+          }
+        o.scenery.push_back(q);
+      }
+    }
     if (!ReadWildMons(e, o.place, o.pokemon, why)) return false;
     bool common = false;
     for (const GrassMon& m : o.pokemon) common = common || (!m.rare && !m.afterStory && !m.complete && !m.night);

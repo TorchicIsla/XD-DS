@@ -52,6 +52,7 @@ int32_t windowGetActiveID(void);
 bool PortMenu_Active(void);
 void* Sequence_LoadPokemon(uint16_t id, uint32_t variant, bool rare);
 void* Sequence_GetGSmodel(void* seq);
+void PortXD_WorldSplash(float x, float y, float z, int kind, float big);  // fishing_field.cpp (1.0)
 void Sequence_SetVisibility(void* seq, bool visible);
 void Sequence_DoAnimation(void* seq, int index);
 void GSmodelSetPosition(void* model, UfVec* position);
@@ -396,6 +397,17 @@ struct OverSlot {
   bool looking = false;
   float k = 1.f;  // 1.0: its size (TownScale)
 };
+/* 1.0: a Pokemon there only to be seen (the place's scenery): birds circling, or a big one coming up out of the water */
+struct DecoSlot {
+  int q = 0, k = 0;  // which of the place's scenery, and which of its count
+  void* seq = nullptr;
+  void* model = nullptr;
+  bool loaded = false;
+  float phase = 0.f, yaw = 0.f;
+  int state = 0;  // surfacing: 0 under, waiting; 1 coming up; 2 up; 3 going down
+  double stateAt = 0, nextAt = 0;
+  bool spouted = false;
+};
 struct OverState {
   int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
   bool planned = false, loading = false;
@@ -407,6 +419,8 @@ struct OverState {
   UfVec cryHero{};
   bool walkThread = false;  // 0.5.9.1: the room's walking thread was started
   bool fought = false;      // 0.5.9.1: a battle ran since the models were loaded (the room is reloaded after it: they are gone)
+  std::vector<DecoSlot> deco;  // 1.0: the place's scenery this visit
+  bool decoThread = false;
 } O;
 /* caught today (gone for the day): room << 8 | spot; cleared when the local day changes */
 std::vector<uint32_t> sOverCaughtToday;
@@ -908,6 +922,16 @@ bool WalkOn() {
   }
   return on;
 }
+/* 1.0: Settings > Pokemon scenery (on to begin with): the places' Pokemon only to be seen */
+bool SceneryOn() {
+  static bool checked = false, on = true;
+  if (!checked) {
+    const auto& reg = engine::settings::Global();
+    on = reg.Find("gameplay.overworld_scenery") == engine::settings::kNoSetting || reg.Bool("gameplay.overworld_scenery").Get();
+    checked = floordata != nullptr;
+  }
+  return on;
+}
 int OverPlaceOf(int32_t room) {
   const std::vector<Over>& all = xd::orreds::Current().overworld;
   for (size_t i = 0; i < all.size(); i++)
@@ -1011,6 +1035,16 @@ void OverPlan(int32_t room) {
     std::fprintf(stderr, "[overworld] %s: row %u (Lv %u%s) at spot %d (%.1f %.1f %.1f)\n", o.place.c_str(), static_cast<unsigned>(s.row), s.level,
                  m->rare ? ", rare" : "", spot, p.x, p.y, p.z);
   }
+  /* 1.0: the place's scenery (only the day ones by day, the night ones at night) */
+  for (int q = 0; SceneryOn() && q < static_cast<int>(o.scenery.size()); q++) {
+    const auto& sc = o.scenery[static_cast<size_t>(q)];
+    if ((sc.day && NightNow()) || (sc.night && !NightNow())) continue;
+    for (int k = 0; k < sc.count; k++) {
+      DecoSlot d;
+      d.q = q, d.k = k, d.phase = static_cast<float>(k) * 2.1f + static_cast<float>(GrassRandom() % 628) / 100.f;
+      O.deco.push_back(d);
+    }
+  }
   /* the place's own battle field, looked up here on the game's thread (as the grass and the legendaries) */
   O.field = o.field.empty() ? -1 : xd::challenges::FieldFor(o.field);
 }
@@ -1087,6 +1121,96 @@ bool OverStart(int32_t (*fn)(), int slot) {
   if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(fn)) != nullptr) return true;
   O.loading = false;
   return false;
+}
+
+/* ---- 1.0: scenery (Pokemon only to be seen) ---- */
+double DecoNow() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+int32_t DecoSpawnThread() {
+  const uint32_t mine = sOverGen;
+  const int i = O.loadingSlot;
+  if (mine != S.gen || i < 0 || i >= static_cast<int>(O.deco.size()) || O.place < 0) {
+    if (mine == S.gen) O.loading = false;
+    return 1;
+  }
+  const auto& q = xd::orreds::Current().overworld[static_cast<size_t>(O.place)].scenery[static_cast<size_t>(O.deco[static_cast<size_t>(i)].q)];
+  const uint16_t model = static_cast<uint16_t>(static_cast<uint32_t>(pokemonGetStatus(nullptr, static_cast<uint16_t>(q.row), 0x66, 0)));
+  void* seq = model != 0 ? Sequence_LoadPokemon(model, 0, false) : nullptr;
+  if (mine != S.gen || i >= static_cast<int>(O.deco.size())) return 1;
+  DecoSlot& d = O.deco[static_cast<size_t>(i)];
+  void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
+  if (m != nullptr) {
+    UfVec scale{q.size, q.size, q.size}, at{q.x, q.surface ? q.y - q.height - q.rise : q.y + q.height, q.z}, face{};
+    GSmodelSetRenderCamera(m, nullptr);
+    GSmodelSetBoundCheck(m, 0);
+    GSmodelSetPosition(m, &at);
+    GSmodelSetRotation(m, &face);
+    GSmodelSetScale(m, &scale);
+    Sequence_SetVisibility(seq, !q.surface);
+    Sequence_DoAnimation(seq, 0);
+    d.seq = seq, d.model = m;
+    d.state = 0, d.stateAt = DecoNow(), d.nextAt = d.stateAt + 8.0 + static_cast<double>(GrassRandom() % 12);
+  }
+  d.loaded = true;
+  std::fprintf(stderr, "[scenery] row %u (%s): %s\n", static_cast<unsigned>(q.row), q.surface ? "comes up out of the water now and then" : "circles", m != nullptr ? "shown" : "the model did not load");
+  O.loading = false;
+  return 1;
+}
+/* one game frame of the scenery: birds round their circle, the big one up and down */
+void DecoStep() {
+  if (O.place < 0 || O.fought || fightIsFight() != 0 || GSfloorIsFloorPushed()) return;
+  const auto& place = xd::orreds::Current().overworld[static_cast<size_t>(O.place)];
+  const double now = DecoNow();
+  for (DecoSlot& d : O.deco) {
+    if (d.model == nullptr || d.q >= static_cast<int>(place.scenery.size())) continue;
+    const auto& q = place.scenery[static_cast<size_t>(d.q)];
+    if (!q.surface) {
+      /* each of a flock on its own circle: a little smaller and higher than the last, every other one the other way round */
+      const float r = q.radius * (1.f - 0.22f * static_cast<float>(d.k)), w = q.speed * (d.k % 2 == 0 ? 1.f : -1.15f);
+      const float t = static_cast<float>(std::fmod(now, 10000.0)), a = d.phase + w * t;
+      UfVec at{q.x + r * std::cos(a), q.y + q.height + 8.f * static_cast<float>(d.k) + 3.f * std::sin(t * 1.3f + d.phase), q.z + r * std::sin(a)};
+      UfVec face{0.f, std::atan2(-std::sin(a) * w, std::cos(a) * w), 0.f};  // the way it flies
+      GSmodelSetPosition(d.model, &at);
+      GSmodelSetRotation(d.model, &face);
+      continue;
+    }
+    /* the big one: under and out of sight, then 2 s coming up (a burst), 6 s up (a spout), 2 s going down (rings) */
+    const float up = q.y - q.height, under = up - q.rise, k = static_cast<float>(now - d.stateAt);
+    const float fx = std::sin(d.yaw), fz = std::cos(d.yaw), big = 8.f * q.size;
+    float y = under;
+    if (d.state == 0 && now >= d.nextAt) {
+      d.state = 1, d.stateAt = now, d.yaw = static_cast<float>(GrassRandom() % 628) / 100.f, d.spouted = false;
+      Sequence_SetVisibility(d.seq, true);
+      PortXD_WorldSplash(q.x, q.y, q.z, 0, big);
+    } else if (d.state == 1) {
+      const float u = std::min(1.f, k / 2.f);
+      y = under + q.rise * u * u * (3.f - 2.f * u);
+      if (k >= 2.f) d.state = 2, d.stateAt = now;
+    } else if (d.state == 2) {
+      y = up;
+      if (!d.spouted && k >= 1.2f) d.spouted = true, PortXD_WorldSplash(q.x + fx * 28.f * q.size, q.y + 14.f * q.size, q.z + fz * 28.f * q.size, 1, 6.f * q.size);  // its blowhole: on top, toward its head
+      if (k >= 6.f) d.state = 3, d.stateAt = now, PortXD_WorldSplash(q.x, q.y, q.z, 2, big * 1.2f);
+    } else if (d.state == 3) {
+      const float u = std::min(1.f, k / 2.f);
+      y = up - q.rise * u * u * (3.f - 2.f * u);
+      if (k >= 2.f) d.state = 0, d.stateAt = now, d.nextAt = now + 45.0 + static_cast<double>(GrassRandom() % 55), Sequence_SetVisibility(d.seq, false);
+    }
+    UfVec at{q.x, y, q.z}, face{0.f, d.yaw, 0.f};
+    GSmodelSetPosition(d.model, &at);
+    GSmodelSetRotation(d.model, &face);
+  }
+}
+uint32_t sDecoGen = 0;
+uint32_t sRoomThreads = 0;  // 1.0: counted up after a battle's reload: the walking and scenery threads start again, any old one stops
+int32_t DecoThread() {
+  const uint32_t mine = sDecoGen, epoch = sRoomThreads;
+  int32_t seen = pokecoloFrameCounter;
+  for (;;) {
+    GSthreadSwitch();
+    if (mine != S.gen || epoch != sRoomThreads) return 1;
+    if (pokecoloFrameCounter == seen) continue;
+    seen = pokecoloFrameCounter;
+    DecoStep();
+  }
 }
 
 /* ---- 0.5.9.1: walking about (Settings > Pokemon walk about) ----
@@ -1245,12 +1369,12 @@ void OverWalk() {
 /* the room's walking thread: one pass per game frame until the room changes (a thread of the room's group goes with it) */
 uint32_t sWalkGen = 0;
 int32_t OverWalkThread() {
-  const uint32_t mine = sWalkGen;
+  const uint32_t mine = sWalkGen, epoch = sRoomThreads;
   std::fprintf(stderr, "[overworld walk] walking thread on for this room (game frame %d)\n", static_cast<int>(pokecoloFrameCounter));
   int32_t seen = pokecoloFrameCounter;
   for (;;) {
     GSthreadSwitch();
-    if (mine != S.gen || !WalkOn()) return 1;
+    if (mine != S.gen || epoch != sRoomThreads || !WalkOn()) return 1;
     if (pokecoloFrameCounter == seen) continue;
     seen = pokecoloFrameCounter;
     OverWalk();
@@ -1317,6 +1441,18 @@ bool OverFrame(int32_t room) {
         break;
       }
     }
+  /* 1.0: then the scenery, one at a time, once the town Pokemon are all loaded; its own thread moves it */
+  if (!O.loading && !S.loading && !GSfloorIsFloorPushed() && std::all_of(O.slots.begin(), O.slots.end(), [](const OverSlot& s) { return s.loaded; }))
+    for (int i = 0; i < static_cast<int>(O.deco.size()); i++)
+      if (!O.deco[static_cast<size_t>(i)].loaded) {
+        OverStart(&DecoSpawnThread, i);
+        break;
+      }
+  if (!O.deco.empty() && (!O.decoThread || sDecoGen != S.gen) && !GSfloorIsFloorPushed()) {
+    sDecoGen = S.gen, O.decoThread = true;
+    if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(&DecoThread)) == nullptr)
+      std::fprintf(stderr, "[scenery] no game thread could be made: it stays where it was put\n");
+  }
   UfVec hero{};
   peopleGetPos(0, 0x64, &hero);
   /* its cry, the player standing still, then the battle (as the legendaries) */
@@ -1384,7 +1520,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   const bool fight = fightIsFight() != 0;
   if (fight) {
     if (S.inBattle) S.fightSeen = true, S.afterFight = 0;
-    O.fought = O.fought || !O.slots.empty();
+    O.fought = O.fought || !O.slots.empty() || !O.deco.empty();
     return;
   }
   /* 0.5.9.1: after any battle the room is loaded again and the town Pokemon's models went with the old one (their pointers
@@ -1397,6 +1533,8 @@ extern "C" void PortXD_UnownFieldFrame(void) {
       s.seq = nullptr, s.model = nullptr, s.walker.reset(), s.pace = 0.f, s.walked = 0;
       s.loaded = s.gone;  // the gone one is not loaded again
     }
+    for (DecoSlot& d : O.deco) d.seq = nullptr, d.model = nullptr, d.loaded = false, d.state = 0;  // 1.0: the scenery too
+    sRoomThreads++, O.walkThread = false, O.decoThread = false;  // 1.0: their threads start again (an old one left running stops)
     O.loading = false;
     std::fprintf(stderr, "[overworld] after a battle: the room was loaded again, so its Pokemon are loaded again too\n");
   }

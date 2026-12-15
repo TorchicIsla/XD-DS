@@ -146,9 +146,12 @@ int main() {
     check(d.grass[0].pokemon[0].nat == 313 && d.grass[0].pokemon[0].low == 16 && d.grass[0].pokemon[0].high == 20 && d.grass[3].pokemon[2].nat == 351,
           "wild_grass: Relic Forest's Volbeat Lv 16-20; Kaminko's rare Castform");
     check(d.overworld.size() == 6 && d.overworld[0].room == 0x8F && d.overworld[2].room == 0x84 && d.overworld[5].room == 0x3A &&
-              d.overworld[1].spots.size() == 6 && d.overworld[1].pokemon[2].nat == 7 && d.overworld[1].pokemon[2].rare && d.overworld[1].pokemon[2].afterStory &&
+              d.overworld[1].spots.size() == 8 && d.overworld[0].spots.size() == 12 && d.overworld[1].pokemon[2].nat == 7 && d.overworld[1].pokemon[2].rare && d.overworld[1].pokemon[2].afterStory &&
               d.overworld[5].pokemon[3].nat == 357 && d.overworld[5].pokemon[3].rare && !d.overworld[5].pokemon[3].afterStory && d.overworld[3].storyLow == -10,
           "overworld: six towns (the HQ Lab to Realgam), their spots and Pokemon; Squirtle a post-game rare at Gateon, Tropius rare at Realgam");
+    check(d.overworld[1].scenery.size() == 2 && d.overworld[1].scenery[0].nat == 278 && !d.overworld[1].scenery[0].surface && d.overworld[1].scenery[0].count == 3 &&
+              d.overworld[1].scenery[1].nat == 321 && d.overworld[1].scenery[1].surface && d.overworld[1].scenery[1].rise == 47.f && d.overworld[0].keepOut.size() == 4,
+          "overworld: Gateon's scenery (three Wingull circling, Wailord coming up); the HQ Lab's four keep-out places");
     {
       int complete = 0, night = 0;
       for (const auto& g : d.grass) for (const auto& m : g.pokemon) complete += m.complete;

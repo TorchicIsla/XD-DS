@@ -101,6 +101,13 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.overworld_scenery", C::Gameplay, "Pokemon scenery",
+                       "With Pokemon around Orre: Pokemon there only to be seen, to make the towns feel alive, such as Wingull circling "
+                       "over Gateon Port and a Wailord coming up out of the sea now and then. They don't battle. Takes effect the next time "
+                       "the game starts.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("gameplay.overworld_walk", C::Gameplay, "Pokemon walk about",
                        "The Pokemon in the towns (Pokemon around Orre) wander round their spots instead of standing still: a few steps, a "
                        "rest, a few more, never through walls or people, and they wait when you're in the way. Press A next to one for a "

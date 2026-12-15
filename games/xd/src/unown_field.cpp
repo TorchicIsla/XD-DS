@@ -98,6 +98,10 @@ struct UfWalkHit {
 int32_t GScolsys2WalkGetHeight(float* pos, UfWalkHit* hits);
 int32_t GScolsys2WalkGetLayer(UfVec* pos, uint8_t* layer, uint8_t* subLayer);
 void* floorDataBiosGetCurrentPtr(void);
+uint32_t floorDataBiosGetCharNum(void* floor);
+void* floorCharacterBiosGetCurrentPtr(uint32_t idx);
+int32_t floorCharacterBiosGetPos(void* info, void* pos);
+int32_t floorCharacterBiosGetMoveType(void* info);
 int32_t floorDataBiosGetShadowReciveNum(void* floor);
 uint32_t floorDataBiosGetShadowReciveID(void* floor, uint32_t idx);
 uint32_t floorDataBiosGetShadowLightID(void* floor);
@@ -957,6 +961,30 @@ void OverPlan(int32_t room) {
   for (int i = 0; i < static_cast<int>(o.spots.size()); i++)
     if (std::find(sOverCaughtToday.begin(), sOverCaughtToday.end(), static_cast<uint32_t>(room) << 8 | static_cast<uint32_t>(i)) == sOverCaughtToday.end())
       free.push_back(i);
+  /* 1.0: not where the room's people stand (the room's own list of them: 18 units clear, 30 for those who walk about),
+     unless that leaves fewer than two */
+  {
+    std::vector<int> clear;
+    void* floor = floorDataBiosGetCurrentPtr();
+    const uint32_t people = floor != nullptr ? floorDataBiosGetCharNum(floor) : 0;
+    for (const int i : free) {
+      const xd::orreds::OverworldSpot& p = o.spots[static_cast<size_t>(i)];
+      bool ok = true;
+      for (uint32_t k = 0; k < people && k < 64 && ok; k++) {
+        void* c = floorCharacterBiosGetCurrentPtr(k);
+        if (c == nullptr) continue;
+        UfVec at{};
+        floorCharacterBiosGetPos(c, &at);
+        const float clearOf = floorCharacterBiosGetMoveType(c) != 0 ? 30.f : 18.f;
+        ok = std::hypot(at.x - p.x, at.z - p.z) >= clearOf || std::fabs(at.y - p.y) > 15.f;
+      }
+      if (ok) clear.push_back(i);
+    }
+    if (clear.size() < free.size())
+      std::fprintf(stderr, "[overworld] %s: %d of %d spots are by the room's people this visit\n", o.place.c_str(), static_cast<int>(free.size() - clear.size()),
+                   static_cast<int>(free.size()));
+    if (clear.size() >= 2) free.swap(clear);
+  }
   const int want = std::min(static_cast<int>(free.size()), GrassRandom() % 100 < 40 ? 3 : 2);
   const bool over = StoryOver();
   bool rareDone = GrassRandom() % kOverRareIn != 0;

@@ -1,6 +1,6 @@
 {
   "_about": [
-    "ORRE DS's own content: the new team members, the snag rates, the legendary homes and the Day Care.",
+    "XD: DS's own content: the new team members, the snag rates, the legendary homes and the Day Care.",
     "This copy is built into the game. To change something on the device without a new build, put a file named",
     "orre_ds.json in the game's data folder (the folder that holds mods/), with only the parts you want to change.",
     "Each part you give replaces the built-in one (new_members, greevil), or changes only the Pokemon you name",

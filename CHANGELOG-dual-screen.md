@@ -2,7 +2,7 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
-## v0.5.9.1
+## v1.0
 ### Added
 - **Pokémon scenery (Settings › Pokemon scenery, with Pokemon around Orre):** Pokémon about the towns to make them feel alive, each one you can get in that town (it lives there, bites at its fishing spot, or one of those becomes it): Gateon Port's Wingull circling over the harbour and a Wailord that now and then comes up out of the sea and blows a spout; Lotad floating on Agate's lake by the dock with Pidgey over it; Beautifly and Dustox over the HQ Lab's lawns; a Goldeen leaping in Phenac's canal and a Masquerain over it; Murkrow on a Pyrite rooftop, a Fearow high over the town and Zubat at night; Pidgeot circling Realgam Tower. Only one in reach battles, never one in the air or on the water: the circling birds now and then land on a free town spot (walk up and press A, as the town's own), and Beautifly, Dustox and Masquerain stop by you when you come close. The splashes use the game's own water pictures.
 - **A new look, XD MENUS (⚙ › COMPANION › Look):** the companion dressed like the game's own POKéMON INFO and party screens: dark red with fine stripes, gunmetal frames, black bars with yellow labels, your party in metal pills, gold for what's chosen. CLASSIC keeps the look as it was.

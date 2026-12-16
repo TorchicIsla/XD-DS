@@ -196,8 +196,8 @@ jobs:
           tail -n 80 logs/gradle.log
           ls -la android/app/build/outputs/apk/release/ >> logs/gradle.log 2>&1
           [ $rc = 0 ] || exit $rc
-          cp android/app/build/outputs/apk/release/*arm64*.apk "ORRE-DS-v$(tr -d ' \r\n' < DS_VERSION).apk"
-          if unzip -l ORRE-DS-v*.apk | grep -q 'assets/initial_pipeline_cache.db'; then echo "pipeline list: in the APK" | tee -a logs/steps.txt; else echo "pipeline list: MISSING from the APK" | tee -a logs/steps.txt; fi
+          cp android/app/build/outputs/apk/release/*arm64*.apk "XD-DS-v$(tr -d ' \r\n' < DS_VERSION).apk"
+          if unzip -l XD-DS-v*.apk | grep -q 'assets/initial_pipeline_cache.db'; then echo "pipeline list: in the APK" | tee -a logs/steps.txt; else echo "pipeline list: MISSING from the APK" | tee -a logs/steps.txt; fi
 
       - name: Publish the release (version from DS_VERSION, notes from CHANGELOG-dual-screen.md)
         env:
@@ -206,16 +206,16 @@ jobs:
           set -eu
           VER="$(tr -d ' \r\n' < DS_VERSION)"
           TAG="ds-v$VER"
-          TITLE="ORRE - DS v$VER"
-          APK="ORRE-DS-v$VER.apk"
+          TITLE="XD: DS v$VER"
+          APK="XD-DS-v$VER.apk"
           # a build of any other branch (started by hand) goes to that branch's own test release, never the version's
           BRANCH="${{ github.ref_name }}"
           if [ "$BRANCH" != "dual-screen" ]; then
             SAFE="$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9.-' '-')"
             TAG="ds-test-$SAFE"
-            TITLE="ORRE - DS test build ($BRANCH) v$VER"
-            mv "$APK" "ORRE-DS-test-$SAFE.apk"
-            APK="ORRE-DS-test-$SAFE.apk"
+            TITLE="XD: DS test build ($BRANCH) v$VER"
+            mv "$APK" "XD-DS-test-$SAFE.apk"
+            APK="XD-DS-test-$SAFE.apk"
           fi
           # GitHub turns spaces in a file name into dots, so the file keeps dashes and the list shows this label
           ASSET="$APK#$TITLE"

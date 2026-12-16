@@ -522,7 +522,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
                     byte[] b = new byte[8192];
                     for (int n; (n = in.read(b)) > 0; ) {
                         buf.write(b, 0, n);
-                        if (buf.size() > 256 * 1024) throw new IllegalArgumentException("That file is too big to be an ORRE DS data file.");
+                        if (buf.size() > 256 * 1024) throw new IllegalArgumentException("That file is too big to be an XD: DS data file.");
                     }
                 }
                 String text = buf.toString("UTF-8");
@@ -538,7 +538,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
             } catch (Exception e) {
                 String m = e instanceof IllegalArgumentException ? e.getMessage() : "The file couldn't be " + (export ? "saved." : "read.");
                 dataStatus(false, export ? "saved" : "picked", m);
-                Log.w(TAG, "ORRE DS data file", e);
+                Log.w(TAG, "XD: DS data file", e);
             }
         }, "xd-datafile").start();
     }

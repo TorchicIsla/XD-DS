@@ -585,7 +585,7 @@ std::string GrassRecipe(const Grass& g) {
     }
   }
   return "{\n  \"format\": \"xd-room\", \"version\": 1,\n  \"name\": \"" + g.archive + "\",\n  \"base\": \"" + g.archive +
-         "\",\n  \"comment\": \"ORRE DS wild grass: " + g.place + "\",\n  \"pieces\": [\n" + pieces + "\n  ]\n}\n";
+         "\",\n  \"comment\": \"XD: DS wild grass: " + g.place + "\",\n  \"pieces\": [\n" + pieces + "\n  ]\n}\n";
 }
 
 namespace {

@@ -278,7 +278,7 @@ bool MakeLater(const engine::mods::DataCatalog& catalog, const engine::mods::Ent
       if (const auto ti = mod.tables.find("darkpokemon_shadow"); ti != mod.tables.end()) for (const auto& e : ti->second) taken.insert(e.first);
       xd::shadowrows::Add(extra);
       for (const std::string& line : mod.spoiler) std::fprintf(stderr, "[orre ds] %s\n", line.c_str());
-      if (mod.Count() != 0) out.push_back({"orre_ds", "ORRE DS", "data/orre_ds_teams.json", mod.ToJson("orre ds teams"), true});
+      if (mod.Count() != 0) out.push_back({"orre_ds", "XD: DS", "data/orre_ds_teams.json", mod.ToJson("orre ds teams"), true});
     } else {
       std::fprintf(stderr, "[orre ds] new team members not made: %s\n", why.c_str());
     }
@@ -578,7 +578,7 @@ void AddGrassRooms(engine::mods::LoadResult& result, const engine::mods::DiscVie
     r.discPath = file;
     r.data = std::move(room.archive);
     r.rebuilt = true;
-    r.from = "ORRE DS wild grass";
+    r.from = "XD: DS wild grass";
     result.files.push_back(std::move(r));
     PortXD_GrassRoomReady(g.room);
   }

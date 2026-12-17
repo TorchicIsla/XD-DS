@@ -624,6 +624,40 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
             } catch (Exception e) {
                 b.append("(the start of this run could not be read: ").append(e.getMessage()).append(")\n\n");
             }
+            /* 1.0: the run before this one, when it crashed or stopped: the end of its log, where the crash report wrote what
+               happened and the calls that led there (the start of this run, above, never has it: after a crash the app is
+               opened again, a new run with a new log) */
+            try {
+                final String mine = "_p" + android.os.Process.myPid() + ".log";
+                File last = null;
+                for (File logs : new File[] {new File(getFilesDir(), "logs"), new File(folder.getParentFile(), "logs")}) {
+                    final File[] all = logs.listFiles();
+                    if (all == null) continue;
+                    for (File f : all) {
+                        final String n = f.getName();
+                        if (!n.startsWith("play_") || !n.endsWith(".log") || n.endsWith(mine)) continue;
+                        if (last == null || f.lastModified() > last.lastModified()) last = f;
+                    }
+                }
+                if (last != null && last.length() > 0) {
+                    final java.util.ArrayDeque<String> tail = new java.util.ArrayDeque<>();
+                    boolean crashed = false;
+                    try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(last), "UTF-8"))) {
+                        for (String line; (line = r.readLine()) != null; ) {
+                            if (line.startsWith("*** Crash") || line.startsWith("*** Stopped")) crashed = true;
+                            tail.addLast(line);
+                            if (tail.size() > 200) tail.removeFirst();
+                        }
+                    }
+                    if (crashed) {
+                        b.append("==== the run before this one crashed: the end of ").append(last.getName()).append(" ====\n");
+                        for (String line : tail) b.append(line).append('\n');
+                        b.append('\n');
+                    }
+                }
+            } catch (Exception e) {
+                b.append("(the run before could not be read: ").append(e.getMessage()).append(")\n\n");
+            }
             b.append("==== app log (newest last) ====\n");
             try {
                 Process p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-t", "800"});

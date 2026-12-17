@@ -1300,13 +1300,14 @@ void DecoStep() {
               o[c] = 0.5f * (2.f * p1[c] + (p2[c] - p0[c]) * u + (2.f * p0[c] - 5.f * p1[c] + 4.f * p2[c] - p3[c]) * u2 + (3.f * p1[c] - p0[c] - 3.f * p2[c] + p3[c]) * u3);
             return UfVec{o[0], o[1], o[2]};
           };
-          const float sAt = len * static_cast<float>(d.k) / static_cast<float>(std::max(1, q.count)) + d.phase * 7.f + q.speed * t;
+          /* (how far along, worked out in full and then round the loop: no jump when t comes round its 10000 s) */
+          const float sAt = static_cast<float>(std::fmod(static_cast<double>(len) * d.k / std::max(1, q.count) + d.phase * 7.0 + static_cast<double>(q.speed) * (tt - d.lost), static_cast<double>(len)));
           const UfVec a = spot(sAt), ahead = spot(sAt + 2.f);
           p = UfVec{a.x, a.y + q.height + 2.f * static_cast<float>(d.k) + 1.5f * std::sin(t * 2.1f + d.phase), a.z};
           yaw = std::atan2(ahead.x - a.x, ahead.z - a.z);  // the way it flies
           return;
         }
-        const float a = d.phase + w * t;
+        const float a = d.phase + static_cast<float>(std::fmod(static_cast<double>(w) * (tt - d.lost), 6.283185307179586));  // (no jump at the 10000 s turn)
         p = UfVec{q.x + r * std::cos(a), q.y + q.height + 8.f * static_cast<float>(d.k) + 3.f * std::sin(t * 1.3f + d.phase), q.z + r * std::sin(a)};
         yaw = std::atan2(-std::sin(a) * w, std::cos(a) * w);  // the way it flies
       };

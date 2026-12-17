@@ -1018,6 +1018,33 @@ void OverPlan(int32_t room) {
                    static_cast<int>(free.size()));
     if (clear.size() >= 2) free.swap(clear);
   }
+  /* 1.0 (the Thor: an Abra stood right under the Beautifly): not under where the place's low fliers go (circling or
+     roaming 10 or less over the ground): 18 units clear of their circle or their loop on the same level, unless that leaves fewer than two */
+  if (SceneryOn()) {
+    using K = xd::orreds::Overworld::Scenery::Kind;
+    const auto under = [&](const xd::orreds::OverworldSpot& p) {
+      for (const auto& sc : o.scenery) {
+        if (sc.height > 10.f || (sc.day && NightNow()) || (sc.night && !NightNow())) continue;
+        if (sc.kind == K::kCircle && std::fabs(p.y - sc.y) < 8.f && std::hypot(p.x - sc.x, p.z - sc.z) < sc.radius + 18.f) return true;
+        if (sc.kind == K::kRoam)
+          for (size_t i = 0; i < sc.path.size(); i++) {
+            const auto& a0 = sc.path[i];
+            const auto& a1 = sc.path[(i + 1) % sc.path.size()];
+            const float ex = a1[0] - a0[0], ez = a1[2] - a0[2], l2 = ex * ex + ez * ez;
+            const float t = l2 > 1e-3f ? std::clamp(((p.x - a0[0]) * ex + (p.z - a0[2]) * ez) / l2, 0.f, 1.f) : 0.f;
+            if (std::fabs(p.y - (a0[1] + (a1[1] - a0[1]) * t)) < 8.f && std::hypot(p.x - (a0[0] + ex * t), p.z - (a0[2] + ez * t)) < 18.f) return true;
+          }
+      }
+      return false;
+    };
+    std::vector<int> open;
+    for (const int i : free)
+      if (!under(o.spots[static_cast<size_t>(i)])) open.push_back(i);
+    if (open.size() >= 2 && open.size() < free.size()) {
+      std::fprintf(stderr, "[overworld] %s: %d spots are under the scenery's low fliers, left out\n", o.place.c_str(), static_cast<int>(free.size() - open.size()));
+      free.swap(open);
+    }
+  }
   const int want = std::min(static_cast<int>(free.size()), GrassRandom() % 100 < 40 ? 3 : 2);
   const bool over = StoryOver();
   bool rareDone = GrassRandom() % kOverRareIn != 0;
@@ -1178,7 +1205,7 @@ int32_t DecoSpawnThread() {
     d.state = 0, d.stateAt = DecoNow(), d.nextAt = d.stateAt + 8.0 + static_cast<double>(GrassRandom() % 12);
   }
   d.loaded = true;
-  static const char* const kKind[] = {"circles", "comes up out of the water now and then", "floats on the water", "perches", "leaps out of the water"};
+  static const char* const kKind[] = {"circles", "comes up out of the water now and then", "floats on the water", "perches", "leaps out of the water", "roams"};
   std::fprintf(stderr, "[scenery] row %u %s%s: %s\n", static_cast<unsigned>(q.row), kKind[static_cast<int>(q.kind)], q.lands ? " (lands now and then: a battle)" : q.hover ? " (stops by you: a battle)" : "", m != nullptr ? "shown" : "the model did not load");
   O.loading = false;
   return 1;
@@ -1232,11 +1259,54 @@ void DecoStep() {
       continue;
     }
     UfVec at{}, face{};
-    if (q.kind == K::kCircle) {
-      /* each of a flock on its own circle: a little smaller and higher than the last, every other one the other way round */
+    if (q.kind == K::kCircle || q.kind == K::kRoam) {
+      /* circle: each of a flock on its own circle, a little smaller and higher than the last, every other one the other way
+         round. roam (1.0): a smooth loop through the place's points at "speed" units a second, the flock spread out along
+         it, each a little higher than the last, bobbing */
       const float r = q.radius * (1.f - 0.22f * static_cast<float>(d.k)), w = q.speed * (d.k % 2 == 0 ? 1.f : -1.15f);
       const auto circle = [&](double tt, UfVec& p, float& yaw) {
-        const float t = static_cast<float>(std::fmod(tt - d.lost, 10000.0)), a = d.phase + w * t;
+        const float t = static_cast<float>(std::fmod(tt - d.lost, 10000.0));
+        if (q.kind == K::kRoam) {
+          const int n = static_cast<int>(q.path.size());
+          float len = 0.f;
+          for (int i = 0; i < n; i++) {
+            const auto& a0 = q.path[static_cast<size_t>(i)];
+            const auto& a1 = q.path[static_cast<size_t>((i + 1) % n)];
+            len += std::hypot(a1[0] - a0[0], a1[2] - a0[2]);
+          }
+          if (len < 1.f) {
+            p = UfVec{q.path[0][0], q.path[0][1] + q.height, q.path[0][2]}, yaw = 0.f;
+            return;
+          }
+          const auto spot = [&](float sAt) {  // where it is sAt units along the loop (a Catmull-Rom curve through the points)
+            float sm = std::fmod(sAt, len);
+            if (sm < 0.f) sm += len;
+            int i = 0;
+            float segLen = 0.f;
+            for (; i < n; i++) {
+              const auto& a0 = q.path[static_cast<size_t>(i)];
+              const auto& a1 = q.path[static_cast<size_t>((i + 1) % n)];
+              segLen = std::hypot(a1[0] - a0[0], a1[2] - a0[2]);
+              if (sm <= segLen || i == n - 1) break;
+              sm -= segLen;
+            }
+            const float u = segLen > 1e-3f ? std::clamp(sm / segLen, 0.f, 1.f) : 0.f, u2 = u * u, u3 = u2 * u;
+            const auto& p0 = q.path[static_cast<size_t>((i + n - 1) % n)];
+            const auto& p1 = q.path[static_cast<size_t>(i)];
+            const auto& p2 = q.path[static_cast<size_t>((i + 1) % n)];
+            const auto& p3 = q.path[static_cast<size_t>((i + 2) % n)];
+            float o[3];
+            for (int c = 0; c < 3; c++)
+              o[c] = 0.5f * (2.f * p1[c] + (p2[c] - p0[c]) * u + (2.f * p0[c] - 5.f * p1[c] + 4.f * p2[c] - p3[c]) * u2 + (3.f * p1[c] - p0[c] - 3.f * p2[c] + p3[c]) * u3);
+            return UfVec{o[0], o[1], o[2]};
+          };
+          const float sAt = len * static_cast<float>(d.k) / static_cast<float>(std::max(1, q.count)) + d.phase * 7.f + q.speed * t;
+          const UfVec a = spot(sAt), ahead = spot(sAt + 2.f);
+          p = UfVec{a.x, a.y + q.height + 2.f * static_cast<float>(d.k) + 1.5f * std::sin(t * 2.1f + d.phase), a.z};
+          yaw = std::atan2(ahead.x - a.x, ahead.z - a.z);  // the way it flies
+          return;
+        }
+        const float a = d.phase + w * t;
         p = UfVec{q.x + r * std::cos(a), q.y + q.height + 8.f * static_cast<float>(d.k) + 3.f * std::sin(t * 1.3f + d.phase), q.z + r * std::sin(a)};
         yaw = std::atan2(-std::sin(a) * w, std::cos(a) * w);  // the way it flies
       };
@@ -1245,9 +1315,10 @@ void DecoStep() {
       /* hover: a low one stops by the player (in reach, a battle) and goes on when the player leaves */
       if (q.hover && d.land == 0) {
         const float hd = std::hypot(hero.x - at.x, hero.z - at.z);
-        if (!d.hovering && hd < 18.f && std::fabs(hero.y - q.y) < 12.f) {
+        const float ground = q.kind == K::kRoam ? hero.y : q.y;  // (a roaming one: the ground under it is where the player stands)
+        if (!d.hovering && hd < 18.f && std::fabs(hero.y - (q.kind == K::kRoam ? at.y - q.height : q.y)) < 12.f) {
           d.hovering = true, d.hoverAt = now, d.from = at, d.to = UfVec{0.f, yaw, 0.f};
-          DecoLink(d, UfVec{at.x, q.y, at.z}, yaw);
+          DecoLink(d, UfVec{at.x, ground, at.z}, yaw);
         }
         if (d.hovering) {
           at = d.from, yaw = d.to.y;

@@ -152,9 +152,11 @@ int main() {
     check(d.overworld[1].scenery.size() == 2 && d.overworld[1].scenery[0].nat == 278 && !d.overworld[1].scenery[0].surface && d.overworld[1].scenery[0].count == 3 &&
               d.overworld[1].scenery[1].nat == 321 && d.overworld[1].scenery[1].surface && d.overworld[1].scenery[1].rise == 47.f && d.overworld[0].keepOut.size() == 4 &&
               d.overworld[1].scenery[0].lands && !d.overworld[1].scenery[1].lands && d.overworld[0].scenery[0].hover && d.overworld[0].scenery[0].minLevel == 10 &&
+              d.overworld[0].scenery[0].kind == od::Overworld::Scenery::Kind::kRoam && d.overworld[0].scenery[0].path.size() == 10 &&
+              d.overworld[0].scenery[0].x == 55.f && d.overworld[0].scenery[1].count == 2 && d.overworld[0].scenery[1].hover &&
               d.overworld[4].scenery[0].kind == od::Overworld::Scenery::Kind::kLeap && d.overworld[3].scenery[0].perches.size() == 2 &&
               d.overworld[5].scenery[0].nat == 18 && d.overworld[5].scenery[0].lands,
-          "overworld: the scenery (Gateon's Wingull land, Wailord comes up; Beautifly stop by you; Goldeen leap; Murkrow perch; Pidgeot land at Realgam); the HQ Lab's keep-out places");
+          "overworld: the scenery (Gateon's Wingull land, Wailord comes up; Beautifly and Dustox roam both lawns and stop by you; Goldeen leap; Murkrow perch; Pidgeot land at Realgam); the HQ Lab's keep-out places");
     {
       int complete = 0, night = 0;
       for (const auto& g : d.grass) for (const auto& m : g.pokemon) complete += m.complete;

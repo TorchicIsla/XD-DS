@@ -455,14 +455,16 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
         if (!Species(Field(d, "species"), q.nat, q.row, why)) return why = o.place + ": scenery: " + why, false;
         const json::Value* kind = Field(d, "kind");
         using K = Overworld::Scenery::Kind;
-        static const std::pair<const char*, K> kinds[] = {{"circle", K::kCircle}, {"surface", K::kSurface}, {"drift", K::kDrift}, {"perch", K::kPerch}, {"leap", K::kLeap}};
+        static const std::pair<const char*, K> kinds[] = {{"circle", K::kCircle}, {"surface", K::kSurface}, {"drift", K::kDrift}, {"perch", K::kPerch}, {"leap", K::kLeap}, {"roam", K::kRoam}};
         bool known = false;
         for (const auto& [name, k] : kinds)
           if (kind != nullptr && kind->kind == json::Value::Kind::String && kind->text == name) q.kind = k, known = true;
-        if (!known) return why = o.place + ": a scenery Pokemon's kind is circle, surface, drift, perch or leap" + At(d), false;
+        if (!known) return why = o.place + ": a scenery Pokemon's kind is circle, roam, surface, drift, perch or leap" + At(d), false;
         q.surface = q.kind == K::kSurface;
         const json::Value* at = Field(d, "at");
-        if (at == nullptr || at->kind != json::Value::Kind::Array || at->items.size() != 3 || !Decimal(at->items[0], q.x) || !Decimal(at->items[1], q.y) ||
+        if (at == nullptr && q.kind == K::kRoam) {
+          // a roaming one goes by its path: its place is the path's first point (filled in below)
+        } else if (at == nullptr || at->kind != json::Value::Kind::Array || at->items.size() != 3 || !Decimal(at->items[0], q.x) || !Decimal(at->items[1], q.y) ||
             !Decimal(at->items[2], q.z))
           return why = o.place + ": a scenery Pokemon's at is [x, y, z]" + At(d), false;
         const std::pair<const char*, float*> nums[] = {{"radius", &q.radius}, {"height", &q.height}, {"speed", &q.speed}, {"rise", &q.rise}, {"size", &q.size},
@@ -493,6 +495,18 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
             q.perches.push_back(a4);
           }
         }
+        if (const json::Value* pv = Field(d, "path"); pv != nullptr) {
+          if (pv->kind != json::Value::Kind::Array || pv->items.size() < 2 || pv->items.size() > 12)
+            return why = o.place + ": scenery path is a list of 2 to 12 [x, y, z]" + At(*pv), false;
+          for (const json::Value& e3 : pv->items) {
+            std::array<float, 3> a3{};
+            if (e3.kind != json::Value::Kind::Array || e3.items.size() != 3 || !Decimal(e3.items[0], a3[0]) || !Decimal(e3.items[1], a3[1]) || !Decimal(e3.items[2], a3[2]))
+              return why = o.place + ": a path point is [x, y, z]" + At(e3), false;
+            q.path.push_back(a3);
+          }
+        }
+        if (q.kind == Overworld::Scenery::Kind::kRoam && q.path.size() < 2) return why = o.place + ": a roaming scenery Pokemon needs a path" + At(d), false;
+        if (q.kind == Overworld::Scenery::Kind::kRoam && at == nullptr) q.x = q.path[0][0], q.y = q.path[0][1], q.z = q.path[0][2];
         if (q.kind == Overworld::Scenery::Kind::kPerch && static_cast<int>(q.perches.size()) < q.count)
           return why = o.place + ": a perching scenery Pokemon needs a perch for each of its count" + At(d), false;
         if (const json::Value* lv = Field(d, "levels"); lv != nullptr) {
@@ -512,8 +526,9 @@ bool ReadOverworld(const json::Value& list, std::vector<Overworld>& out, std::st
             if (f->kind != json::Value::Kind::Bool) return why = o.place + ": scenery " + flag + " is true or false" + At(*f), false;
             *to = f->boolean;
           }
-        if ((q.lands || q.hover) && q.kind != Overworld::Scenery::Kind::kCircle)
-          return why = o.place + ": only circling scenery Pokemon can land or hover" + At(d), false;
+        if (q.lands && q.kind != Overworld::Scenery::Kind::kCircle) return why = o.place + ": only circling scenery Pokemon can land" + At(d), false;
+        if (q.hover && q.kind != Overworld::Scenery::Kind::kCircle && q.kind != Overworld::Scenery::Kind::kRoam)
+          return why = o.place + ": only circling or roaming scenery Pokemon can hover" + At(d), false;
         o.scenery.push_back(q);
       }
     }

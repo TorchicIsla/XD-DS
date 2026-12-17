@@ -1327,3 +1327,35 @@ extern "C" void PortXD_WorldSplash(float x, float y, float z, int kind, float bi
     SplashRing(sWorldBits, at, y, now + 0.3, big * 0.7f, 0.6f);
   }
 }
+
+/* 1.0: open sea in front of the game's camera, for a big scenery Pokemon to come up where the player sees it (Wailord):
+   a place min..max units from the camera, near the middle of the picture, over the room's water map's water at least 20
+   under the hero (the sea, not a pool), and 60 or more from the hero. 1: found (x, y the water's, z); 0: none in view now;
+   -1: this room has no water map. */
+extern "C" int PortXD_SeaInView(float hx, float hy, float hz, float minD, float maxD, float* ox, float* oy, float* oz) {
+  using namespace pose;
+  float view[3][4], p11 = 0, p00 = 0;
+  if (!Camera(view, &p11, &p00)) return 0;
+  float wy = 0;
+  bool has = false;
+  if (!GridWater(hx, hz, &wy, &has) && !has) return -1;
+  /* the camera's place and the way it looks (the view's rows are its axes; it looks down its -z) */
+  const float cx = -(view[0][0] * view[0][3] + view[1][0] * view[1][3] + view[2][0] * view[2][3]);
+  const float cz = -(view[0][2] * view[0][3] + view[1][2] * view[1][3] + view[2][2] * view[2][3]);
+  float fx = -view[2][0], fz = -view[2][2];
+  const float fl = std::sqrt(fx * fx + fz * fz);
+  if (fl < 1e-3f) return 0;
+  fx /= fl, fz /= fl;
+  for (float d = minD; d <= maxD; d += 15.f)
+    for (const float side : {0.f, -0.2f, 0.2f, -0.35f, 0.35f}) {
+      const float x = cx + fx * d - fz * d * side, z = cz + fz * d + fx * d * side;
+      if (!GridWater(x, z, &wy, &has) || wy > hy - 20.f || std::hypot(x - hx, z - hz) < 60.f) continue;
+      const float w[3] = {x, wy, z};
+      const float vx = view[0][0] * w[0] + view[0][1] * w[1] + view[0][2] * w[2] + view[0][3];
+      const float vz = view[2][0] * w[0] + view[2][1] * w[1] + view[2][2] * w[2] + view[2][3];
+      if (vz > -1.f || std::fabs(vx * p00 / -vz) > 0.75f) continue;  // in front, and in the middle three quarters across
+      *ox = x, *oy = wy, *oz = z;
+      return 1;
+    }
+  return 0;
+}

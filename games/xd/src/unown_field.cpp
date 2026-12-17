@@ -53,6 +53,7 @@ bool PortMenu_Active(void);
 void* Sequence_LoadPokemon(uint16_t id, uint32_t variant, bool rare);
 void* Sequence_GetGSmodel(void* seq);
 void PortXD_WorldSplash(float x, float y, float z, int kind, float big);  // fishing_field.cpp (1.0)
+int PortXD_SeaInView(float hx, float hy, float hz, float minD, float maxD, float* ox, float* oy, float* oz);  // fishing_field.cpp (1.0)
 void Sequence_SetVisibility(void* seq, bool visible);
 void Sequence_DoAnimation(void* seq, int index);
 void GSmodelSetPosition(void* model, UfVec* position);
@@ -1071,10 +1072,13 @@ bool OnGround(float x, float y, float z);  // (with the walking, below)
    sized from its Pokedex height instead: about as tall next to the hero (12.5, a person of about 1.45 m) as it really is,
    the small ones a little bigger so they can be seen (4.5 at least), none taller than 18; and never more than twice or
    less than half its model's own size, in case a model's bounds are odd (the legendary homes keep their own sizes) */
-float TownScale(float modelHeight, unsigned realDm) {
-  if (modelHeight < 0.5f || realDm == 0) return 1.f;
+float TownScale(float modelHeight, float modelAcross, unsigned realDm) {
+  /* (the Thor, 1.0: a flying Wingull's model is flat, wings out, so by its height alone it was doubled: a giant Wingull.
+     Its size now goes by its height or three quarters of its longest side across, whichever is more) */
+  const float size = std::max(modelHeight, 0.75f * modelAcross);
+  if (size < 0.5f || realDm == 0) return 1.f;
   const float want = std::clamp(8.6f * std::pow(static_cast<float>(realDm) / 10.f, 0.75f), 4.5f, 18.f);
-  return std::clamp(want / modelHeight, 0.5f, 2.f);
+  return std::clamp(want / size, 0.5f, 2.f);
 }
 uint32_t sOverGen = 0;
 int32_t OverSpawnThread() {
@@ -1095,7 +1099,7 @@ int32_t OverSpawnThread() {
     GSboundGetMinMax(GSmodelGetBound(m), &mn, &mx, false, false, false, false);
     const float height = mx.y - mn.y;
     const unsigned realDm = static_cast<unsigned>(pokemonGetStatus(nullptr, static_cast<uint16_t>(s.row), 0x5E, 0));
-    s.k = TownScale(height, realDm);
+    s.k = TownScale(height, std::max(mx.x - mn.x, mx.z - mn.z), realDm);
     std::fprintf(stderr, "[overworld] row %u: model %.1f tall, %.1f m in the Pokedex: size %.2f (%.1f tall; the hero is about 12.5)\n",
                  static_cast<unsigned>(s.row), height, realDm / 10.f, s.k, height * s.k);
     UfVec scale{s.k, s.k, s.k};
@@ -1156,7 +1160,13 @@ int32_t DecoSpawnThread() {
   DecoSlot& d = O.deco[static_cast<size_t>(i)];
   void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
   if (m != nullptr) {
-    UfVec scale{q.size, q.size, q.size}, at{q.x, q.surface ? q.y - q.height - q.rise : q.y + q.height, q.z}, face{};
+    /* its size as the town Pokemon's (TownScale; so a landed Wingull is a town Wingull's size), times the place's size;
+       the big one that comes up out of the water keeps its own (its heights are in its model's units) */
+    UfVec mn{}, mx{};
+    GSboundGetMinMax(GSmodelGetBound(m), &mn, &mx, false, false, false, false);
+    const unsigned realDm = static_cast<unsigned>(pokemonGetStatus(nullptr, static_cast<uint16_t>(q.row), 0x5E, 0));
+    const float k = q.surface ? q.size : q.size * TownScale(mx.y - mn.y, std::max(mx.x - mn.x, mx.z - mn.z), realDm);
+    UfVec scale{k, k, k}, at{q.x, q.surface ? q.y - q.height - q.rise : q.y + q.height, q.z}, face{};
     GSmodelSetRenderCamera(m, nullptr);
     GSmodelSetBoundCheck(m, 0);
     GSmodelSetPosition(m, &at);
@@ -1315,27 +1325,41 @@ void DecoStep() {
       face = UfVec{0.f, std::atan2(q.dirX, q.dirZ), 0.f};
     } else {
       /* the big one: under and out of sight, then 2 s coming up (a burst), 6 s up (a spout), 2 s going down (rings) */
-      const float up = q.y - q.height, under = up - q.rise, k = static_cast<float>(now - d.stateAt);
+      /* (the Thor, 1.0: at one place it was never in sight. Now each time it comes up in front of the camera, out at sea,
+         where the player looks; while the camera looks away from the sea it waits) */
+      if (d.state == 0 && now >= d.nextAt) {
+        float sx = q.x, sy = q.y, sz = q.z;
+        const int found = PortXD_SeaInView(hero.x, hero.y, hero.z, 110.f, 260.f, &sx, &sy, &sz);
+        if (found == 0) {
+          d.nextAt = now + 3.0;
+          continue;
+        }
+        d.to = UfVec{sx, sy, sz};
+        std::fprintf(stderr, "[scenery] row %u comes up at (%.0f %.0f %.0f)%s\n", static_cast<unsigned>(q.row), sx, sy, sz,
+                     found > 0 ? ", in front of the camera" : " (no water map here: its own place)");
+      }
+      const UfVec w = d.state == 0 && now < d.nextAt ? UfVec{q.x, q.y, q.z} : d.to;
+      const float up = w.y - q.height, under = up - q.rise, k = static_cast<float>(now - d.stateAt);
       const float fx = std::sin(d.yaw), fz = std::cos(d.yaw), big = 8.f * q.size;
       float y = under;
       if (d.state == 0 && now >= d.nextAt) {
         d.state = 1, d.stateAt = now, d.yaw = static_cast<float>(GrassRandom() % 628) / 100.f, d.spouted = false;
         Sequence_SetVisibility(d.seq, true);
-        PortXD_WorldSplash(q.x, q.y, q.z, 0, big);
+        PortXD_WorldSplash(w.x, w.y, w.z, 0, big);
       } else if (d.state == 1) {
         const float u = std::min(1.f, k / 2.f);
         y = under + q.rise * u * u * (3.f - 2.f * u);
         if (k >= 2.f) d.state = 2, d.stateAt = now;
       } else if (d.state == 2) {
         y = up;
-        if (!d.spouted && k >= 1.2f) d.spouted = true, PortXD_WorldSplash(q.x + fx * 28.f * q.size, q.y + 14.f * q.size, q.z + fz * 28.f * q.size, 1, 6.f * q.size);  // its blowhole: on top, toward its head
-        if (k >= 6.f) d.state = 3, d.stateAt = now, PortXD_WorldSplash(q.x, q.y, q.z, 2, big * 1.2f);
+        if (!d.spouted && k >= 1.2f) d.spouted = true, PortXD_WorldSplash(w.x + fx * 28.f * q.size, w.y + 14.f * q.size, w.z + fz * 28.f * q.size, 1, 6.f * q.size);  // its blowhole: on top, toward its head
+        if (k >= 6.f) d.state = 3, d.stateAt = now, PortXD_WorldSplash(w.x, w.y, w.z, 2, big * 1.2f);
       } else if (d.state == 3) {
         const float u = std::min(1.f, k / 2.f);
         y = up - q.rise * u * u * (3.f - 2.f * u);
         if (k >= 2.f) d.state = 0, d.stateAt = now, d.nextAt = now + 45.0 + static_cast<double>(GrassRandom() % 55), Sequence_SetVisibility(d.seq, false);
       }
-      at = UfVec{q.x, y, q.z}, face = UfVec{0.f, d.yaw, 0.f};
+      at = UfVec{w.x, y, w.z}, face = UfVec{0.f, d.yaw, 0.f};
     }
     GSmodelSetPosition(d.model, &at);
     GSmodelSetRotation(d.model, &face);

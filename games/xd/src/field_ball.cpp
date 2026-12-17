@@ -86,7 +86,10 @@ void ReadBall() {
     std::memcpy(archive + kRecord, wzx + o, fs);
     if (HSD_ArchiveParse(archive, archive + kRecord, fs) == 0) sSet = SetWithMesh(archive);
     if (sSet != nullptr) std::fprintf(stderr, "[fishing] the Poke Ball: model archive %d of its effect file (at 0x%X, %u bytes)\n", seen, static_cast<unsigned>(o), static_cast<unsigned>(fs));
-    o += fs - 4;  // past this archive (a model archive left unused stays in the arena: a few KB, once)
+    /* past this archive, on to the next 4-byte step (a model archive left unused stays in the arena: a few KB, once).
+       (1.0, the Thor still showed the drawn float: the first archive is 1343 bytes, so stepping on from its end missed
+       the 4-byte steps the others start on, and the ball, the third, was never found) */
+    o = ((o + fs + 3u) & ~3u) - 4u;
   }
   std::free(wzx);
   if (sSet == nullptr) std::fprintf(stderr, "[fishing] the Poke Ball: none of %d model archives had a mesh; the drawn float instead\n", seen);

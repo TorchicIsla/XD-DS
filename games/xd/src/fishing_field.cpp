@@ -1330,9 +1330,10 @@ extern "C" void PortXD_WorldSplash(float x, float y, float z, int kind, float bi
 
 /* 1.0: open sea in front of the game's camera, for a big scenery Pokemon to come up where the player sees it (Wailord):
    a place min..max units from the camera, near the middle of the picture, over the room's water map's water at least 20
-   under the hero (the sea, not a pool), and 60 or more from the hero. 1: found (x, y the water's, z); 0: none in view now;
+   under the hero (the sea, not a pool), with open water all round it out to "clear" (its body's reach), and 60 plus that
+   from the hero. 1: found (x, y the water's, z); 0: none in view now;
    -1: this room has no water map. */
-extern "C" int PortXD_SeaInView(float hx, float hy, float hz, float minD, float maxD, float* ox, float* oy, float* oz) {
+extern "C" int PortXD_SeaInView(float hx, float hy, float hz, float minD, float maxD, float clear, float* ox, float* oy, float* oz) {
   using namespace pose;
   float view[3][4], p11 = 0, p00 = 0;
   if (!Camera(view, &p11, &p00)) return 0;
@@ -1349,7 +1350,18 @@ extern "C" int PortXD_SeaInView(float hx, float hy, float hz, float minD, float 
   for (float d = minD; d <= maxD; d += 15.f)
     for (const float side : {0.f, -0.2f, 0.2f, -0.35f, 0.35f}) {
       const float x = cx + fx * d - fz * d * side, z = cz + fz * d + fx * d * side;
-      if (!GridWater(x, z, &wy, &has) || wy > hy - 20.f || std::hypot(x - hx, z - hz) < 60.f) continue;
+      if (!GridWater(x, z, &wy, &has) || wy > hy - 20.f || std::hypot(x - hx, z - hz) < 60.f + clear) continue;
+      /* (the Thor, 1.0: by a quay it came up through the port's floor) open water all round it, as far as its body
+         reaches, at the one sea level: nothing of the port within "clear" of it */
+      bool open = true;
+      for (int ring = 1; ring <= 2 && open; ring++)
+        for (int k = 0; k < 16 && open; k++) {
+          const float r = clear * 0.5f * static_cast<float>(ring), a = static_cast<float>(k) * 0.3926991f;
+          float ry = 0;
+          bool rh = false;
+          open = GridWater(x + r * std::cos(a), z + r * std::sin(a), &ry, &rh) && std::fabs(ry - wy) < 1.5f;
+        }
+      if (!open) continue;
       const float w[3] = {x, wy, z};
       const float vx = view[0][0] * w[0] + view[0][1] * w[1] + view[0][2] * w[2] + view[0][3];
       const float vz = view[2][0] * w[0] + view[2][1] * w[1] + view[2][2] * w[2] + view[2][3];

@@ -53,7 +53,7 @@ bool PortMenu_Active(void);
 void* Sequence_LoadPokemon(uint16_t id, uint32_t variant, bool rare);
 void* Sequence_GetGSmodel(void* seq);
 void PortXD_WorldSplash(float x, float y, float z, int kind, float big);  // fishing_field.cpp (1.0)
-int PortXD_SeaInView(float hx, float hy, float hz, float minD, float maxD, float* ox, float* oy, float* oz);  // fishing_field.cpp (1.0)
+int PortXD_SeaInView(float hx, float hy, float hz, float minD, float maxD, float clear, float* ox, float* oy, float* oz);  // fishing_field.cpp (1.0)
 void Sequence_SetVisibility(void* seq, bool visible);
 void Sequence_DoAnimation(void* seq, int index);
 void GSmodelSetPosition(void* model, UfVec* position);
@@ -1329,7 +1329,8 @@ void DecoStep() {
          where the player looks; while the camera looks away from the sea it waits) */
       if (d.state == 0 && now >= d.nextAt) {
         float sx = q.x, sy = q.y, sz = q.z;
-        const int found = PortXD_SeaInView(hero.x, hero.y, hero.z, 110.f, 260.f, &sx, &sy, &sz);
+        /* its body's reach: Wailord's model is about 140 long, so 75 from its middle, times its size */
+        const int found = PortXD_SeaInView(hero.x, hero.y, hero.z, 110.f, 320.f, 75.f * q.size, &sx, &sy, &sz);
         if (found == 0) {
           d.nextAt = now + 3.0;
           continue;

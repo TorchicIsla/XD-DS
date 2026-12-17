@@ -130,8 +130,8 @@ int main() {
 
   {  // wild grass (0.5.9): the four places, their rooms and Pokemon, and the room recipe they make
     check(d.grass.size() == 5 && d.grass[0].room == 0x7D && d.grass[0].archive == "M3_cave_1F_1" && d.grass[1].room == 0x7E && d.grass[2].room == 0x14 &&
-              d.grass[2].archive == "D2_out" && d.grass[3].room == 0xAD && d.grass[4].room == 0xA3 && d.grass[4].archive == "S1_out",
-          "wild_grass: Relic Forest 0x7D, the Relic Stone clearing 0x7E, Mt. Battle's foot 0x14 (D2_out), Kaminko's house 0xAD, the Outskirt Stand 0xA3");
+              d.grass[2].archive == "D2_out" && d.grass[3].room == 0xAD && d.grass[3].patches.size() == 4 && d.grass[3].patches[0].x == -90.f && d.grass[4].room == 0xA3 && d.grass[4].archive == "S1_out",
+          "wild_grass: Relic Forest 0x7D, the Relic Stone clearing 0x7E, Mt. Battle's foot 0x14 (D2_out), Kaminko's house 0xAD (four patches, one on each lawn), the Outskirt Stand 0xA3");
     check(!d.grass[0].hasTint && d.grass[4].hasTint && d.grass[4].tint[0] == 200 && d.grass[4].tint[1] == 148 && d.grass[4].tint[2] == 66,
           "wild_grass: only the Outskirt Stand's grass is tinted (dry, amber)");
     const std::string dry = od::GrassRecipe(d.grass[4]);
@@ -154,9 +154,9 @@ int main() {
               d.overworld[1].scenery[0].lands && !d.overworld[1].scenery[1].lands && d.overworld[0].scenery[0].hover && d.overworld[0].scenery[0].minLevel == 10 &&
               d.overworld[0].scenery[0].kind == od::Overworld::Scenery::Kind::kRoam && d.overworld[0].scenery[0].path.size() == 10 &&
               d.overworld[0].scenery[0].x == 55.f && d.overworld[0].scenery[1].count == 2 && d.overworld[0].scenery[1].hover &&
-              d.overworld[4].scenery[0].kind == od::Overworld::Scenery::Kind::kLeap && d.overworld[3].scenery[0].perches.size() == 2 &&
+              d.overworld[4].scenery[0].kind == od::Overworld::Scenery::Kind::kLeap && d.overworld[4].scenery[0].radius == 36.f && d.overworld[4].scenery[0].count == 2 && d.overworld[3].scenery[0].perches.size() == 2 &&
               d.overworld[5].scenery[0].nat == 18 && d.overworld[5].scenery[0].lands,
-          "overworld: the scenery (Gateon's Wingull land, Wailord comes up; Beautifly and Dustox roam both lawns and stop by you; Goldeen leap; Murkrow perch; Pidgeot land at Realgam); the HQ Lab's keep-out places");
+          "overworld: the scenery (Gateon's Wingull land, Wailord comes up; Beautifly and Dustox roam both lawns and stop by you; Goldeen leap round Phenac's fountain; Murkrow perch; Pidgeot land at Realgam); the HQ Lab's keep-out places");
     {
       int complete = 0, night = 0;
       for (const auto& g : d.grass) for (const auto& m : g.pokemon) complete += m.complete;

@@ -1378,22 +1378,31 @@ void DecoStep() {
     } else if (q.kind == K::kLeap) {
       /* out of the water every few seconds: an arc along its way, a splash at each end */
       const double per = std::max(1.5f, q.every), air = 1.0;
-      const double tt = now + static_cast<double>(d.phase);
+      /* 1.0 (Phenac's fountain): with a "radius", each leap is somewhere new on a ring round "at", along the ring, either
+         way round; a school's fish take turns */
+      const double tt = now + static_cast<double>(d.phase) + per * static_cast<double>(d.k) / static_cast<double>(std::max(1, q.count));
       const int no = static_cast<int>(tt / per);
       const float u = static_cast<float>((tt - no * per) / air);
       if (u > 1.f) {
         Sequence_SetVisibility(d.seq, false);
         continue;
       }
+      float lx = q.x, lz = q.z, dx = q.dirX, dz = q.dirZ;
+      if (q.radius > 0.f) {
+        uint32_t h = static_cast<uint32_t>(no) * 2654435761u ^ static_cast<uint32_t>(d.k + 1) * 0x9E3779B9u;
+        h ^= h >> 15, h *= 0x2C1B3C6Du, h ^= h >> 12;
+        const float a = static_cast<float>(h & 0xFFFF) / 65536.f * 6.2831853f, way = (h & 0x10000u) != 0 ? 1.f : -1.f;
+        lx = q.x + q.radius * std::cos(a), lz = q.z + q.radius * std::sin(a), dx = -std::sin(a) * way, dz = std::cos(a) * way;
+      }
       if (no != d.leapNo) {
         d.leapNo = no;
         Sequence_SetVisibility(d.seq, true);
-        PortXD_WorldSplash(q.x - q.dirX * q.span * 0.4f, q.y, q.z - q.dirZ * q.span * 0.4f, 0, 0.8f * q.size);
+        PortXD_WorldSplash(lx - dx * q.span * 0.4f, q.y, lz - dz * q.span * 0.4f, 0, 0.8f * q.size);
         d.spouted = false;
       }
-      if (u > 0.85f && !d.spouted) d.spouted = true, PortXD_WorldSplash(q.x + q.dirX * q.span * 0.4f, q.y, q.z + q.dirZ * q.span * 0.4f, 0, 0.8f * q.size);
-      at = UfVec{q.x + q.dirX * q.span * (u - 0.5f), q.y - 4.f + q.height * 4.f * u * (1.f - u), q.z + q.dirZ * q.span * (u - 0.5f)};
-      face = UfVec{0.f, std::atan2(q.dirX, q.dirZ), 0.f};
+      if (u > 0.85f && !d.spouted) d.spouted = true, PortXD_WorldSplash(lx + dx * q.span * 0.4f, q.y, lz + dz * q.span * 0.4f, 0, 0.8f * q.size);
+      at = UfVec{lx + dx * q.span * (u - 0.5f), q.y - 4.f + q.height * 4.f * u * (1.f - u), lz + dz * q.span * (u - 0.5f)};
+      face = UfVec{0.f, std::atan2(dx, dz), 0.f};
     } else {
       /* the big one: under and out of sight, then 2 s coming up (a burst), 6 s up (a spout), 2 s going down (rings) */
       /* (the Thor, 1.0: at one place it was never in sight. Now each time it comes up in front of the camera, out at sea,

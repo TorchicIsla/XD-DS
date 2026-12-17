@@ -5,7 +5,7 @@ Cacheable calls:    83901 / 98974 (84.77%)
   Misses:           83901 / 83901 (100.0%)
 Uncacheable calls:  15073 / 98974 (15.23%)
 Local storage:
-  Cache size (GiB):   5.0 /   5.0 (99.95%)
-  Cleanups:          1605
+  Cache size (GiB):   5.0 /   5.0 (99.98%)
+  Cleanups:          1603
   Hits:                 0 / 83901 ( 0.00%)
   Misses:           83901 / 83901 (100.0%)

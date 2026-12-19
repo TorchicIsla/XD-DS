@@ -213,6 +213,8 @@ jobs:
           [ $rc = 0 ] || exit $rc
           cp android/app/build/outputs/apk/release/*arm64*.apk "XD-DS-v$(tr -d ' \r\n' < DS_VERSION).apk"
           if unzip -l XD-DS-v*.apk | grep -q 'assets/initial_pipeline_cache.db'; then echo "pipeline list: in the APK" | tee -a logs/steps.txt; else echo "pipeline list: MISSING from the APK" | tee -a logs/steps.txt; fi
+          unzip -v XD-DS-v*.apk assets/initial_pipeline_cache.db | awk '$NF ~ /initial_pipeline_cache.db$/ {print "pipeline list: " $2 " (" $1 " bytes, " $3 " in the APK)"}' | tee -a logs/steps.txt
+          echo "APK size: $(stat -c %s XD-DS-v*.apk) bytes" | tee -a logs/steps.txt
 
       - name: Publish the release (version from DS_VERSION, notes from CHANGELOG-dual-screen.md)
         env:

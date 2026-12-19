@@ -167,6 +167,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         } catch (Exception e) {
             Log.w(TAG, "setenv failed", e);
         }
+        unpackPipelineList();
         super.onCreate(savedInstanceState);
         displays.registerDisplayListener(this, handler);
         handler.post(poll);
@@ -300,6 +301,67 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     private boolean copyPage(File to) {
         copyAsset("companion/contest_tv.html", new File(to.getParentFile(), "contest_tv.html"));
         return copyAsset("companion/index.html", to);
+    }
+
+    /* 1.1 (a smaller download): the game's pipeline list (assets/initial_pipeline_cache.db, about 27 MB) now ships compressed
+       in the APK (under 1 MB), so it is unpacked here once per install or update, before the game starts. Aurora and
+       shader_prep.cpp open it by the relative name "initial_pipeline_cache.db", and SDL looks for a relative name in the
+       app's internal storage (getFilesDir()) before the assets, so they read this plain copy with its fast seeks. If the
+       unpack fails (a full device), nothing is lost: SDL falls back to the compressed asset, which works, only slower to
+       read at start-up. A stamp of the APK's install time and version says when the copy is current. */
+    private void unpackPipelineList() {
+        final String name = "initial_pipeline_cache.db";
+        final File out = new File(getFilesDir(), name);
+        final File stampFile = new File(getFilesDir(), name + ".stamp");
+        String stamp;
+        try {
+            final android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            stamp = info.lastUpdateTime + " " + info.getLongVersionCode();
+        } catch (Exception e) {
+            stamp = "unknown";
+        }
+        if (out.isFile() && stamp.equals(readSmall(stampFile))) {
+            Log.i(TAG, "[pipeline list] unpacked copy is current (" + out.length() + " bytes)");
+            return;
+        }
+        final long t0 = android.os.SystemClock.elapsedRealtime();
+        final File part = new File(getFilesDir(), name + ".part");
+        stampFile.delete(); // a copy without its stamp is unpacked again next start
+        try (InputStream in = getAssets().open(name); OutputStream o = new FileOutputStream(part)) {
+            copy(in, o);
+        } catch (java.io.FileNotFoundException e) {
+            // a build without the list: drop an old copy so it can't stand in for a missing one
+            part.delete();
+            out.delete();
+            Log.w(TAG, "[pipeline list] not in this APK; shaders are compiled when first drawn");
+            return;
+        } catch (Exception e) {
+            part.delete();
+            Log.e(TAG, "[pipeline list] unpacking failed; the game reads the compressed copy in the APK instead", e);
+            return;
+        }
+        if (!part.renameTo(out)) {
+            part.delete();
+            Log.e(TAG, "[pipeline list] couldn't put the unpacked copy in place; the game reads the copy in the APK instead");
+            return;
+        }
+        try (OutputStream o = new FileOutputStream(stampFile)) {
+            o.write(stamp.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            Log.w(TAG, "[pipeline list] couldn't write the stamp; it will be unpacked again next start", e);
+        }
+        Log.i(TAG, "[pipeline list] unpacked " + out.length() + " bytes to " + out.getPath() + " in "
+                + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
+    }
+
+    private static String readSmall(File f) {
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            final byte[] b = new byte[256];
+            final int n = in.read(b);
+            return n > 0 ? new String(b, 0, n, java.nio.charset.StandardCharsets.UTF_8) : "";
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private boolean copyAsset(String name, File to) {

@@ -20,7 +20,8 @@ ext.borealisAndroid = [
         [from: new File(repoDir, 'third_party/fonts/noto'), into: 'fonts', includes: ['*.ttf']],
         [from: new File(repoDir, 'companion'), into: 'companion', includes: ['index.html', 'contest_tv.html']], // not sample.js: sample data is for the browser preview only
         // 0.5.9: the game's pipeline list (drawing settings only, built from games/xd/shaders/pipelines.txt into the CMake
-        // build's bin folder). Aurora reads it from the assets as ./initial_pipeline_cache.db; without it every new shader was
+        // build's bin folder). Aurora reads it as ./initial_pipeline_cache.db (since 1.1 from the copy XdActivity unpacks into
+        // internal storage; SDL looks there before the assets); without it every new shader was
         // compiled the first time it was drawn, freezing the game for up to a second (battle starts, new rooms, the world map).
         [from: new File(nativeBuildDir, 'bin'), includes: ['initial_pipeline_cache.db']],
     ],
@@ -64,9 +65,9 @@ android {
         release { signingConfig = signingConfigs.dualscreen }
         debug { signingConfig = signingConfigs.dualscreen }
     }
-    androidResources {
-        noCompress += ['db'] // the pipeline list is read in place (SQLite seeks in it)
-    }
+    // 1.1: the pipeline list is no longer stored uncompressed (noCompress 'db'): it is compressed in the APK (about 27 MB to
+    // under 1 MB) and XdActivity.unpackPipelineList unpacks it once per install or update into the app's internal storage,
+    // where SDL finds it before the assets.
     packaging {
         jniLibs {
             // The stub finds libxdgame.so by file path next to libmain.so: the libraries must be unpacked on install.

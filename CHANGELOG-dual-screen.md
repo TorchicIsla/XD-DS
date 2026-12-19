@@ -2,6 +2,10 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v1.1
+### Changed
+- **A smaller download:** the APK is about half the size (about 25 MB instead of 51.5 MB). The game's list of drawing settings, which prepares the graphics so battles and new places don't freeze, took 27 MB stored as it is; it is now packed down to under 1 MB in the APK and unpacked once into the app's own storage the first time the app opens after installing or updating (a moment longer on that first start only). The game uses it exactly as before, and the space it takes on the device is the same as before. If it can't be unpacked (a full device), the game reads the packed copy instead. The report says which ("[pipeline list] unpacked …" or "unpacked copy is current").
+
 ## v1.0
 ### Added
 - **Pokémon scenery (Settings › Pokemon scenery, with Pokemon around Orre):** Pokémon about the towns to make them feel alive, each one you can get in that town (it lives there, bites at its fishing spot, or one of those becomes it): Gateon Port's Wingull circling over the harbour and a Wailord that now and then comes up out of the sea and blows a spout; Lotad floating on Agate's lake by the dock with Pidgey over it; two Beautifly and two Dustox fluttering a loop over both of the HQ Lab's lawns (the upper lawn by the lab and the dome lawn), spread out along it; two Goldeen leaping in Phenac's round fountain, somewhere new round the pool each time, and a Masquerain over the canal; Murkrow on a Pyrite rooftop, a Fearow high over the town and Zubat at night; Pidgeot circling Realgam Tower. Only one in reach battles, never one in the air or on the water: the circling birds now and then land on a free town spot (walk up and press A, as the town's own), and Beautifly, Dustox and Masquerain stop by you when you come close. The splashes use the game's own water pictures.

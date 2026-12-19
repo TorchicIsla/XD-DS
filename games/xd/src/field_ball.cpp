@@ -12,9 +12,11 @@
 #include <gs_formats.h>
 #include <port_disc.h>
 
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <vector>
 
 extern "C" {
@@ -41,6 +43,44 @@ void* sSet = nullptr;               // the ball's model set, read once
 bool sTried = false;
 void* sModel = nullptr;             // the ball made in this room (gone with the room)
 
+/* 1.1: a file of the disc by its name, wherever it is. The Thor's report of 12-19 (build 65, a USA disc that checks out)
+   said "wzx_monsterball_open.fsys not on the disc" and the same for the splash's file, so the float was the drawn one and
+   the scenery had no splashes: the disc's own listing doesn't give them under that exact name at its top. Asked for by the
+   name alone first; then looked up in the disc's listing by the file's name in any folder and in any capitals; when it
+   still isn't there, the report gets the disc's files whose names come closest, to find it. */
+struct NameHunt {
+  std::string want, found;
+  std::vector<std::string> near;
+  std::string key;
+};
+std::string Lower(std::string t) {
+  for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return t;
+}
+void HuntOne(const char* path, uint32_t, void* user) {
+  auto* h = static_cast<NameHunt*>(user);
+  const std::string full = path != nullptr ? path : "";
+  const size_t slash = full.find_last_of('/');
+  const std::string base = Lower(slash == std::string::npos ? full : full.substr(slash + 1));
+  if (h->found.empty() && base == h->want) h->found = full;
+  else if (h->near.size() < 8 && !h->key.empty() && base.find(h->key) != std::string::npos) h->near.push_back(full);
+}
+uint8_t* ReadDiscFile(const char* name, const char* key, size_t* size) {
+  if (uint8_t* direct = PortDisc_ReadOriginalFile(name, size)) return direct;
+  NameHunt h;
+  h.want = Lower(name), h.key = key != nullptr ? Lower(key) : std::string();
+  PortDisc_ListFiles(&HuntOne, &h);
+  if (!h.found.empty()) {
+    std::fprintf(stderr, "[fishing] %s: found on the disc as %s\n", name, h.found.c_str());
+    return PortDisc_ReadOriginalFile(h.found.c_str(), size);
+  }
+  std::string list;
+  for (const std::string& n : h.near) list += (list.empty() ? "" : ", ") + n;
+  std::fprintf(stderr, "[fishing] %s: not on the disc under any folder; files with \"%s\" in their names: %s\n", name, key != nullptr ? key : "",
+               list.empty() ? "none" : list.c_str());
+  return nullptr;
+}
+
 /* the archive's root joint, when its first model set has a mesh on it */
 void* SetWithMesh(void* archive) {
   void* scene = HSD_ArchiveGetPublicAddress(archive, "scene_data");
@@ -53,7 +93,7 @@ void* SetWithMesh(void* archive) {
 void ReadBall() {
   sTried = true;
   size_t size = 0;
-  uint8_t* file = PortDisc_ReadOriginalFile("wzx_monsterball_open.fsys", &size);
+  uint8_t* file = ReadDiscFile("wzx_monsterball_open.fsys", "monsterball", &size);
   if (file == nullptr) {
     std::fprintf(stderr, "[fishing] the Poke Ball: wzx_monsterball_open.fsys not on the disc; the drawn float instead\n");
     return;
@@ -110,7 +150,7 @@ bool sSplashTried = false, sSplashOk = false;
 void ReadSplash() {
   sSplashTried = true;
   size_t size = 0;
-  uint8_t* file = PortDisc_ReadOriginalFile("wzx_mizudeppou_damage.fsys", &size);
+  uint8_t* file = ReadDiscFile("wzx_mizudeppou_damage.fsys", "mizudeppou", &size);
   if (file == nullptr) {
     std::fprintf(stderr, "[fishing] the splash: wzx_mizudeppou_damage.fsys not on the disc; a drawn ring instead\n");
     return;

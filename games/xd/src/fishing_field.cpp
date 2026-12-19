@@ -535,7 +535,28 @@ void DrawSprites(ImDrawList* dl, const float view[3][4], float p11, float p00, f
   for (int i = 0; i < n; i++) {
     const Draw::Sprite& s = spr[i];
     const ImU32 col = IM_COL32(235, 245, 255, std::clamp(static_cast<int>(255 * s.alpha), 0, 255));
-    if (!sSplashTex[s.pic]) continue;
+    const bool pic = static_cast<bool>(sSplashTex[s.pic]);
+    if (!pic) {
+      /* 1.1: no pictures from the disc (the Thor's 12-19 report: its file wasn't found): drawn instead, so the scenery's
+         splashes still show: a ring on the water as a thin ellipse, a drop or puff as a soft white dot */
+      if (s.flat) {
+        ImVec2 ring[24];
+        bool all = true;
+        for (int k = 0; k < 24 && all; k++) {
+          const float a = static_cast<float>(k) * 0.2617994f;
+          const float c[3] = {s.p[0] + s.size * 0.8f * std::cos(a), s.p[1], s.p[2] + s.size * 0.8f * std::sin(a)};
+          all = ToPicture(view, p11, p00, c, x0, y0, sc, &ring[k], nullptr);
+        }
+        if (all) dl->AddPolyline(ring, 24, col, ImDrawFlags_Closed, std::max(1.f, 1.5f * sc));
+      } else {
+        ImVec2 c;
+        float dep = 1;
+        if (!ToPicture(view, p11, p00, s.p, x0, y0, sc, &c, &dep)) continue;
+        const float half = std::max(1.f * sc, s.size * px / std::max(dep, 1.f));
+        dl->AddCircleFilled(c, half * 0.45f, col);
+      }
+      continue;
+    }
     if (s.flat) {  // a ring lying on the water, seen in perspective
       const float c[4][3] = {{s.p[0] - s.size, s.p[1], s.p[2] - s.size}, {s.p[0] + s.size, s.p[1], s.p[2] - s.size},
                              {s.p[0] + s.size, s.p[1], s.p[2] + s.size}, {s.p[0] - s.size, s.p[1], s.p[2] + s.size}};
@@ -1298,7 +1319,8 @@ void DrawWorldSplash() {
     if (sWorldBits.empty()) return;
     n = SpritesOf(sWorldBits, Now(), spr, 64);
   }
-  if (n == 0 || fightIsFight() != 0 || GSfloorIsFloorPushed() || !SplashTextures()) return;
+  if (n == 0 || fightIsFight() != 0 || GSfloorIsFloorPushed()) return;
+  SplashTextures();  // (1.1: without the disc's pictures the splashes are drawn: DrawSprites)
   float view[3][4], p11 = 0, p00 = 0;
   if (!Camera(view, &p11, &p00)) return;
   float x0 = 0, y0 = 0, sc = 1;
@@ -1310,7 +1332,7 @@ void DrawWorldSplash() {
 extern "C" void PortXD_WorldSplash(float x, float y, float z, int kind, float big) {
   using namespace pose;
   int w = 0, h = 0;
-  if (PortXD_FishSplashPicture(0, &w, &h) == nullptr) return;  // (read once, on the caller's thread: the game's)
+  PortXD_FishSplashPicture(0, &w, &h);  // (read once, on the caller's thread: the game's; 1.1: drawn splashes without them)
   static bool drawer = false;
   if (!drawer) drawer = true, PortVideo_SetFrameDrawer(&DrawWorldSplash);
   const double now = Now();

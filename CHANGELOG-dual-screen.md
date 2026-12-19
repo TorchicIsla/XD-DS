@@ -2,6 +2,12 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v1.1.1
+### Fixed
+- **Less crackle when the sound breaks up:** when the game's sound came late (loading, a busy moment on the phone), it stopped dead and started again mid-wave, and each stop and start was a click. Now it fades out over 5 ms and back in, so a late moment is a short soft gap instead of a crackle. The same goes for the blocks left out when too much sound piles up after a hold-up (a Thor report: 67 in its first minutes): the sound fades out before the gap and back in after it, instead of jumping. A test on a PC with made-up hold-ups (up to 1.3 s, like the Thor's): 10 to 19 clicks before, none after. The report's sound line also counts these fades.
+- **No extra silence after a menu or a loading pause:** a pause of more than a second (the save picker, a loading screen) was counted as the phone being too slow, so up to 0.3 s of silence was put in and the sound ran behind the picture for a while afterwards. The PC port's fix from its 0.9.12.
+- **Sound effects that buzzed or ended at the wrong time:** a step in the game's sound engine that waits a number of milliseconds set its flag in the wrong place on the phone's processor, so it waited by the music's beat instead. The decompilation's fix of Dec 15 (the PC port's 0.9.12 "a sound effect that buzzed"), added to the game source XD: DS builds from.
+
 ## v1.1
 ### Added
 - **Pokémon Follow, built in (Settings › Pokemon Follow, on with Enhanced):** the first Pokémon in your party that can fight walks behind you in the field, with no mod to download. Fish and whales (Magikarp, Wailmer and the like), which can't walk on land, let the next one follow, and so does a fainted lead. Face it and press A to talk to it ("Stay out" or "Come back"); the party menu's FOLLOW picks another one and PUT AWAY puts it in its ball. When the story's partner walks with you, it walks along behind them. A save made with it loads the same without it. If you have a mod with a follower of its own (like the PC port's Follow mod), that mod's follower is used instead, so there are never two.

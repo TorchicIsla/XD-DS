@@ -95,6 +95,26 @@ foreach (_i RANGE ${_xd_last})
       message(FATAL_ERROR "xd: tools/musyx_reverb_stand_in.py failed (${_xd_reverb_rc}): ${_xd_reverb_err}")
     endif ()
   endif ()
+  if (_src STREQUAL "musyx/runtime/synthmacros.c")
+    # MusyX's "wait N milliseconds" step set its milliseconds flag by writing byte 6 of the step, which is the right
+    # bit only on the GameCube's big-endian processor. Here the flag landed elsewhere, so the wait counted in music
+    # ticks instead: sound effects that use it ended early or late, or buzzed. The decomp fixed it on 2026-12-15
+    # (commit 4d9dd95, the PC port's 0.9.12 "a sound effect that buzzed"); the same fix goes into an older snapshot here.
+    file(READ "${_path}" _xd_synthmacros)
+    set(_xd_waitms_bug "  *((u8*)cstep->para + 6) = 1;\n  return mcmdWait(svoice, cstep);")
+    string(FIND "${_xd_synthmacros}" "${_xd_waitms_bug}" _xd_found)
+    if (NOT _xd_found EQUAL -1)
+      string(REPLACE "${_xd_waitms_bug}"
+        "#ifdef __MWERKS__\n  *((u8*)cstep->para + 6) = 1;\n#else\n  cstep->para[1] = (cstep->para[1] & ~0xFF00u) | 0x100u;\n#endif\n  return mcmdWait(svoice, cstep);"
+        _xd_synthmacros "${_xd_synthmacros}")
+      file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/musyx_fixes")
+      file(WRITE "${CMAKE_BINARY_DIR}/musyx_fixes/synthmacros.c.new" "${_xd_synthmacros}")
+      file(COPY_FILE "${CMAKE_BINARY_DIR}/musyx_fixes/synthmacros.c.new" "${CMAKE_BINARY_DIR}/musyx_fixes/synthmacros.c" ONLY_IF_DIFFERENT)
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_path}")
+      message(STATUS "xd: synthmacros.c = the snapshot's + the wait-in-milliseconds fix (decomp 4d9dd95)")
+      set(_path "${CMAKE_BINARY_DIR}/musyx_fixes/synthmacros.c")
+    endif ()
+  endif ()
   if (_src MATCHES "^musyx/")
     if (_src MATCHES "/runtime/stream\\.c$")
       set(XD_MUSYX_STREAM_C "${_path}")

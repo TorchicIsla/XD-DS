@@ -155,6 +155,11 @@ constexpr int kSampleRate = 32028;
 constexpr int64_t kTimerClock = 40500000;
 constexpr int kTargetQueuedMs = 40;
 constexpr int kMaxQueuedMs = 200;
+constexpr double kOneOffWaitMs = 1000.0;
+// When the sound card runs out of sound, the last sample fades to nothing over this many sample frames (5 ms) instead
+// of stopping dead, and the next block fades in over the same length: a hard stop and a hard start are the clicks and
+// crackle heard when the game's blocks come late (the Thor's 12-19 report: short of data 4 times in a minute).
+constexpr int kDryFadeFrames = 160;
 constexpr int kMaxReserveMs = 300;
 
 AIDCallback sCallback = nullptr;
@@ -184,6 +189,11 @@ std::atomic<uint32_t> sPullLongestMs{0};
 std::atomic<bool> sPullSkip{true};
 std::atomic<uint32_t> sTrouble{0};
 std::atomic<uint64_t> sUnfrozenNs{0};
+std::atomic<uint32_t> sLastFrame{0};
+std::atomic<bool> sDryFaded{false};
+std::atomic<uint32_t> sDryFades{0};
+bool sDropping = false;
+uint32_t sDropFades = 0;
 
 #ifdef __ANDROID__
 std::atomic<int> sCardThreadNice{1000};
@@ -325,9 +335,59 @@ bool out_dump_on() {
   return sOut.file != nullptr;
 }
 
-void put_out(const void* samples, int bytes) {
+uint32_t last_frame_of(const void* samples, int bytes) {
+  if (samples == nullptr || bytes < 4) return 0;
+  uint32_t v;
+  std::memcpy(&v, static_cast<const uint8_t*>(samples) + (bytes / 4 - 1) * 4, 4);
+  return v;
+}
+
+void put_stream(const void* samples, int bytes) {
+  SDL_LockAudioStream(sStream);
   SDL_PutAudioStreamData(sStream, samples, bytes);
+  if (bytes >= 4) {
+    sLastFrame.store(last_frame_of(samples, bytes), std::memory_order_relaxed);
+    sDryFaded.store(false, std::memory_order_relaxed);
+  }
+  SDL_UnlockAudioStream(sStream);
+}
+
+// Holds the stream's lock from "did the sound card run dry?" until the block is in, so the sound card's thread can't
+// run dry in between (its fade would be missed, or this block would start without its fade-in).
+struct StreamLock {
+  SDL_AudioStream* stream;
+  explicit StreamLock(SDL_AudioStream* s) : stream(s) {
+    if (stream != nullptr) SDL_LockAudioStream(stream);
+  }
+  ~StreamLock() {
+    if (stream != nullptr) SDL_UnlockAudioStream(stream);
+  }
+  StreamLock(const StreamLock&) = delete;
+  StreamLock& operator=(const StreamLock&) = delete;
+};
+
+void put_out(const void* samples, int bytes) {
+  put_stream(samples, bytes);
   out_dump(samples, static_cast<uint32_t>(bytes));
+}
+
+// Called on the sound card's thread, with the stream locked, when the stream can't give a whole piece: the sound
+// fades from its last sample to silence over kDryFadeFrames, once per dry spell, so it doesn't stop with a click.
+// sDryFaded stays set until sound is put in again; the game's next block then fades in (take_block).
+void fade_out_dry(SDL_AudioStream* stream) {
+  if (sDryFaded.exchange(true, std::memory_order_relaxed)) return;
+  const uint32_t last = sLastFrame.exchange(0, std::memory_order_relaxed);
+  if (last == 0) return;
+  int16_t lr[2];
+  std::memcpy(lr, &last, 4);
+  static int16_t tail[kDryFadeFrames * 2];
+  for (int f = 0; f < kDryFadeFrames; f++) {
+    const double g = 0.5 + 0.5 * std::cos((f + 1) * 3.141592653589793 / kDryFadeFrames);
+    tail[f * 2] = static_cast<int16_t>(lr[0] * g);
+    tail[f * 2 + 1] = static_cast<int16_t>(lr[1] * g);
+  }
+  SDL_PutAudioStreamData(stream, tail, static_cast<int>(sizeof(tail)));
+  sDryFades.fetch_add(1, std::memory_order_relaxed);
 }
 
 std::vector<int16_t> sTail;
@@ -361,7 +421,21 @@ void shape_block() {
   }
 }
 
-void SDLCALL on_device_wants(void*, SDL_AudioStream*, int additional, int total) {
+// A block's start fades in, or its end fades out to silence, over kDryFadeFrames (or the whole block if shorter).
+void fade_block(std::vector<int16_t>& v, bool in) {
+  const size_t frames = v.size() / 2;
+  const size_t n = frames < static_cast<size_t>(kDryFadeFrames) ? frames : static_cast<size_t>(kDryFadeFrames);
+  if (n == 0) return;
+  for (size_t i = 0; i < n; i++) {
+    const double t = static_cast<double>(i + 1) / static_cast<double>(n);
+    const double g = in ? 0.5 - 0.5 * std::cos(t * 3.141592653589793) : 0.5 + 0.5 * std::cos(t * 3.141592653589793);
+    const size_t f = in ? i : frames - n + i;
+    v[f * 2] = static_cast<int16_t>(v[f * 2] * g);
+    v[f * 2 + 1] = static_cast<int16_t>(v[f * 2 + 1] * g);
+  }
+}
+
+void SDLCALL on_device_wants(void*, SDL_AudioStream* stream, int additional, int total) {
 #ifdef __ANDROID__
   card_thread_note();
 #endif
@@ -380,6 +454,7 @@ void SDLCALL on_device_wants(void*, SDL_AudioStream*, int additional, int total)
     }
   }
   if (additional > 0) {
+    fade_out_dry(stream);
     if (sFrozen.load(std::memory_order_relaxed)) {
       sStarvedFrozenBytes += static_cast<uint32_t>(additional);
       return;
@@ -450,6 +525,7 @@ struct Reserve {
   double bucketMaxMs = 0, prevBucketMaxMs = 0;
   uint64_t lastUnderrunNs = 0, lastShrinkNs = 0;
   uint32_t starvedSeen = 0;
+  std::atomic<bool> afterFreeze{false};
   std::atomic<uint32_t> targetNow{kTargetQueuedMs}, longestWait{0}, grown{0};
 } sReserve;
 
@@ -519,13 +595,18 @@ int reserve_on_block(int queuedBytes, bool counted) {
   }
   const uint64_t now = SDL_GetTicksNS();
   double waitMs = 0;
+  const bool afterFreeze = r.afterFreeze.exchange(false, std::memory_order_relaxed);
+  if (afterFreeze) {
+    r.lastArrivalNs = 0;
+    r.starvedSeen = sStarved.load();
+  }
   if (r.lastArrivalNs != 0) waitMs = static_cast<double>(now - r.lastArrivalNs) / 1e6;
   r.lastArrivalNs = now;
   if (r.bucketStartNs == 0) r.bucketStartNs = now;
-  if (waitMs > r.bucketMaxMs) r.bucketMaxMs = waitMs;
+  if (waitMs > r.bucketMaxMs && waitMs <= kOneOffWaitMs) r.bucketMaxMs = waitMs;
   int padBytes = 0;
   const uint32_t starved = sStarved.load();
-  const bool ranDry = starved != r.starvedSeen || queuedBytes == 0;
+  const bool ranDry = !afterFreeze && (starved != r.starvedSeen || queuedBytes == 0);
   r.starvedSeen = starved;
   if (r.adaptive && counted && ranDry) {
     r.lastUnderrunNs = now;
@@ -653,6 +734,11 @@ void take_block(void*, void*) {
         sFadeInPos = 0;
       }
     }
+    const StreamLock streamLock(sStream);
+    if (sDryFaded.load(std::memory_order_relaxed) && sFadeInPos >= sFadeIn) {
+      sFadeIn = kDryFadeFrames;
+      sFadeInPos = 0;
+    }
     shape_block();
     mix_overlay();
     if (sStream != nullptr) {
@@ -662,7 +748,7 @@ void take_block(void*, void*) {
       if (pad > 0) {
         static std::vector<int16_t> silence;
         silence.assign(static_cast<size_t>(pad) / 2, 0);
-        SDL_PutAudioStreamData(sStream, silence.data(), pad);
+        put_stream(silence.data(), pad);
         queued += pad;
       }
       const int maxQueued = reserve_max_queued_bytes();
@@ -685,9 +771,21 @@ void take_block(void*, void*) {
           else out_dump(sFolded.data(), static_cast<uint32_t>(bytes));
         }
       } else if (queued < maxQueued) {
+        if (sDropping) {
+          sDropping = false;
+          fade_block(sConvert, true);
+        }
         put_out(sConvert.data(), static_cast<int>(length));
       } else if (out_dump_on()) {
         out_dump(sConvert.data(), length);
+      } else if (!sDropping) {
+        // Too much is queued (blocks that piled up behind a hold-up arrive all at once): blocks are left out until the
+        // queue is back under its limit. Cutting straight from one block to a later one is a jump in the wave, a click
+        // (the Thor's 12-19 14:00 report: 67 blocks left out), so this block fades out and the next one put in fades in.
+        fade_block(sConvert, false);
+        put_out(sConvert.data(), static_cast<int>(length));
+        sDropping = true;
+        sDropFades++;
       } else {
         sDropped++;
       }
@@ -699,10 +797,13 @@ void take_block(void*, void*) {
       if (lastReportNs == 0) lastReportNs = nowNs;
       if (nowNs - lastReportNs > 60'000'000'000ull) {
         const uint32_t s = sStarved.load(), sb = sStarvedBytes.load(), pad = sPaddedBytes.load(), late = sPullLate.load();
-        std::fprintf(stderr, "[platform/audio] last minute: sound card short of data %u times (%.0f ms), silence put in to refill %.0f ms, sound reserve %u ms, "
-                             "%u blocks dropped in all; the sound card's thread woke late %u times (longest %u ms between two requests)\n",
-                     s - lastStarved, (sb - lastStarvedBytes) / 4.0 * 1000.0 / kSampleRate, (pad - lastPadded) / 4.0 * 1000.0 / kSampleRate,
-                     sReserve.targetNow.load(), sDropped, late - lastLate, sPullLongestMs.exchange(0));
+        const uint32_t fades = sDryFades.load();
+        static uint32_t lastFades = 0;
+        std::fprintf(stderr, "[platform/audio] last minute: sound card short of data %u times (%.0f ms; faded out %u times), silence put in to refill %.0f ms, sound reserve %u ms, "
+                             "%u blocks dropped in all (faded %u times); the sound card's thread woke late %u times (longest %u ms between two requests)\n",
+                     s - lastStarved, (sb - lastStarvedBytes) / 4.0 * 1000.0 / kSampleRate, fades - lastFades, (pad - lastPadded) / 4.0 * 1000.0 / kSampleRate,
+                     sReserve.targetNow.load(), sDropped, sDropFades, late - lastLate, sPullLongestMs.exchange(0));
+        lastFades = fades;
 #ifdef __ANDROID__
         {
           static uint64_t lastPreempt = 0;
@@ -767,6 +868,8 @@ void PortAudio_SetPeakLimiter(int on) {
 void PortAudio_SetFrozen(bool frozen) {
   sFrozen.store(frozen, std::memory_order_relaxed);
   if (!frozen) sUnfrozenNs.store(SDL_GetTicksNS(), std::memory_order_relaxed);
+  sReserve.afterFreeze.store(true, std::memory_order_relaxed);
+  sPullSkip.store(true, std::memory_order_relaxed);
 }
 
 void PortAudio_PrepareDevice(void) {

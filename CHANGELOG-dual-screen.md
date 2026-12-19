@@ -3,7 +3,12 @@
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
 ## v1.1
+### Added
+- **Route 1 for everyone (Settings › Routes, on with Enhanced):** the walk between Gateon Port and Agate Village that 1.0 held back is now in the game for all, no longer only with the developer menu. Once you've been to Agate Village, walking out of Gateon Port takes you onto Route 1 instead of the world map (before that, Gateon's way out stays the world map's, for the story); walk off its north end to Agate Village and its south end back to Gateon Port. Wild Pokémon live in its tall grass, their levels following the story. Settings › Routes turns it off, and the towns are as in the original.
+
 ### Changed
+- **One name, Challenge mode:** the harder difficulty is Challenge mode everywhere: the companion's button (CHALLENGE instead of HARD), its messages and the README.
+- **A tidier ABOUT page:** the hint about opening the status screen is gone from ABOUT (the screen still opens the same way).
 - **A smaller download:** the APK is about half the size (about 25 MB instead of 51.5 MB). The game's list of drawing settings, which prepares the graphics so battles and new places don't freeze, took 27 MB stored as it is; it is now packed down to under 1 MB in the APK and unpacked once into the app's own storage the first time the app opens after installing or updating (a moment longer on that first start only). The game uses it exactly as before, and the space it takes on the device is the same as before. If it can't be unpacked (a full device), the game reads the packed copy instead. The report says which ("[pipeline list] unpacked …" or "unpacked copy is current").
 
 ## v1.0
@@ -96,7 +101,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **18 new Shadow Pokémon** in the story's boss fights (both modes), from Shadow Corphish at the Cipher Lab to Greevil's Shadow Metagross, 101 in all; Naps and Eagun get a normal Slakoth and Plusle. Bosses with a full team swap a member for theirs, and a boss who already has that Pokémon (Zook's Seviper, Ardos's Kingdra, Eldes's Flygon) has his own one turned Shadow instead of a second copy.
 - **The game's own art on the companion:** the rail takes the P★DA's colours and panel bars; Purify sits on the menus' blue Poké Ball background and shows the Pokémon of a set that has no Shadow Pokémon; on MAP's ALL PLACES, tapping a place opens a card with the world map's own photo of it, OPEN and FAST TRAVEL. All read from your disc on the device (art/), nothing of the game in the app.
 - **Greevil:** his three legendary birds now join Shadow Lugia; his own team gets Shadow Metagross, Heracross and Mantine in their places.
-- **Challenge mode (⚙ ENHANCED):** chosen on a new save before its first battle. Trainers +2 levels rising to +5 and Shadow Pokémon +1 to +3; never more than 5 above the team's own best, and a normal Pokémon at most 2 above its team's best Shadow Pokémon, smarter battle choices, held items for the bosses' aces. Can be turned back to Original, never back to Hard.
+- **Challenge mode (⚙ ENHANCED):** chosen on a new save before its first battle. Trainers +2 levels rising to +5 and Shadow Pokémon +1 to +3; never more than 5 above the team's own best, and a normal Pokémon at most 2 above its team's best Shadow Pokémon, smarter battle choices, held items for the bosses' aces. Can be turned back to Original, never back to Challenge mode.
 - **Poké Spots:** the GBA guests that are Shadow Pokémon now (Slakoth, Anorith, Skarmory, Whismur, Absol, Feebas, Corphish, Chinchou, Beldum, Nidoran♂, Aerodactyl, Horsea, Porygon, Lileep, Seviper) leave the spots; Relicanth comes only with Wailord and Unown only around Orre; Jigglypuff moves to FireRed's Rock.
 - **Pokémon around Orre (⚙ ENHANCED):** wild Pokémon stand in the towns, 2 or 3 each visit at spots picked from the room maps (away from walls, doors, people, the legendary homes and the Unown): Pichu, Minun and Abra outside the HQ Lab; Wingull and Tentacool at Gateon Port; Pikachu and Lotad in Agate Village; Murkrow, Kecleon and Sneasel in Pyrite Town; Corsola and Barboach in Phenac City; Girafarig, Stantler, Smeargle and a rare Tropius outside Realgam Tower. Walk up and press A: its cry, then a battle with Items and RUN. A caught one is gone for the day; one beaten or run from is back the next time you come in. Levels follow the story like the grass. After the story, the starters turn up as rare ones: Squirtle (Gateon), Bulbasaur (Agate) and Mudkip (Phenac) standing in town, Torchic (Outskirt Stand), Treecko (Relic Forest) and Charmander (Mt. Battle) in the grass. The towns, spots and Pokémon are in `orre_ds.json` (`overworld`). They stand still for now (XD's battle models have no walk).
 - **Complete Pokédex (⚙ ENHANCED):** every Pokémon of the GBA games but the 11 that evolve by trading can be found with one GBA game in the slot, any of the five (Emerald alone used to give 295 of the 375). More wild Pokémon: Oddish, Sunkern, Wurmple and a rare Nincada in Relic Forest; Machop and Koffing at Mt. Battle's foot; Nidoran♀, Dunsparce and Plusle at the Outskirt Stand; a rare Delibird by Kaminko's house; Snubbull and Miltank in Agate Village; Jigglypuff, Clefairy and Azurill in Phenac City; Aipom, Chimecho and (at night) Gastly in Pyrite Town; Wobbuffet, Smoochum and Wynaut outside Realgam Tower; Slowpoke (Agate), Qwilfish (Gateon) and Remoraid (HQ Lab) on the line.
@@ -127,7 +132,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Test kit in tabs** (STORY, ADD, LEGENDARIES, UNOWN, ROOMS, DATA), with a Shadow option for the Pokémon adder (any Pokémon XD has as a Shadow Pokémon, into the party at the chosen level), an item adder (any item, ×1 to ×99, into the Bag), one button that unlocks every achievement and then resets them all (tap twice) on this device, and RAISE / LOWER / CLOSER / FARTHER / TURN for the last Unown placed (so Unown can hang on walls) and for the legendary placed in front of you.
 - **Test kit:** Export boss teams writes every boss battle's teams to the log, for the coming Challenge mode.
 - **Controller button for the bottom screen:** ⚙ ▸ COMPANION ▸ CONTROLLER picks SELECT, L3 or R3, held or as a SWITCH (one press moves the D-pad, A, B, L and R to the bottom screen, the next gives them back; a badge shows while they're there). L3 and R3 aren't used by the game.
-- **Developer options hidden:** the developer menu switch and the test kit no longer show in the settings. Tap the version line in ⚙ ▸ ABOUT 7 times, or press Up Up Down Down Left Right Left Right with the controller on the bottom screen, to show or hide them.
+- **Developer options hidden:** the developer menu switch and the test kit no longer show in the settings.
 - **Reports measure more** (for comparing builds and Thor models): once a minute, the frame pacing (frames shown, the slowest 1% as a "1% low", frames over 20, 33 and 100 ms), the battery (level, temperature, current), Android's thermal status and headroom, the app's memory as Android counts it, the device and its memory size, and what the companion page costs (feed reloads, running animations, long tasks, script memory).
 - **Bottom screen works less:** the game now tells the companion which of its files changed (feeds.js), so the page reloads only those, at once, instead of every file every 1 to 3 seconds. Unchanged ones are still refreshed every 15 s as a safety net. In a test, reloads went from about 640 a minute to about 40, plus the small feeds.js check.
 ### Fixed
@@ -392,7 +397,7 @@ A bugfix update.
 
 ### New
 - **Battle, top screen:** while the menu is hidden, a small "Choose on the bottom screen" sign shows at the bottom edge, then slides down after 3 seconds. It can be turned off in ⚙ (Battle).
-- **SAVE A REPORT** on the status screen (tap the ball 3 times): one text file with the status, the app's recent log and any page errors, saved where you choose.
+- **SAVE A REPORT** on the status screen: one text file with the status, the app's recent log and any page errors, saved where you choose.
 - If something on the bottom screen breaks, the ball gets a small red mark, and the error goes into the report.
 - Achievements, trades and places visited are also kept in the companion folder, so they come back if Android clears the companion's storage.
 - The version and build number show in ⚙ and on the status screen.
@@ -424,7 +429,7 @@ A bugfix update.
 ### Fixed
 - **Home tiles were empty on the device** (Pokédex, Purification, map and trade pictures). The home layout now uses fixed sizes the device's browser handles.
 - **TIPS showed internal Japanese place names** (e.g. "アゲトビレッジ2"). It now uses the map's own place name as the game shows it, or none.
-- **Widescreen menus:** the backdrop stretch now also covers screens built from several pictures. The status screen (tap the ball 3 times) shows what a full-screen menu drew ("wide"), to help with any screen it still misses.
+- **Widescreen menus:** the backdrop stretch now also covers screens built from several pictures. The status screen shows what a full-screen menu drew ("wide"), to help with any screen it still misses.
 - **Snag and purify counts** count the 83 story Shadow Pokémon.
 - **Three settings and launcher texts showed a path without its backslash** (and never matched their translations).
 - **Battle page:** taps are checked before the game uses them.

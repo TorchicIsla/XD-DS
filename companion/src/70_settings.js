@@ -55,13 +55,13 @@ ${gh('XD: DS DATA')}<div class="setr"><div>Data file<small>${dataText()}</small>
  <div class="icons">${ICONS.map(i=>`<button class="ico ${SET.icon===i[0]?'on':''}" data-icon="${i[0]}"><img src="${i[2]}" alt=""><span>${i[1].toUpperCase()}</span></button>`).join('')}</div>
  ${gh('ABOUT')}<div class="setr"><div>What's new in v${VER}<small>This version's changes.</small></div><button class="g3btn" data-sheet="new">OPEN</button></div>
  <div class="setr"><div>Credits &amp; notice<small>Who made what this is built on, and what is and isn't included.</small></div><button class="g3btn" data-sheet="credits">OPEN</button></div>
- <div class="verl"><span data-ver="1">XD: DS v${VER}${BLD?' · build '+BLD:''} · companion page 22</span><span>Status screen: tap the ball 3 times</span></div>`;
+ <div class="verl"><span data-ver="1">XD: DS v${VER}${BLD?' · build '+BLD:''} · companion page 22</span></div>`;
  $('p5').innerHTML=`<div class="ptw"><div class="mtabs">${[['companion','COMPANION'],['enhanced','ENHANCED'],['data','DATA'],['about','ABOUT']].map(t=>`<button class="${stab===t[0]?'on':''}" data-stab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',stab==='data'?T2:stab==='about'?T3:stab==='enhanced'?T4:T1,'mtabbed')}</div>`}
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}const df=e.target.closest('[data-dfile]');if(df){try{XDNative.gba(df.dataset.dfile)}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
  const bg=e.target.closest('[data-big]');if(bg){SET.big=bg.dataset.big==='1';sendSettings();settings();return}
  const hd=e.target.closest('[data-hard]');if(hd&&!hd.disabled){if(hd.dataset.hard==='1'){act('hard 1');return}
-  if(Date.now()-HARDTAP>4000){HARDTAP=Date.now();toast2('Tap ORIGINAL again to turn Hard off for good on this save.',4000);return}HARDTAP=0;act('hard 0');return}
+  if(Date.now()-HARDTAP>4000){HARDTAP=Date.now();toast2('Tap ORIGINAL again to turn Challenge mode off for good on this save.',4000);return}HARDTAP=0;act('hard 0');return}
  const cb=e.target.closest('[data-ctlbtn]');if(cb){SET.ctlbtn=cb.dataset.ctlbtn;sendSettings();settings();return}
  const ct=e.target.closest('[data-ctltap]');if(ct){SET.ctltap=ct.dataset.ctltap==='1';sendSettings();settings();return}
  const od=e.target.closest('[data-odds]');if(od){SET.odds512=od.dataset.odds==='1';sendSettings();settings();return}

@@ -139,7 +139,7 @@ void ActTick(int tick, bool quiet) {
     } else if (cmd == "hard 1" || cmd == "hard 0") {
       const bool on = cmd == "hard 1";
       if (floordata == nullptr || GSfloorGetCurrent() == 0) msg = "Load your save first.";
-      else if (on && !PortXD_OrreHardOpen()) msg = PortXD_OrreHard() != 0 ? "Hard can't be chosen again on this save." : "Hard is chosen on a new save, before its first battle.";
+      else if (on && !PortXD_OrreHardOpen()) msg = PortXD_OrreHard() != 0 ? "Challenge mode can't be chosen again on this save." : "Challenge mode is chosen on a new save, before its first battle.";
       else {
         ok = PortXD_OrreHardSet(on ? 1 : 0) != 0;
         msg = on ? "Challenge mode on: save in the game to keep it." : "Back to Original, for good: save in the game to keep it.";

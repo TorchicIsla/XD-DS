@@ -6,7 +6,7 @@
 
 ## 🎮 Expanded Gameplay
 
-- **Hard Mode:** Inspired by Pokémon Black 2 & White 2's Challenge Mode, take on stronger teams, smarter AI, and bosses equipped with held items! Choose it when you start a new save. If the challenge becomes too much, you can switch back to the original difficulty at any time without losing progress. Be warned: once disabled, Hard Mode can't be turned back on for that save, so choose wisely!
+- **Challenge mode:** Inspired by Pokémon Black 2 & White 2's Challenge Mode, take on stronger teams, smarter AI, and bosses equipped with held items! Choose it when you start a new save. If the challenge becomes too much, you can switch back to the original difficulty at any time without losing progress. Be warned: once disabled, Challenge mode can't be turned back on for that save, so choose wisely!
 - **18 New Shadow Pokémon:** Expand your roster with 18 additional Shadow Pokémon added to boss encounters, bringing Orre to 101 in all! Each was carefully picked from some of the best Pokémon missing from the original game. No Pokémon from future generations have been added, nor are any planned. These additions are in standard playthroughs too!
 - **Unown Quest:** Complete your Pokédex like never before! Inspired by Pokémon Legends: Arceus, hunt down and capture all 26 Unown scattered throughout Orre.
 - **Extended Postgame:** Cipher's defeat has left a power vacuum in Orre, and powerful Pokémon have begun appearing across the region. After completing Duking's earlier Regi quests, follow his new leads, uncover what's happening, and prevent another calamity from threatening Orre!

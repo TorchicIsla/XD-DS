@@ -1,0 +1,2 @@
+484548024 /home/runner/work/XD-DS/XD-DS/build/android/arm64/games/xd/libxdgame.so
+68984 /home/runner/work/XD-DS/XD-DS/build/android/arm64/games/xd/libmain.so

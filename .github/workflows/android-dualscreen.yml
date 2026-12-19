@@ -103,6 +103,18 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0" > /dev/null
           echo "ANDROID_NDK_VERSION=$NDK_VERSION" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android   # Aurora's nod (Rust, through Corrosion)
+          # ccache settings. No earlier run ever had a cache hit, so: the same cache folder that the cache steps save and
+          # restore; the compiler identified by the NDK version, not by its files' times (an NDK installed during the run
+          # looks like a new compiler every time); paths taken relative to the workspace; and headers made during the run
+          # (the decompilation snapshot, generated headers) allowed. Room for one whole build of compiled files.
+          {
+            echo "CCACHE_DIR=$HOME/.cache/ccache"
+            echo "CCACHE_COMPILERCHECK=string:ndk-$NDK_VERSION"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_NOHASHDIR=true"
+            echo "CCACHE_SLOPPINESS=include_file_ctime,include_file_mtime,time_macros,pch_defines,locale"
+            echo "CCACHE_MAXSIZE=8G"
+          } >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
@@ -139,12 +151,15 @@ jobs:
         run: |
           set +e
           export XD_DISC_TABLES_ALLOW_UNREAD=1
+          ccache --zero-stats > /dev/null   # this run's hits and misses only
+          ccache --show-config > logs/ccache-config.txt 2>&1
           cmake --build "$BUILD" -j "$(nproc)" --target xd_android_main -- -k 0 > logs/build.log 2>&1
           rc=$?
           echo "native build: exit $rc" >> logs/steps.txt
           tail -n 60 logs/build.log
           grep -E "error:|FAILED:" logs/build.log | head -300 > logs/errors.txt
-          ccache -s > logs/ccache.txt 2>&1
+          ccache -s -v > logs/ccache.txt 2>&1
+          grep -E "Hits|Misses" logs/ccache.txt | head -4 | sed 's/^/ccache: /' >> logs/steps.txt
           free -m >> logs/steps.txt; df -h / >> logs/steps.txt
           find "$BUILD" -name 'lib*.so' -path '*games*' -printf '%s %p\n' > logs/libraries.txt
           exit $rc

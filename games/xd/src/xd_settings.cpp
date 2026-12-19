@@ -125,8 +125,8 @@ void Register(es::Registry& registry) {
   registry.Add(D::Bool("gameplay.routes", C::Gameplay, "Routes",
                        "Route 1, a walk between Gateon Port and Agate Village: from the sand by the sea into a meadow, with wild Pokemon in "
                        "its tall grass. It is made from your own disc. Off: the towns are as in the original. Not on Pokemon XG. Takes effect "
-                       "the next time the game starts. A test version: for now the test kit takes you there.",
-                       false, true)
+                       "the next time the game starts. A test version: for now the test kit takes you there. Off to begin with.",
+                       false, false)
                    .ForGames({kGameId})
                    .Implemented());
   registry.Add(D::Bool("gameplay.follow", C::Gameplay, "Pokemon Follow",

@@ -10,6 +10,11 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **One name, Challenge mode:** the harder difficulty is Challenge mode everywhere: the companion's button (CHALLENGE instead of HARD), its messages and the README.
 - **A tidier ABOUT page:** the hint about opening the status screen is gone from ABOUT (the screen still opens the same way).
 - **A smaller download:** the APK is about half the size (about 25 MB instead of 51.5 MB). The game's list of drawing settings, which prepares the graphics so battles and new places don't freeze, took 27 MB stored as it is; it is now packed down to under 1 MB in the APK and unpacked once into the app's own storage the first time the app opens after installing or updating (a moment longer on that first start only). The game uses it exactly as before, and the space it takes on the device is the same as before. If it can't be unpacked (a full device), the game reads the packed copy instead. The report says which ("[pipeline list] unpacked …" or "unpacked copy is current").
+- **Murkrow you can find in Pyrite Town:** the two Murkrow sat high on a rooftop and were hard to spot. They now circle low over the open square in the middle of the town and now and then land on a free town spot (walk up and press A for a battle, as the circling birds elsewhere).
+- **The HQ Lab's bugs spread out:** the two Beautifly and two Dustox flew one loop round both lawns and bunched up as they passed each other. Each now flutters its own part of the lawns (the west and east ends of the upper lawn, the dome lawn and the path between), a little slower, so they are seen all over the lawns instead of together. They still stop by you when you come close.
+
+### Fixed
+- **Wailord's splash and spout:** Wailord came up and went down with no splash, no spout and no rings, and the Lotad's ripples and the Goldeen's splashes could be missing too. The game has a short list of things it draws over the picture each frame, and the scenery's splashes were the ninth to ask for a place in a list of eight once you had fished (or the fishing rod was, if the scenery came first). The list has room for 16 now, and anything left out of it says so in the report.
 
 ## v1.0
 ### Added

@@ -75,8 +75,17 @@ extern "C" void PortVideo_Notice(const char* text, double seconds) {
   sNoticeUntil = SDL_GetPerformanceCounter() + static_cast<uint64_t>(seconds * static_cast<double>(SDL_GetPerformanceFrequency()));
 }
 
-namespace { void (*sFrameDrawers[8])() = {}; }
-extern "C" void PortVideo_SetFrameDrawer(void (*draw)()) { for (auto& d : sFrameDrawers) { if (d == draw) return; if (d == nullptr) { d = draw; return; } } }
+/* 1.1: room for 16. With 8, the ninth to ask was left out without a word: the scenery's splashes (Wailord's spout and
+   the splash as it comes up, the Lotad's ripples, the Goldeen's splashes) once the fishing rod and the field's sparkles had
+   theirs, or the rod after the scenery's. A drawer that still finds no room now says so in the log. */
+namespace { void (*sFrameDrawers[16])() = {}; }
+extern "C" void PortVideo_SetFrameDrawer(void (*draw)()) {
+  for (auto& d : sFrameDrawers) {
+    if (d == draw) return;
+    if (d == nullptr) { d = draw; return; }
+  }
+  std::fprintf(stderr, "[video] no room for another frame drawer (%d in use): it is left out\n", static_cast<int>(sizeof sFrameDrawers / sizeof sFrameDrawers[0]));
+}
 
 extern "C" void PortVideo_SetNoticeDrawer(bool (*draw)(const char* text)) {
   std::lock_guard<std::mutex> lock(sNoticeLock);

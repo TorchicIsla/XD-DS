@@ -1,0 +1,21 @@
+companion page: index.html matches its parts
+companion page script: ok
+PASS
+native build: exit 0
+ccache:   Hits:              1422 / 1675 (84.90%)
+ccache:   Misses:             253 / 1675 (15.10%)
+ccache:   Hits:              1422 / 1675 (84.90%)
+ccache:   Misses:             253 / 1675 (15.10%)
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1287        1914          54       12890       14413
+Swap:           3071           0        3071
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   53G   92G  37% /
+gradle download: exit 0
+gradle unzip: exit 0
+last good build: 66 (99f83191bb1d8f341b91da5520ec9ee9a330273a), its changelog 486 lines
+companion page: v1.1.1 build 68, 5 lines of notes
+gradle: exit 0
+pipeline list: in the APK
+pipeline list: Defl:N (27598848 bytes, 691738 in the APK)
+APK size: 24599510 bytes

@@ -1061,6 +1061,7 @@ const Row kRows[] = {
     {"gameplay.overworld_unown", [] { return Tr("Unown around Orre"); }, 0, false, ""},
     {"gameplay.wild_grass", [] { return Tr("Wild Pokemon in grass"); }, 0, false, ""},
     {"gameplay.routes", [] { return Tr("Routes"); }, 0, false, ""},
+    {"gameplay.follow", [] { return Tr("Pokemon Follow"); }, 0, false, ""},
     {"gameplay.overworld_pokemon", [] { return Tr("Pokemon around Orre"); }, 0, false, ""},
     {"gameplay.overworld_walk", [] { return Tr("Pokemon walk about"); }, 0, false, ""},
     {"gameplay.overworld_scenery", [] { return Tr("Pokemon scenery"); }, 0, false, ""},

@@ -129,6 +129,15 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.follow", C::Gameplay, "Pokemon Follow",
+                       "The first Pokemon in your party that can fight walks behind you in the field, as in HeartGold and SoulSilver "
+                       "(fish and whales, which can't walk on land, let the next one follow). Face it and press A to talk to it; the "
+                       "party menu's FOLLOW picks another one and PUT AWAY puts it in its ball. When the story's partner walks with you, "
+                       "it walks along behind. A save made with it loads the same without it. If a mod of your own has a follower, that mod's is used. "
+                       "Takes effect the next time the game starts.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("video.icon_bounce", C::Video, "Smooth box icons (companion)",
                        "The companion's animated PC-box icons: their three frames play 1-2-3-2 and around, so they rock back and forth. "
                        "Off: 1-2-3, then straight back to 1.",

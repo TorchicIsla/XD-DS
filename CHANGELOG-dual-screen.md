@@ -6,6 +6,8 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 ### Added
 - **Route 1 for everyone (Settings › Routes, on with Enhanced):** the walk between Gateon Port and Agate Village that 1.0 held back is now in the game for all, no longer only with the developer menu. Once you've been to Agate Village, walking out of Gateon Port takes you onto Route 1 instead of the world map (before that, Gateon's way out stays the world map's, for the story); walk off its north end to Agate Village and its south end back to Gateon Port. Wild Pokémon live in its tall grass, their levels following the story. Settings › Routes turns it off, and the towns are as in the original.
 
+- **Pokémon Follow, built in (Settings › Pokemon Follow, on with Enhanced):** the first Pokémon in your party that can fight walks behind you in the field, with no mod to download. Fish and whales (Magikarp, Wailmer and the like), which can't walk on land, let the next one follow, and so does a fainted lead. Face it and press A to talk to it ("Stay out" or "Come back"); the party menu's FOLLOW picks another one and PUT AWAY puts it in its ball. When the story's partner walks with you, it walks along behind them. A save made with it loads the same without it. If you have a mod with a follower of its own (like the PC port's Follow mod), that mod's follower is used instead, so there are never two.
+
 ### Changed
 - **One name, Challenge mode:** the harder difficulty is Challenge mode everywhere: the companion's button (CHALLENGE instead of HARD), its messages and the README.
 - **A tidier ABOUT page:** the hint about opening the status screen is gone from ABOUT (the screen still opens the same way).

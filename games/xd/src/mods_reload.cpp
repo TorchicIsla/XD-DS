@@ -1,4 +1,5 @@
 #include "xd_mods_reload.h"
+#include "xd_follow.h"
 
 #include "i18n.h"
 #include "xd_scripts.h"
@@ -346,7 +347,8 @@ Outcome ReloadNow(const char* why) {
       return true;
     };
   }
-  const em::LoadResult result = em::Load(options);
+  em::LoadResult result = em::Load(options);
+  xd::follow::AddScript(result);  // 1.1: the built-in follower stays in the scripts, as at start-up
   out.ran = true;
   for (const em::Message& m : result.messages) {
     if (m.level != em::Message::Level::Info && m.text.find("script") != std::string::npos) {

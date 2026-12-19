@@ -34,6 +34,7 @@
 #include "data/xd_room_lib.h"
 #include "orre_ds_data.h"
 #include "xd_routes.h"
+#include "xd_follow.h"
 
 #include <mods.h>
 #include <mod_layout.h>
@@ -1100,6 +1101,7 @@ extern "C" bool PortXD_LoadMods(void) {
     xd::modbattle::Load(result, em::FindMods(options.modsFolder, ignored), options.disc.gameId, notes);
     for (const std::string& n : notes) std::fprintf(stderr, "[mods] problem: battle effects: %s\n", n.c_str());
   }
+  xd::follow::AddScript(result);  // 1.1: Pokemon Follow, built in (Settings > Pokemon Follow)
   xd::scripts::Install(result);
   xd::replay::HookBattles();
   sActiveBase = sActive;

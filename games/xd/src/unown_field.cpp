@@ -61,6 +61,8 @@ void GSmodelSetScale(void* model, UfVec* scale);
 void GSmodelSetRotation(void* model, UfVec* rotation);
 void GSmodelSetBoundCheck(void* model, uint8_t enable);
 void GSmodelSetRenderCamera(void* model, void* camera);
+void GSmodelSetRenderLayer(void* model, int32_t count, int32_t* layers);
+int PortXD_HeroRenderLayers(int32_t* out, int max);  // field_pokemon.cpp (1.1): the hero's own render layers
 void GSmodelGetPosition(void* model, UfVec* out);
 void* GSmodelGetBound(void* model);                                                        // 0.5.9.1: town Pokemon walk about
 void GSboundGetMinMax(void* bound, UfVec* min, UfVec* max, bool scale, bool rot, bool trans, bool ignoreRoot);
@@ -416,6 +418,8 @@ struct DecoSlot {
   bool hovering = false, gone = false;
   double hoverAt = 0, lost = 0;  // when it stopped to hover; the circling time it lost meanwhile
   int leapNo = -1;
+  /* 1.1, the big one: its body's height range at its size, from its model's bound (0, 0: not known, the place's numbers) */
+  float bodyLo = 0.f, bodyHi = 0.f;
 };
 struct OverState {
   int place = -1;  // index in Current().overworld, or -1 (not an overworld room)
@@ -1201,6 +1205,19 @@ int32_t DecoSpawnThread() {
     GSmodelSetScale(m, &scale);
     Sequence_SetVisibility(seq, !q.surface && q.kind != xd::orreds::Overworld::Scenery::Kind::kLeap);
     Sequence_DoAnimation(seq, 0);
+    /* 1.1 (the Thor's video of 12-19: Wailord's whole body showed as it went "under the water"): the ones in the water are
+       drawn in the hero's render layers, as the port's field Pokemon are, so the room's own sea, drawn over the people,
+       covers the part under the surface instead of the Pokemon being drawn over the sea */
+    if (q.surface || q.kind == xd::orreds::Overworld::Scenery::Kind::kLeap || q.kind == xd::orreds::Overworld::Scenery::Kind::kDrift) {
+      int32_t layers[8];
+      const int n = PortXD_HeroRenderLayers(layers, 8);
+      if (n > 0) GSmodelSetRenderLayer(m, n, layers);
+      std::fprintf(stderr, "[scenery] row %u: drawn %s\n", static_cast<unsigned>(q.row), n > 0 ? "with the hero's render layers (under the room's water)" : "in its own layers (no hero to copy)");
+    }
+    if (q.surface && mx.y > mn.y) {
+      d.bodyLo = mn.y * k, d.bodyHi = mx.y * k;
+      std::fprintf(stderr, "[scenery] row %u: body %.1f to %.1f over its feet at its size\n", static_cast<unsigned>(q.row), d.bodyLo, d.bodyHi);
+    }
     d.seq = seq, d.model = m;
     d.state = 0, d.stateAt = DecoNow(), d.nextAt = d.stateAt + 8.0 + static_cast<double>(GrassRandom() % 12);
   }
@@ -1421,27 +1438,46 @@ void DecoStep() {
                      found > 0 ? ", in front of the camera" : " (no water map here: its own place)");
       }
       const UfVec w = d.state == 0 && now < d.nextAt ? UfVec{q.x, q.y, q.z} : d.to;
-      const float up = w.y - q.height, under = up - q.rise, k = static_cast<float>(now - d.stateAt);
+      /* 1.1 (the Thor's video of 12-19: it rose with its whole body out of the water, sat still, then sank straight down):
+         as Wailord swims in the main series. It glides forward the whole time; comes up nose first and settles with only
+         its back out of the water (the top quarter of its body, from its model's own size); bobs while it blows its spout;
+         then tips nose down and dives forward until all of it is under, with rings where its back went under. */
+      const bool known = d.bodyHi > d.bodyLo;
+      const float body = known ? d.bodyHi - d.bodyLo : q.rise;
+      const float up = known ? w.y - (d.bodyLo + 0.75f * body) : w.y - q.height;  // its feet when only its back is out
+      const float under = known ? w.y - d.bodyHi - 0.15f * body : up - q.rise;      // all of it under the water
+      const float k = static_cast<float>(now - d.stateAt);
       const float fx = std::sin(d.yaw), fz = std::cos(d.yaw), big = 8.f * q.size;
-      float y = under;
+      constexpr float kRise = 3.f, kUp = 6.f, kDive = 3.5f, kSwim = 3.f;  // seconds, seconds, seconds, units a second
+      /* the swim is centred on the open water found (its path stays inside the clear water round it) */
+      const float off = 0.5f * (kSwim * (kRise + kUp) + kSwim * 1.4f * kDive);
+      float y = under, pitch = 0.f, along = 0.f;  // pitch: nose down positive; along: how far it has swum since coming up
+      const auto smooth = [](float u) { u = std::clamp(u, 0.f, 1.f); return u * u * (3.f - 2.f * u); };
       if (d.state == 0 && now >= d.nextAt) {
-        d.state = 1, d.stateAt = now, d.yaw = static_cast<float>(GrassRandom() % 628) / 100.f, d.spouted = false;
+        d.state = 1, d.stateAt = now, d.yaw = static_cast<float>(GrassRandom() % 628) / 100.f, d.spouted = false, d.leapNo = 0;
         Sequence_SetVisibility(d.seq, true);
-        PortXD_WorldSplash(w.x, w.y, w.z, 0, big);
+        PortXD_WorldSplash(w.x - fx * off, w.y, w.z - fz * off, 0, big);  // where it comes up: the start of its swim
       } else if (d.state == 1) {
-        const float u = std::min(1.f, k / 2.f);
-        y = under + q.rise * u * u * (3.f - 2.f * u);
-        if (k >= 2.f) d.state = 2, d.stateAt = now;
+        const float u = std::min(1.f, k / kRise), e = 1.f - (1.f - u) * (1.f - u) * (1.f - u);  // fast at first, easing in
+        y = under + (up - under) * e;
+        pitch = -0.3f * (1.f - smooth(u));  // nose up as it breaks the surface, levelling out
+        along = kSwim * k;
+        if (k >= kRise) d.state = 2, d.stateAt = now;
       } else if (d.state == 2) {
-        y = up;
-        if (!d.spouted && k >= 1.2f) d.spouted = true, PortXD_WorldSplash(w.x + fx * 28.f * q.size, w.y + 14.f * q.size, w.z + fz * 28.f * q.size, 1, 6.f * q.size);  // its blowhole: on top, toward its head
-        if (k >= 6.f) d.state = 3, d.stateAt = now, PortXD_WorldSplash(w.x, w.y, w.z, 2, big * 1.2f);
+        y = up + 0.9f * std::sin(k * 1.3f) * std::min(1.f, k);  // a slow bob
+        pitch = 0.04f * std::sin(k * 1.3f + 0.8f);
+        along = kSwim * (kRise + k);
+        if (!d.spouted && k >= 1.5f) d.spouted = true, PortXD_WorldSplash(w.x + fx * (28.f * q.size + along - off), w.y + 14.f * q.size, w.z + fz * (28.f * q.size + along - off), 1, 6.f * q.size);  // its blowhole: on top, toward its head
+        if (k >= kUp) d.state = 3, d.stateAt = now, PortXD_WorldSplash(w.x + fx * (along - off), w.y, w.z + fz * (along - off), 2, big);
       } else if (d.state == 3) {
-        const float u = std::min(1.f, k / 2.f);
-        y = up - q.rise * u * u * (3.f - 2.f * u);
-        if (k >= 2.f) d.state = 0, d.stateAt = now, d.nextAt = now + 45.0 + static_cast<double>(GrassRandom() % 55), Sequence_SetVisibility(d.seq, false);
+        const float u = std::min(1.f, k / kDive), e = u * u;  // slow at first, then down
+        y = up + (under - up) * e;
+        pitch = 0.45f * smooth(u * 1.6f);  // nose down: its head goes under first, its tail last
+        along = kSwim * (kRise + kUp) + kSwim * 1.4f * k;
+        if (d.leapNo == 0 && u > 0.6f) d.leapNo = 1, PortXD_WorldSplash(w.x + fx * (along - off), w.y, w.z + fz * (along - off), 2, big * 1.3f);  // its back goes under
+        if (k >= kDive) d.state = 0, d.stateAt = now, d.nextAt = now + 45.0 + static_cast<double>(GrassRandom() % 55), Sequence_SetVisibility(d.seq, false);
       }
-      at = UfVec{w.x, y, w.z}, face = UfVec{0.f, d.yaw, 0.f};
+      at = UfVec{w.x + fx * (along - off), y, w.z + fz * (along - off)}, face = UfVec{pitch, d.yaw, 0.f};
     }
     GSmodelSetPosition(d.model, &at);
     GSmodelSetRotation(d.model, &face);

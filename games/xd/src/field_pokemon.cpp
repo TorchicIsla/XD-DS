@@ -395,3 +395,14 @@ bool InView(float x, float y, float z, float marginDegrees) {
 }
 
 }
+
+/* 1.1: the hero's render layers (as the field Pokemon above take them), for the town scenery in the water
+   (unown_field.cpp): drawn in these, the room's own sea covers what is under its surface. 0 when there is no hero. */
+extern "C" int PortXD_HeroRenderLayers(int32_t* out, int max) {
+  const _GSmodel* hero = xd::fieldmon::HeroModel();
+  if (hero == nullptr || out == nullptr) return 0;
+  const GSmodelLayout* lay = reinterpret_cast<const GSmodelLayout*>(hero);
+  int n = 0;
+  for (int k = 0; k < 8 && n < max && lay->layers[k] != 0xFF; k++) out[n++] = lay->layers[k];
+  return n;
+}

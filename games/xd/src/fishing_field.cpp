@@ -297,6 +297,7 @@ struct State {
   bool on = false;        // the pose is on (cast .. a moment after the hook)
   int phase = 0;          // 0 waiting, 1 a bite, 2 hooked (the pull)
   double phaseAt = 0, startedAt = 0, lastFx = 0;
+  double beat = 0;        // 1.1: when the pose's thread last ran (each frame while it lives; see Hook)
   void* model = nullptr;  // the hero's model the joints below belong to
   JObj* j[kJoints] = {};
   bool ok = false;        // his skeleton is the one the pose knows
@@ -431,7 +432,19 @@ struct HookSeen {
 } sSeen;
 void Hook(_GSmodel* model) {
   sSeen.calls++;
-  if (!S.on || model == nullptr || static_cast<void*>(model) != S.model || !S.ok) return;
+  if (!S.on || model == nullptr || !S.ok) return;
+  /* 1.1 (the Thor, 12-19: a crash in Recompute right after a fishing battle): a hooked Pokemon's battle starts while the
+     pose is still on, the room's threads stop for it and the room is loaded again after it, so the pose's thread never
+     ran to its end and the joints kept here belonged to the hero's old model, now freed; the new model can sit at the old
+     one's address, so the check below passed and the arm was posed through freed joints. The pose's thread marks each frame
+     it runs: a second without it means it is gone, and the pose ends here before any joint is touched. */
+  if (Now() - S.beat > 1.0 || fightIsFight() != 0 || GSfloorIsFloorPushed()) {
+    S.on = false, S.ok = false, S.model = nullptr;
+    for (JObj*& j : S.j) j = nullptr;
+    std::fprintf(stderr, "[fishing] the pose: ended without its thread (a battle or a new room): his arm is left as the game has it\n");
+    return;
+  }
+  if (static_cast<void*>(model) != S.model) return;
   sSeen.his++;
   /* 1.0: the hand before and after the first pose of the cast (the report of 12-14 compared the last frame's, by then
      already posed: "from X to X" read as an arm that never moved; the same pose drawn from Michael's model on the disc
@@ -1074,6 +1087,7 @@ int32_t PoseThread() {
   bool told = false;
   while (S.on && GSfloorGetCurrent() == room && Field()) {
     const double now = Now();
+    S.beat = now;
     if (!told && now - S.startedAt > 1.0) {
       told = true;
       std::fprintf(stderr, "[fishing] the arm: the hook ran %d times, %d on his model; his hand at the first pose moved from %.1f %.1f %.1f to %.1f %.1f %.1f\n", sSeen.calls,
@@ -1203,6 +1217,11 @@ extern "C" void PortXD_FishFx(const char* what) {
   }
   /* whether he faces water is the page's to judge (it can be turned off there: ⚙ ▸ MINIGAMES ▸ Cast only facing water), so
      a cast that reaches the game always gets its pose */
+  if (sThreadOn && now - S.beat > 1.0) {  // 1.1: its thread went with the room (a battle) without ending: start afresh
+    std::fprintf(stderr, "[fishing] cast: the last pose's thread is gone (a battle or a new room); a new one starts\n");
+    sThreadOn = false, S.on = false, S.ok = false, S.model = nullptr;
+    xd::puppet::legs::SetExtraHook(nullptr);
+  }
   if (sThreadOn || !Field()) {
     std::fprintf(stderr, "[fishing] cast: no pose (%s)\n", sThreadOn ? "the last one is still ending" : "not in the field");
     return;
@@ -1213,7 +1232,7 @@ extern "C" void PortXD_FishFx(const char* what) {
   if (!xd::puppet::legs::SetExtraHook(&Hook)) std::fprintf(stderr, "[fishing] this build has no after-animation hook: the rod without his arm posed\n");
   std::fprintf(stderr, "[fishing] cast: the pose starts\n");
   sDrawSeen = 0;
-  S.on = true, S.phase = 0, S.phaseAt = S.startedAt = now, S.model = nullptr, sLine.started = false;
+  S.on = true, S.phase = 0, S.phaseAt = S.startedAt = S.beat = now, S.model = nullptr, sLine.started = false;
   sThreadOn = Thread(reinterpret_cast<void*>(&PoseThread));
   if (!sThreadOn) S.on = false, xd::puppet::legs::SetExtraHook(nullptr);
 }

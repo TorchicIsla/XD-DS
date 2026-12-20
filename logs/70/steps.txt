@@ -1,0 +1,21 @@
+companion page: index.html matches its parts
+companion page script: ok
+PASS
+native build: exit 0
+ccache:   Hits:              1425 / 1675 (85.07%)
+ccache:   Misses:             250 / 1675 (14.93%)
+ccache:   Hits:              1425 / 1675 (85.07%)
+ccache:   Misses:             250 / 1675 (14.93%)
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1188        2349          55       12847       14795
+Swap:           3071           0        3071
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   57G   89G  39% /
+gradle download: exit 0
+gradle unzip: exit 0
+last good build: 69 (817421a1f95f8c7821b9203887298483be17c55b), its changelog 496 lines
+companion page: v1.0 build 70, 24 lines of notes (WHATS-NEW-dual-screen.md)
+gradle: exit 0
+pipeline list: in the APK
+pipeline list: Defl:N (27598848 bytes, 691738 in the APK)
+APK size: 24602542 bytes

@@ -324,6 +324,9 @@ void Refresh(void* p) {
 
 }  // namespace
 
+/* below: gives a gift and finds it in the PC place that was empty before, not an older one of the species */
+static void* GiveAndFind(int32_t row, int32_t level, int32_t& r);
+
 namespace xd::daycare {
 
 /* a Flame Body or Magma Armor Pokémon in the party: eggs hatch twice as fast (Emerald) */
@@ -460,10 +463,12 @@ std::string Do(const std::string& cmd, bool safe, bool& ok, bool& done) {
     for (Egg& e : S.hatch) {
       if (e.nat == 0 || static_cast<int>(e.steps) < Breed(e.nat).cycles * 256) continue;
       const int row = PortXD_RowOfNat(e.nat);
-      const int32_t r = row > 0 ? PortXD_GiftPokemon(row, 5, 0, 0, 0, 0, 0) : -3;
+      /* 1.0: found where it was put (GiveAndFind): with a full party, "the PC's last Lv 5 of the species" could be an older
+         one in a later box, which then took the egg's IVs (and, shiny, a new personality) instead of the baby */
+      int32_t r = -3;
+      void* baby = row > 0 ? GiveAndFind(row, 5, r) : nullptr;
       if (r == -2) { why = "There's no room in your party or your PC for more. Make some room, then hatch the rest."; break; }
       if (r < -1) { why = "The game could not make one of them."; continue; }
-      void* baby = GiftedMon(r, row, 5);
       if (baby != nullptr) {
         if (e.hasIv) {
           for (int k = 0; k < 3; k++) pokemonSetStatus(baby, 0, static_cast<uint16_t>(0x93 + e.iv[k]), 0, e.val[k]);

@@ -1824,10 +1824,13 @@ window.XDModels=m=>{const before=JSON.stringify(MODELS);MODELS=m||{};if(JSON.str
 /* 0.6.0 heat: the models' drawing loop runs only while a model is on screen (it ran every frame, 60 times a second, for good);
    a change to the page that adds a model starts it again */
 let FDRUN=false;
-function frameKick(){if(!FDRUN&&document.querySelector('.mv3[data-row]')){FDRUN=true;requestAnimationFrame(frameDraw)}}
-new MutationObserver(frameKick).observe($('stage'),{childList:true,subtree:true});
+/* 1.0: only the models you can see: a hidden page keeps its model in the page (the party page is drawn again on every party
+   change, the Pokédex entry stays after it closes), and the loop ran on for good with every page */
+const shownModels=()=>[...document.querySelectorAll('.mv3[data-row]')].filter(b=>b.offsetParent!==null);
+function frameKick(){if(!FDRUN&&!document.hidden&&document.querySelector('.mv3[data-row]')&&shownModels().length){FDRUN=true;requestAnimationFrame(frameDraw)}}
+new MutationObserver(frameKick).observe($('stage'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});  // pages are shown by their class
 function frameDraw(t){
- const boxes=document.querySelectorAll('.mv3[data-row]');if(!boxes.length||document.hidden){FDRUN=false;return}
+ const boxes=shownModels();if(!boxes.length||document.hidden){FDRUN=false;return}
  for(const box of boxes){
   const row=+box.dataset.row,st=mst(row),M=MODELS[row]||{};
   if(st.want==='idle'&&M.idle){st.want='';st.mode='idle';st.paused=false;st.t0=t;const b=box.querySelector('[data-act=play]');if(b)b.textContent=playLabel(row)}

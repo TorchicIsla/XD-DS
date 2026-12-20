@@ -274,6 +274,16 @@ final class CompanionPresentation extends Presentation {
             w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             w.setBackgroundDrawableResource(android.R.color.black);
         }
+        makeWeb();
+    }
+
+    /** 1.0: the page's drawing process can end on its own (Android takes it back when memory runs low, or it crashes). Left
+     *  to the default, that closes the whole app and the game with it, unsaved play and all. Instead the dead page is
+     *  thrown away and a new one opened in its place (a few times at most, so a page that keeps failing stays black). */
+    private int rebuilt = 0;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void makeWeb() {
         web = new WebView(getContext());
         web.setBackgroundColor(Color.BLACK);
         WebSettings s = web.getSettings();
@@ -284,7 +294,24 @@ final class CompanionPresentation extends Presentation {
         s.setAllowUniversalAccessFromFileURLs(true); // the game's letters (font/*.ttf) load as file:// fonts
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @android.annotation.TargetApi(26)  // Android 8 and later call this; older ones never do
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                android.util.Log.w("XDcompanion", "[companion page] its drawing process ended ("
+                        + (detail != null && detail.didCrash() ? "crashed" : "taken back by Android") + ")");
+                if (view == web) web = null;
+                try {
+                    if (view.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) view.getParent()).removeView(view);
+                    view.destroy();
+                } catch (Exception ignored) { }
+                if (rebuilt < 3 && isShowing()) {
+                    rebuilt++;
+                    try { makeWeb(); } catch (Exception e) { android.util.Log.w("XDcompanion", "[companion page] could not open it again: " + e); }
+                }
+                return true;  // handled: the app goes on
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "XDNative");
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(web);

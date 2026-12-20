@@ -1272,6 +1272,7 @@ void DecoStep() {
     if (d.model == nullptr || d.gone || d.q >= static_cast<int>(place.scenery.size())) continue;
     const auto& q = place.scenery[static_cast<size_t>(d.q)];
     if (d.slot >= 0 && d.slot < static_cast<int>(O.slots.size()) && O.slots[static_cast<size_t>(d.slot)].gone) {
+      if (d.seq != nullptr) Sequence_SetVisibility(d.seq, false);  // 1.0: out of sight, not left standing in the air
       d.gone = true, d.model = nullptr, d.seq = nullptr;  // caught or beaten: its slot hides it; gone this visit
       continue;
     }
@@ -1729,6 +1730,11 @@ bool OverFrame(int32_t room) {
   if (!O.loading && !S.loading && !GSfloorIsFloorPushed() && std::all_of(O.slots.begin(), O.slots.end(), [](const OverSlot& s) { return s.loaded; }))
     for (int i = 0; i < static_cast<int>(O.deco.size()); i++)
       if (!O.deco[static_cast<size_t>(i)].loaded) {
+        DecoSlot& d = O.deco[static_cast<size_t>(i)];
+        if (d.slot >= 0 && d.slot < static_cast<int>(O.slots.size()) && O.slots[static_cast<size_t>(d.slot)].gone) {
+          d.gone = true, d.loaded = true;  // 1.0: caught or beaten where it landed: gone this visit (it came back frozen in the air)
+          continue;
+        }
         OverStart(&DecoSpawnThread, i);
         break;
       }
@@ -1805,6 +1811,10 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   if (fight) {
     if (S.inBattle) S.fightSeen = true, S.afterFight = 0;
     O.fought = O.fought || !O.slots.empty() || !O.deco.empty();
+    /* 1.0: any battle loads the room again, and the shown Unown or legendary went with the old one (as the town Pokemon do):
+       its pointer is forgotten here, so nothing hides, scales or moves the freed model after the battle (the Thor's Unown O
+       crash). A caught or beaten one stays gone (caught, or beatenRoom); one you ran from is loaded again. */
+    if (S.seq != nullptr) S.seq = nullptr, S.spot = -1, S.steady = 0;
     return;
   }
   /* 0.5.9.1: after any battle the room is loaded again and the town Pokemon's models went with the old one (their pointers

@@ -43,7 +43,7 @@ void* At(u32 address) { return address != 0 ? pc_ptr32(address) : nullptr; }
 constexpr size_t kRecord = 0x80;   // the archive's own record, before its data (as the world map's markers)
 constexpr u32 kResId = 0x7F5BA110;  // the model's name among the room's resources (no file of the game uses it)
 void* sSet = nullptr;               // the ball's model set, read once
-bool sTried = false;
+int sTries = 0;  // 1.0: read up to twice (once ahead of time, once more at a cast if that failed)
 void* sModel = nullptr;             // the ball made in this room (gone with the room)
 
 /* 1.1: a file of the disc while the game runs. The Thor's reports said "wzx_monsterball_open.fsys not on the disc" (and
@@ -73,7 +73,7 @@ void* SetWithMesh(void* archive) {
 }
 
 void ReadBall() {
-  sTried = true;
+  sTries++;
   size_t size = 0;
   uint8_t* file = ReadDiscFile("wzx_monsterball_open.fsys", &size);
   if (file == nullptr) {
@@ -127,10 +127,11 @@ struct SplashPicture {
 };
 constexpr int kSplashGroup[6] = {0, 0, 0, 0, 1, 1}, kSplashFrame[6] = {6, 0, 13, 14, 9, 3};
 SplashPicture sSplash[6];
-bool sSplashTried = false, sSplashOk = false;
+int sSplashTries = 0;
+bool sSplashOk = false;
 
 void ReadSplash() {
-  sSplashTried = true;
+  sSplashTries++;
   size_t size = 0;
   uint8_t* file = ReadDiscFile("wzx_mizudeppou_damage.fsys", &size);
   if (file == nullptr) {
@@ -196,7 +197,7 @@ extern "C" uint32_t PortXD_FloorMapId(void) {
 /* the ball in the current room, made on its first call there (from a thread of the room, so it goes with the room);
    nullptr when it can't be had (the drawn float is used then) */
 extern "C" void* PortXD_FishBallModel(void) {
-  if (!sTried) ReadBall();
+  if (sSet == nullptr && sTries < 2) ReadBall();
   if (sSet == nullptr) return nullptr;
   const u32 group = static_cast<u32>(GSfloorGetCurrentFloorGroupID());
   if (sModel != nullptr && GSresGetResource(group, kResId) == sModel) return sModel;
@@ -216,8 +217,16 @@ extern "C" void* PortXD_FishBallModel(void) {
 
 /* 1.0: the splash's pictures (above), read on the first call; nullptr while they can't be had */
 extern "C" const uint8_t* PortXD_FishSplashPicture(int i, int* w, int* h) {
-  if (!sSplashTried) ReadSplash();
+  if (!sSplashOk && sSplashTries < 2) ReadSplash();
   if (!sSplashOk || i < 0 || i >= 6) return nullptr;
   *w = sSplash[i].w, *h = sSplash[i].h;
   return sSplash[i].rgba.data();
+}
+
+/* 1.0: both files read ahead of time, on entering a room with fishing water (just after its own loading), so the first cast
+   doesn't stop the game to read and unpack them from the disc. Only the reading: the ball's model is still made in the
+   room that asks. Once each (a failed read is tried once more at the first cast). */
+extern "C" void PortXD_FishPreload(void) {
+  if (sSet == nullptr && sTries == 0) ReadBall();
+  if (!sSplashOk && sSplashTries == 0) ReadSplash();
 }

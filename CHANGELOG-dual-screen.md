@@ -55,6 +55,11 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
   - Built from the newest game source (decompilation of 2026-12-07).
 
 ### Fixed
+- **Fast travel while fishing is safe:** travelling from the companion with the line out could leave the fishing pose holding on to the old room's model of your character. The pose now ends the moment the room changes.
+- **Fishing goes on after a pause:** leaving the app, or a hold-up of a second or more, ended the fishing pose while the companion still showed the line out. A pause is now left out of its timing, so you pick up where you were.
+- **The Day Care uses every PC box:** TAKE BACK, hatching and the Day Care's gifts looked only in the game's first 8 boxes, so with those full it said there was no room even with space in the extra boxes. They now look in all of them.
+- **No stutter at the first cast:** the Poké Ball's and the splash's pictures are read from your disc when you enter a town with water, not in the middle of the first cast.
+- **Lighter fishing:** the rod, its splash and its pose no longer ask for new memory every frame, and the log no longer gets a "facing water" line every 2 seconds all session (only when the answer changes).
 - **No crash after battling an Unown or a legendary:** a battle loads the room again, and the Unown or legendary standing there went with the old room, but the game kept using it to hide it after a win or catch, or to put it back. It is now forgotten when the battle starts: a caught or beaten one stays gone, and one you ran from comes back.
 - **Hatched Pokémon going to the PC get their own IVs:** with a full party, the baby was looked up as the PC's last Lv 5 of its kind, so an older one in a later box could take the egg's IVs (and, for a shiny egg, a new nature and gender). The baby is now found in the place it was put.
 - **A beaten or caught flier stays gone:** a Wingull, Beautifly or other scenery Pokémon you beat or caught where it landed came back after the battle and hung still in the air for the rest of the visit. It now stays away until you come back.

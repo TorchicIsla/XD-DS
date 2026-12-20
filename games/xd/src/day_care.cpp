@@ -22,6 +22,7 @@
 #include "orre_ds_data.h"
 
 #include "xd_save_ext.h"
+#include "xd_pc_boxes.h"
 
 #include <algorithm>
 #include <cmath>
@@ -67,6 +68,13 @@ uint32_t pokemonGetTokuseiDataId(void* pokemon);  // its ability (the Gen 3 numb
 }
 
 namespace {
+/* 1.0: a PC place in any box, the game's 8 and the extra ones XD: DS adds (Settings), which are kept apart from the save's
+   own boxes: TAKE BACK, hatching and the gifts looked in the first 8 only, so with those full there was "no room" */
+uint8_t* PcSlot(uint8_t* base, int box, int i) {
+  if (box < xd::pcboxes::kGameBoxes) return base + static_cast<size_t>(box) * (20 + 30 * 0xC4) + 20 + static_cast<size_t>(i) * 0xC4;
+  xd::pcboxes::Box* b = xd::pcboxes::ExtraBox(box);
+  return b != nullptr ? b->pokemon[i] : nullptr;
+}
 
 struct BreedRow {
   int8_t g1, g2, gender, cycles;
@@ -289,12 +297,11 @@ void* FreeSlot(bool& toPc) {
     void* p = reinterpret_cast<void*>(heroGetStatus(nullptr, 3, static_cast<uint16_t>(i)));
     if (p != nullptr && !(pokemonCheckValid(p) & 0xFF)) return p;
   }
-  constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
   if (auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
-    for (int box = 0; box < 8; box++)
+    for (int box = 0; box < xd::pcboxes::Count(); box++)
       for (int i = 0; i < 30; i++) {
-        uint8_t* p = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
-        if (!(pokemonCheckValid(p) & 0xFF)) return toPc = true, p;
+        uint8_t* p = PcSlot(base, box, i);
+        if (p != nullptr && !(pokemonCheckValid(p) & 0xFF)) return toPc = true, p;
       }
   return nullptr;
 }
@@ -304,12 +311,11 @@ void* GiftedMon(int32_t r, int row, int level) {
   void* p = r >= 0 && r < 6 ? reinterpret_cast<void*>(heroGetStatus(nullptr, 3, static_cast<uint16_t>(r))) : nullptr;
   if (p != nullptr && pokemonBiosGetPokemonDataId(p) == row) return p;
   p = nullptr;
-  constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
   if (auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
-    for (int box = 0; box < 8; box++)
+    for (int box = 0; box < xd::pcboxes::Count(); box++)
       for (int i = 0; i < 30; i++) {
-        uint8_t* q = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
-        if ((pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row && pokemonBiosGetLevel(q) == level) p = q;
+        uint8_t* q = PcSlot(base, box, i);
+        if (q != nullptr && (pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row && pokemonBiosGetLevel(q) == level) p = q;
       }
   return p;
 }
@@ -531,14 +537,13 @@ std::string Json() {
 
 /* gives a gift and finds it: party slot r, or the PC place that was empty before (not an older one of the species) */
 static void* GiveAndFind(int32_t row, int32_t level, int32_t& r) {
-  constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
   auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3));
   std::vector<uint8_t*> empty;
   if (base != nullptr)
-    for (int box = 0; box < 8; box++)
+    for (int box = 0; box < xd::pcboxes::Count(); box++)
       for (int i = 0; i < 30; i++) {
-        uint8_t* q = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
-        if (!(pokemonCheckValid(q) & 0xFF)) empty.push_back(q);
+        uint8_t* q = PcSlot(base, box, i);
+        if (q != nullptr && !(pokemonCheckValid(q) & 0xFF)) empty.push_back(q);
       }
   r = PortXD_GiftPokemon(row, level, 0, 0, 0, 0, 0);
   void* p = nullptr;
@@ -599,10 +604,10 @@ extern "C" int PortXD_MythicalEventFlags(void) {
     n++;
   };
   for (uint16_t i = 0; i < 6; i++) fix(reinterpret_cast<uint8_t*>(heroGetStatus(nullptr, 3, i)));
-  constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
   if (auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
-    for (int box = 0; box < 8; box++)
-      for (int i = 0; i < 30; i++) fix(base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4);
+    for (int box = 0; box < xd::pcboxes::Count(); box++)
+      for (int i = 0; i < 30; i++)
+        if (uint8_t* q = PcSlot(base, box, i)) fix(q);
   if (n > 0) std::fprintf(stderr, "[gift] event flag set on %d Mew/Deoxys\n", n);
   return n;
 }

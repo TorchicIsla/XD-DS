@@ -57,6 +57,7 @@ struct FishWalkHit {
 int32_t GScolsys2WalkGetHeight(float* pos, FishWalkHit* hits);  // the ground under a point (up to 8 floors)
 bool GScolsys2HitCollision(float* start, float* end, float radius, float* hitOut);
 void* PortXD_FishBallModel(void);  // field_ball.cpp: the game's own Poke Ball, in this room (1.0)
+void PortXD_FishPreload(void);     // field_ball.cpp: its file and the splash's, read ahead of the first cast (1.0)
 const uint8_t* PortXD_FishSplashPicture(int i, int* w, int* h);  // field_ball.cpp: the splash's pictures from the disc (1.0)
 uint32_t PortXD_FloorMapId(void);  // field_ball.cpp: this room's map model (its resource number's top half)
 void GSmodelSetPosition(void* model, float* position);
@@ -298,6 +299,10 @@ struct State {
   int phase = 0;          // 0 waiting, 1 a bite, 2 hooked (the pull)
   double phaseAt = 0, startedAt = 0, lastFx = 0;
   double beat = 0;        // 1.1: when the pose's thread last ran (each frame while it lives; see Hook)
+  /* 1.0: the room it was cast in (fast travel from the companion leaves it at once), and when the pose's thread and the hook
+     last ran: a stall of both (the app in the background, a hold-up) is not counted as the thread being gone */
+  int32_t room = 0;
+  double lastRun = 0, lastHook = 0;
   void* model = nullptr;  // the hero's model the joints below belong to
   JObj* j[kJoints] = {};
   bool ok = false;        // his skeleton is the one the pose knows
@@ -438,10 +443,15 @@ void Hook(_GSmodel* model) {
      ran to its end and the joints kept here belonged to the hero's old model, now freed; the new model can sit at the old
      one's address, so the check below passed and the arm was posed through freed joints. The pose's thread marks each frame
      it runs: a second without it means it is gone, and the pose ends here before any joint is touched. */
-  if (Now() - S.beat > 1.0 || fightIsFight() != 0 || GSfloorIsFloorPushed()) {
+  {
+    const double now = Now();
+    if (S.lastHook > 0 && now - S.lastHook > 0.5) S.beat = std::min(now, S.beat + (now - S.lastHook));  // a stall of everything
+    S.lastHook = now;
+  }
+  if (Now() - S.beat > 1.0 || fightIsFight() != 0 || GSfloorIsFloorPushed() || GSfloorGetCurrent() != S.room) {
     S.on = false, S.ok = false, S.model = nullptr;
     for (JObj*& j : S.j) j = nullptr;
-    std::fprintf(stderr, "[fishing] the pose: ended without its thread (a battle or a new room): his arm is left as the game has it\n");
+    std::fprintf(stderr, "[fishing] the pose: ended without its thread (a battle, a new room or fast travel): his arm is left as the game has it\n");
     return;
   }
   if (static_cast<void*>(model) != S.model) return;
@@ -481,9 +491,10 @@ void Hook(_GSmodel* model) {
   };
   const auto reach = [&](JObj* a, JObj* sh, JObj* el, JObj* hand, V3 target, V3 pole) {
     M3 w = Ident();
-    std::vector<JObj*> up;
-    for (JObj* q = a; q != nullptr && q != S.j[0]; q = q->parent) up.push_back(q);
-    for (auto it = up.rbegin(); it != up.rend(); ++it) w = Mul(w, Local(*it));  // the shoulder's parent's turning
+    JObj* up[64];  // 1.0: no new memory each frame (a skeleton is far shallower than this)
+    int nUp = 0;
+    for (JObj* q = a; q != nullptr && q != S.j[0] && nUp < 64; q = q->parent) up[nUp++] = q;
+    for (int u = nUp - 1; u >= 0; u--) w = Mul(w, Local(up[u]));  // the shoulder's parent's turning
     const V3 s = local(sh);
     const float la = std::sqrt(Dot(V3{el->translate[0], el->translate[1], el->translate[2]}, V3{el->translate[0], el->translate[1], el->translate[2]}));
     const float lb = std::sqrt(Dot(V3{hand->translate[0], hand->translate[1], hand->translate[2]}, V3{hand->translate[0], hand->translate[1], hand->translate[2]}));
@@ -682,7 +693,8 @@ void DrawRod() {
     float depth;
     ImU32 col;
   };
-  std::vector<Face> faces;
+  static std::vector<Face> faces;  // 1.0: kept from frame to frame (it was made anew each frame)
+  faces.clear();
   faces.reserve(400);
   enum Finish { kMatte, kGloss, kMetal };
   const auto shade = [&](V3 nrm, V3 pt, const float* rgb, Finish fin) {
@@ -935,8 +947,9 @@ void SplashDrops(std::vector<SplashBit>& b, V3 at, float water, double now, int 
 /* the pieces as they are now (the gone ones dropped), for the drawing */
 int SpritesOf(std::vector<SplashBit>& bits, double now, Draw::Sprite* out, int most) {
   int n = 0;
-  std::vector<SplashBit> keep;
-  for (const SplashBit& b : bits) {
+  size_t kept = 0;  // 1.0: the live pieces moved up in place (a new list was made each frame)
+  for (size_t bi = 0; bi < bits.size(); bi++) {
+    const SplashBit b = bits[bi];
     const float t = static_cast<float>(now - b.born);
     if (t > b.life) continue;
     V3 p = b.at;
@@ -944,7 +957,7 @@ int SpritesOf(std::vector<SplashBit>& bits, double now, Draw::Sprite* out, int m
       p = V3{b.at.x + b.v.x * t, b.at.y + b.v.y * t - 30.f * t * t, b.at.z + b.v.z * t};
       if (p.y < b.at.y - 0.5f && b.v.y - 60.f * t < 0.f) continue;  // back in the water
     }
-    keep.push_back(b);
+    bits[kept++] = b;
     if (t < 0.f || n >= most) continue;
     const float k = t / b.life;
     Draw::Sprite& s = out[n++];
@@ -953,7 +966,7 @@ int SpritesOf(std::vector<SplashBit>& bits, double now, Draw::Sprite* out, int m
     s.alpha = b.alpha * (k < 0.1f ? k / 0.1f : 1.f) * (1.f - k * k);
     s.pic = b.pic, s.flat = b.flat;
   }
-  bits.swap(keep);
+  bits.erase(bits.begin() + static_cast<std::ptrdiff_t>(kept), bits.end());
   return n;
 }
 /* this frame's splash: new pieces from what the float did, the old ones moved on; out to the drawing */
@@ -1087,6 +1100,13 @@ int32_t PoseThread() {
   bool told = false;
   while (S.on && GSfloorGetCurrent() == room && Field()) {
     const double now = Now();
+    /* 1.0: a stall (the app in the background, a hold-up of a second or more) moves its clocks on: the pose goes on where it
+       was, instead of ending because "the page stopped telling" or the pull ran out while nothing ran */
+    if (S.lastRun > 0 && now - S.lastRun > 0.5) {
+      const double stall = now - S.lastRun;
+      S.lastFx += stall, S.phaseAt += stall, S.startedAt += stall;
+    }
+    S.lastRun = now;
     S.beat = now;
     if (!told && now - S.startedAt > 1.0) {
       told = true;
@@ -1140,7 +1160,8 @@ extern "C" int PortXD_FishWater(void) {
   auto tell = [&](int v) {
     const double now = pose::Now();
     const bool moved = std::hypot(pos[0] - toldPos[0], pos[2] - toldPos[2]) > 1.5f || fx * toldFx + fz * toldFz < 0.94f;
-    if (v != last || (moved && now - toldAt > 2.0)) {
+    if (v != last) {  // 1.0: only when the answer changes (every 2 s while he moved filled the log all session)
+      (void)moved;
       std::fprintf(stderr, "[fishing] facing water: %s (%s)\n", v == 1 ? "yes" : v == 0 ? "no" : "can't tell", why);
       toldAt = now, toldFx = fx, toldFz = fz;
       std::copy(pos, pos + 3, toldPos);
@@ -1166,7 +1187,8 @@ extern "C" int PortXD_FishWater(void) {
   /* and the way he last walked: he faces where he walks, so the last step's direction is the surest (kept per room) */
   static float lastPos[3] = {}, walkX = 0, walkZ = 0;
   static int32_t walkRoom = -1;
-  if (GSfloorGetCurrent() != walkRoom) walkRoom = GSfloorGetCurrent(), walkX = walkZ = 0, std::copy(pos, pos + 3, lastPos);
+  bool newRoom = false;
+  if (GSfloorGetCurrent() != walkRoom) walkRoom = GSfloorGetCurrent(), walkX = walkZ = 0, std::copy(pos, pos + 3, lastPos), newRoom = true;
   {
     const float dx = pos[0] - lastPos[0], dz = pos[2] - lastPos[2], l = std::sqrt(dx * dx + dz * dz);
     if (l > 0.4f && l < 30.f) walkX = dx / l, walkZ = dz / l;
@@ -1177,6 +1199,12 @@ extern "C" int PortXD_FishWater(void) {
   /* 1.0: water ahead, from the town's water grid (see WaterOf): the points from 6 to 24 units in front of him, where the
      float would land; open water there below his feet. A room with no grid can't tell (the page lets him cast). */
   bool has = false;
+  if (newRoom) {  // 1.0: a room with fishing water: the ball's and the splash's files are read now, not at the first cast
+    float wy = 0.f;
+    bool grid = false;
+    pose::GridWater(pos[0], pos[2], &wy, &grid);
+    if (grid) PortXD_FishPreload();
+  }
   for (float d = 6.f; d <= 24.f; d += 2.f) {
     float wy = 0.f;
     if (pose::GridWater(pos[0] + fx * d, pos[2] + fz * d, &wy, &has) && wy <= pos[1] + 0.5f && wy >= pos[1] - 60.f) {
@@ -1233,6 +1261,7 @@ extern "C" void PortXD_FishFx(const char* what) {
   std::fprintf(stderr, "[fishing] cast: the pose starts\n");
   sDrawSeen = 0;
   S.on = true, S.phase = 0, S.phaseAt = S.startedAt = S.beat = now, S.model = nullptr, sLine.started = false;
+  S.room = GSfloorGetCurrent(), S.lastRun = S.lastHook = now;
   sThreadOn = Thread(reinterpret_cast<void*>(&PoseThread));
   if (!sThreadOn) S.on = false, xd::puppet::legs::SetExtraHook(nullptr);
 }

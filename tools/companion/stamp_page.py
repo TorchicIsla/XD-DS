@@ -1,8 +1,11 @@
 """Writes the version, the build number and this version's release notes into the companion page (CI, before packing).
    Usage: stamp_page.py <page> <DS_VERSION file> <CHANGELOG-dual-screen.md> <build number> [<last good build's changelog> <its number>]
    With the last good build's changelog, the page gets only what changed since that build: the bullets of this version that
-   are new or reworded, under their headings ("What's new" in the companion is for this build, not the whole version)."""
+   are new or reworded, under their headings ("What's new" in the companion is for this build, not the whole version).
+   When WHATS-NEW-dual-screen.md (next to the changelog) has a section for this version, the page gets that section whole
+   instead, with no "since build": the release's own What's new for players."""
 import json
+import os
 import re
 import sys
 
@@ -46,8 +49,11 @@ def bullets(lines):
 
 notes = section(changelog)
 since = ""
-prev = section(prevfile) if prevfile else []
-if prev:
+whatsnew = section(os.path.join(os.path.dirname(os.path.abspath(changelog)), "WHATS-NEW-dual-screen.md"))
+prev = section(prevfile) if prevfile and not any(l.strip() for l in whatsnew) else []
+if any(l.strip() for l in whatsnew):
+    notes = whatsnew
+elif prev:
     old = {b for _, b in bullets(prev)}
     fresh, last = [], None
     for head, b in bullets(notes):
@@ -72,4 +78,4 @@ s, n2 = re.subn(r"^const NOTES=null;", lambda m: "const NOTES=" + js + ";", s, c
 if n1 != 1 or n2 != 1:
     sys.exit("stamp_page: the page's VER or NOTES line was not found")
 open(page, "w", encoding="utf-8").write(s)
-print("companion page: v%s build %s, %d lines of notes%s" % (ver, build, len(notes), " (since build %s)" % since if since else ""))
+print("companion page: v%s build %s, %d lines of notes%s" % (ver, build, len(notes), " (since build %s)" % since if since else " (WHATS-NEW-dual-screen.md)" if any(l.strip() for l in whatsnew) else ""))

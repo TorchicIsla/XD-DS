@@ -1,0 +1,19 @@
+Cache directory:    /home/runner/.cache/ccache
+Config file:        /home/runner/.cache/ccache/ccache.conf
+System config file: /etc/ccache.conf
+Stats updated:      Mon Dec 21 06:48:15 2026
+Cacheable calls:     1675 / 1675 (100.0%)
+  Hits:              1425 / 1675 (85.07%)
+    Direct:          1425 / 1425 (100.0%)
+    Preprocessed:       0 / 1425 ( 0.00%)
+  Misses:             250 / 1675 (14.93%)
+Successful lookups:
+  Direct:            1425 / 1675 (85.07%)
+  Preprocessed:         0 /  250 ( 0.00%)
+Local storage:
+  Cache size (GB):    5.7 /  8.0 (70.86%)
+  Files:            76497
+  Hits:              1425 / 1675 (85.07%)
+  Misses:             250 / 1675 (14.93%)
+  Reads:             3348
+  Writes:             500

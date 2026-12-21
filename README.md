@@ -48,7 +48,7 @@ Bring your adventure to life with a fully integrated second screen featuring:
 
 ## ⬇️ Download
 
-<p align="center"><img src="docs/dual-screen/slides/coming-soon.jpg" width="100%" alt="Coming soon"></p>
+Download XD-DS-v1.0.apk from the [Releases page](https://github.com/TorchicIsla/XD-DS/releases/latest).
 
 ## 🙏 Credits
 

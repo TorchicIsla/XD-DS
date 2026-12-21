@@ -6,7 +6,7 @@ function sendSettings(){applyLook();try{localStorage.setItem('xdset',JSON.string
 let DEVT=[];function devTap(){const n=Date.now();DEVT=DEVT.filter(t=>n-t<3000);DEVT.push(n);if(DEVT.length>=7){DEVT=[];devToggle()}}
 function devToggle(){SET.devui=!SET.devui;sendSettings();toast2(SET.devui?'Developer options shown (⚙ ▸ COMPANION and DATA).':'Developer options hidden.',3500);if(PAGES[cur]==='p5')settings()}
 const DEVSEQ='up up dn dn lt rt lt rt';let DEVK=[],DEVKT=0;
-function devKey(k){const n=Date.now();if(n-DEVKT>4000)DEVK=[];DEVKT=n;DEVK.push(k);DEVK=DEVK.slice(-8);if(DEVK.join(' ')===DEVSEQ){DEVK=[];devToggle()}}
+function devKey(k){if(PAGES[cur]!=='p5'){DEVK=[];return}/* 1.0: only on this screen, as said above (it counted on every page) */const n=Date.now();if(n-DEVKT>4000)DEVK=[];DEVKT=n;DEVK.push(k);DEVK=DEVK.slice(-8);if(DEVK.join(' ')===DEVSEQ){DEVK=[];devToggle()}}
 const CTLN={sel:'SELECT',l3:'L3',r3:'R3'};
 let PRE=null;window.XDPremake=o=>{PRE=o;if(PAGES[cur]==='p5')settings()};
 let stab=SUB.st||'companion';

@@ -238,7 +238,7 @@ jobs:
           ASSET="$APK#$TITLE"
           awk -v h="## v$VER" 'index($0,h)==1{on=1;next} on&&/^## v/{exit} on' CHANGELOG-dual-screen.md > notes.md || true
           [ -s notes.md ] || echo "No notes for v$VER yet." > notes.md
-          printf '\n---\nBuild %s, commit %s. Personal build: export your saves before installing.\n' "${{ github.run_number }}" "${GITHUB_SHA::10}" >> notes.md
+          printf '\n---\nBuild %s, commit %s.\n' "${{ github.run_number }}" "${GITHUB_SHA::10}" >> notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
